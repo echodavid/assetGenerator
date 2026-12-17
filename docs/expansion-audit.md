@@ -6,7 +6,7 @@
 
 El generador ya es una base funcional para empezar el prototipo del juego: construye assets editables con Blender, comprueba límites geométricos, renderiza, exporta GLB/FBX y escribe sidecars Roblox para luces y efectos. Todavía no cumple la aceptación universal de las secciones 48–49. Las brechas de mayor impacto son rigging/skinning arbitrario, validación de importación en Studio, validación orgánica/topológica más profunda y medición comparativa de generalización.
 
-La suite completa pasó antes de la última edición de iluminación: **93 tests**. Tras ella, pasaron pruebas dirigidas del pipeline completo y marcadores de efectos (**2 tests**), además de regenerar con `quality` los 11 assets luminosos. Los 16 demos tienen informes `pass`. Inspeccioné visualmente cinco hojas de contacto; no marqué manualmente los 16 como revisados.
+La suite completa pasó con las pruebas nuevas: **93 tests**. Los 16 demos tienen informes `pass` y operaciones actuales. Inspeccioné visualmente cinco hojas de contacto; no marqué manualmente los 16 como revisados.
 
 ## Matriz de cobertura
 
@@ -40,12 +40,12 @@ La suite completa pasó antes de la última edición de iluminación: **93 tests
 
 ## Verificación reproducible
 
-- `python3 -m unittest discover -s tests -v`: **93 tests OK** antes del ajuste final de iluminación.
-- `PYTHONPATH=tests python3 -m unittest test_integration.BlenderPipelineTest.test_full_pipeline test_integration.BlenderPipelineTest.test_roblox_effect_markers_generate_luau_and_json_sidecars -v`: **2 tests OK** con el ajuste.
-- `python3 tools/studio.py quality <asset> --project geometry-v2-demo`: 16/16 assets en `pass`; regeneré los 11 assets con vistas de iluminación después del cambio.
+- `python3 -m unittest discover -s tests -v`: **93 tests OK** (694.288 s).
+- `PYTHONPATH=tests python3 -m unittest test_integration.BlenderPipelineTest.test_roblox_effect_markers_generate_luau_and_json_sidecars -v`: OK. Verifica diferencias de píxeles, límites ocupados ON/OFF, igualdad exacta de cámara/escala y alineación del plano con la luz.
+- `python3 tools/studio.py quality <asset> --project geometry-v2-demo`: 16/16 assets en `pass`; build, validate, render y export están actuales.
 - Hay 16 hojas de contacto y 172 PNG. Cada contacto mide 1152×768. La medusa incluye MP4 H.264, 960×720, 4 segundos.
 - Hay GLB y FBX por asset. Los efectos se incluyen cuando los declara el manifest.
-- Los diagnósticos ON/OFF/emisor comparten encuadre; `lighting-coverage.png` usa una superficie orientada hacia la luz.
+- Los 11 assets luminosos incluyen `lighting-diagnostics.json`: cámaras ON/OFF/emisor idénticas y normal de cobertura alineada con la luz (dot > 0.999). La prueba de píxeles comprueba el encuadre común ON/OFF.
 
 ## Prioridad recomendada
 

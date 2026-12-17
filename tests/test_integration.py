@@ -3206,6 +3206,18 @@ add_roblox_trail(lamp, 'swing_trail', start=(-0.1, 0, 0), end=(0.1, 0, 0))
         self.assertTrue(all((asset / 'renders' / name).is_file()
                             for name in ('lighting-on.png', 'lighting-off.png',
                                          'lighting-emitter.png', 'lighting-coverage.png')))
+        diagnostics = json.loads((asset / 'renders/lighting-diagnostics.json').read_text())
+        states = diagnostics['states']
+        self.assertEqual(set(states), {'on', 'off', 'emitter'})
+        self.assertEqual(states['on'], states['off'])
+        self.assertEqual(states['on'], states['emitter'])
+        coverage = diagnostics['coverage']
+        self.assertGreater(coverage['normal_light_dot'], 0.999)
+        self.assertEqual(coverage['camera']['location'], states['on']['location'])
+        self.assertEqual(coverage['camera']['rotation_quaternion'],
+                         states['on']['rotation_quaternion'])
+        self.assertAlmostEqual(coverage['camera']['orthographic_scale'],
+                               states['on']['orthographic_scale'] * 2, places=5)
         inspection = self.root / 'fx-inspect.py'
         inspection.write_text('''
 import bpy, sys
@@ -3221,6 +3233,21 @@ on_pixels = array('f', [0.0]) * len(on.pixels)
 off_pixels = array('f', [0.0]) * len(off.pixels)
 on.pixels.foreach_get(on_pixels); off.pixels.foreach_get(off_pixels)
 assert sum(abs(a-b) for a,b in zip(on_pixels,off_pixels)) > 1.0
+def foreground_bounds(image, pixels):
+    width, height = image.size
+    background = tuple(pixels[i] for i in range(4))
+    occupied = []
+    for y in range(height):
+        for x in range(width):
+            offset = (y * width + x) * 4
+            if sum((pixels[offset + c] - background[c]) ** 2 for c in range(3)) > 0.0025:
+                occupied.append((x, y))
+    assert occupied
+    return (min(p[0] for p in occupied), min(p[1] for p in occupied),
+            max(p[0] for p in occupied), max(p[1] for p in occupied))
+on_bounds = foreground_bounds(on, on_pixels)
+off_bounds = foreground_bounds(off, off_pixels)
+assert all(abs(a-b) <= 2 for a,b in zip(on_bounds, off_bounds)), (on_bounds, off_bounds)
 for extension in ('glb', 'fbx'):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if extension == 'glb': bpy.ops.import_scene.gltf(filepath=str(root / 'exports/model.glb'))

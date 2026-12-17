@@ -35,7 +35,8 @@ def operation_outputs(directory, operation):
         metadata_path = directory / 'asset.json'
         if metadata_path.is_file() and json.loads(metadata_path.read_text()).get('lighting_preview'):
             outputs.extend(['renders/lighting-on.png', 'renders/lighting-off.png',
-                            'renders/lighting-emitter.png', 'renders/lighting-coverage.png'])
+                            'renders/lighting-emitter.png', 'renders/lighting-coverage.png',
+                            'renders/lighting-diagnostics.json'])
         return outputs
     if operation != 'lod':
         return OUTPUTS[operation]

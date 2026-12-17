@@ -898,13 +898,28 @@ elif command == 'render':
             scene.render.filepath = str(output / filename)
             bpy.ops.render.render(write_still=True)
 
+        def camera_snapshot():
+            rotation = camera.rotation_euler.to_quaternion()
+            return {
+                'location': [round(float(value), 7) for value in camera.location],
+                'rotation_quaternion': [round(float(value), 7) for value in rotation],
+                'orthographic_scale': round(float(camera.data.ortho_scale), 7),
+                'resolution': [scene.render.resolution_x, scene.render.resolution_y],
+            }
+
+        lighting_diagnostics = {'schema_version': 1, 'states': {}}
+
+        def diagnostic_render(name, filename):
+            lighting_diagnostics['states'][name] = camera_snapshot()
+            state_render(filename)
+
         for obj in preview_lights:
             obj.hide_render = False
         for strength, original in emission_inputs.values():
             strength.default_value = original
         fit_orthographic_view(preview_direction)
         camera.data.ortho_scale = preview_scale
-        state_render('lighting-on.png')
+        diagnostic_render('on', 'lighting-on.png')
 
         for obj in preview_lights:
             obj.hide_render = True
@@ -912,7 +927,7 @@ elif command == 'render':
             strength.default_value = 0
         fit_orthographic_view(preview_direction)
         camera.data.ortho_scale = preview_scale
-        state_render('lighting-off.png')
+        diagnostic_render('off', 'lighting-off.png')
 
         for obj in scene.objects:
             if obj.type == 'MESH':
@@ -921,7 +936,7 @@ elif command == 'render':
                 obj.hide_render = True
         fit_orthographic_view(preview_direction)
         camera.data.ortho_scale = preview_scale
-        state_render('lighting-emitter.png')
+        diagnostic_render('emitter', 'lighting-emitter.png')
 
         for obj, previous in render_states.items():
             obj.hide_render = previous
@@ -933,8 +948,9 @@ elif command == 'render':
         fit_orthographic_view(preview_direction)
         previous_scale = camera.data.ortho_scale
         camera.data.ortho_scale = preview_scale * 2.0
+        coverage_direction = (light.location - center).normalized()
         bpy.ops.mesh.primitive_plane_add(size=size * 2.1,
-                                         location=center - light.location.normalized() * size * 0.035)
+                                         location=center - coverage_direction * size * 0.035)
         coverage = bpy.context.object
         coverage.name = 'lighting_coverage_reference'
         coverage.rotation_euler = (light.location - coverage.location).to_track_quat('Z', 'Y').to_euler()
@@ -944,7 +960,18 @@ elif command == 'render':
         coverage_material.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = coverage_material.diffuse_color
         coverage_material.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.72
         coverage.data.materials.append(coverage_material)
+        bpy.context.view_layer.update()
+        coverage_normal = (coverage.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
+        light_direction = (light.location - coverage.location).normalized()
+        lighting_diagnostics['coverage'] = {
+            'camera': camera_snapshot(),
+            'normal_world': [round(float(value), 7) for value in coverage_normal],
+            'direction_to_light_world': [round(float(value), 7) for value in light_direction],
+            'normal_light_dot': round(float(coverage_normal.dot(light_direction)), 7),
+        }
         state_render('lighting-coverage.png')
+        (output / 'lighting-diagnostics.json').write_text(
+            json.dumps(lighting_diagnostics, indent=2, allow_nan=False) + '\n')
         bpy.data.objects.remove(coverage, do_unlink=True)
         if coverage_material.users == 0:
             bpy.data.materials.remove(coverage_material)
