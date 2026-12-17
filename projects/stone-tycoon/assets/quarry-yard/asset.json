@@ -1,0 +1,186 @@
+{
+  "id": "quarry-yard",
+  "project": "stone-tycoon",
+  "category": "scene",
+  "description": "Patio de cantera compuesto con zona de carga, cruce vial, taller, oficina y punto de venta cubierto",
+  "strategy": "hybrid",
+  "dimensions_m": null,
+  "seed": 0,
+  "parameters": {},
+  "parts": [
+    {
+      "id": "quarry-yard",
+      "role": "root"
+    },
+    {
+      "id": "yard_ground",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_road",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_crossing",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_office",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_cart",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_tree",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_extraction_pad",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_extraction_limit_left",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_extraction_limit_right",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_extraction_limit_front",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_extraction_limit_rear",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_extraction_conveyor",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_control_cabinet",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_sales_shelter",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_sales_counter",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_sales_sign_board",
+      "parent": "quarry-yard"
+    },
+    {
+      "id": "yard_sales_sign_text",
+      "parent": "quarry-yard"
+    }
+  ],
+  "dependencies": [
+    "assets/quarry-road/model.blend",
+    "assets/quarry-crossing/model.blend",
+    "assets/yard-office/model.blend",
+    "assets/rolling-platform/model.blend",
+    "assets/pine-tree/model.blend",
+    "assets/quarry-conveyor/model.blend",
+    "assets/tool-cabinet/model.blend",
+    "assets/shelter-module/model.blend"
+  ],
+  "tags": [
+    "extraction",
+    "hybrid",
+    "industrial",
+    "loading-bay",
+    "modular",
+    "quarry",
+    "reused-assets",
+    "road",
+    "sales-kiosk",
+    "scene"
+  ],
+  "style": "stone-tycoon-industrial-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "quarry-road",
+        "role": "reused asset",
+        "license": null
+      },
+      {
+        "name": "quarry-crossing",
+        "role": "reused asset",
+        "license": null
+      },
+      {
+        "name": "yard-office",
+        "role": "reused asset",
+        "license": null
+      },
+      {
+        "name": "rolling-platform",
+        "role": "reused asset",
+        "license": null
+      },
+      {
+        "name": "pine-tree",
+        "role": "reused asset",
+        "license": null
+      },
+      {
+        "name": "quarry-conveyor",
+        "role": "reused asset",
+        "license": null
+      },
+      {
+        "name": "tool-cabinet",
+        "role": "reused asset",
+        "license": null
+      },
+      {
+        "name": "shelter-module",
+        "role": "reused asset",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "La fuente appende geometrías editables y conserva sus jerarquías.",
+      "La composición distingue zona de carga/extracción, administración y ventas; las rutas no se han probado como navegación de jugador."
+    ]
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 100000,
+    "max_vertices": 70000,
+    "max_objects": 512,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 100000,
+  "max_vertices": 70000,
+  "max_objects": 512,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

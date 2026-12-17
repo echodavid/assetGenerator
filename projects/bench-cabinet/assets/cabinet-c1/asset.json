@@ -1,0 +1,92 @@
+{
+  "id": "cabinet-c1",
+  "project": "bench-cabinet",
+  "category": "prop",
+  "description": "Gabinete modular con carcasa, repisas y puertas independientes con pivote de bisagra",
+  "strategy": "hybrid",
+  "dimensions_m": [
+    1.2,
+    0.6,
+    1.0
+  ],
+  "seed": 17,
+  "parameters": {
+    "width": 1.2,
+    "depth": 0.54,
+    "height": 0.88,
+    "thickness": 0.045,
+    "shelf_count": 0,
+    "doors": true
+  },
+  "parts": [
+    {"id": "cabinet-c1", "role": "cabinet root and case"},
+    {"id": "cabinet-c1_back", "parent": "cabinet-c1", "role": "case panel"},
+    {"id": "cabinet-c1_left", "parent": "cabinet-c1", "role": "case panel"},
+    {"id": "cabinet-c1_right", "parent": "cabinet-c1", "role": "case panel"},
+    {"id": "cabinet-c1_top", "parent": "cabinet-c1", "role": "top"},
+    {"id": "cabinet-c1_bottom", "parent": "cabinet-c1", "role": "raised case bottom"},
+    {"id": "cabinet-c1_door_left_pivot", "parent": "cabinet-c1", "role": "left hinge pivot"},
+    {"id": "cabinet-c1_door_left", "parent": "cabinet-c1_door_left_pivot", "role": "left door"},
+    {"id": "cabinet-c1_handle_left", "parent": "cabinet-c1_door_left_pivot", "role": "left handle"},
+    {"id": "cabinet-c1_door_right_pivot", "parent": "cabinet-c1", "role": "right hinge pivot"},
+    {"id": "cabinet-c1_door_right", "parent": "cabinet-c1_door_right_pivot", "role": "right door"},
+    {"id": "cabinet-c1_handle_right", "parent": "cabinet-c1_door_right_pivot", "role": "right handle"},
+    {"id": "cabinet-c1_leg_left_front", "parent": "cabinet-c1", "role": "support foot"},
+    {"id": "cabinet-c1_leg_right_front", "parent": "cabinet-c1", "role": "support foot"},
+    {"id": "cabinet-c1_leg_left_rear", "parent": "cabinet-c1", "role": "support foot"},
+    {"id": "cabinet-c1_leg_right_rear", "parent": "cabinet-c1", "role": "support foot"},
+    {"id": "cabinet-c1_base_front", "parent": "cabinet-c1", "role": "raised base rail"},
+    {"id": "cabinet-c1_base_rear", "parent": "cabinet-c1", "role": "raised base rail"},
+    {"id": "cabinet-c1_base_left", "parent": "cabinet-c1", "role": "raised base rail"},
+    {"id": "cabinet-c1_base_right", "parent": "cabinet-c1", "role": "raised base rail"}
+  ],
+  "tags": [
+    "prop",
+    "furniture",
+    "storage",
+    "cabinet",
+    "procedural",
+    "assembly",
+    "pivot"
+  ],
+  "style": "stone-tycoon-industrial-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "tool-cabinet",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  },
+  "design_reference": "designs/cabinet-c1.json",
+  "design_id": "cabinet-c1",
+  "design_dimensions_m": [
+    1.2,
+    0.6,
+    1.0
+  ],
+  "dependencies": [
+    "designs/cabinet-c1.json"
+  ],
+  "target": "generic",
+  "unit_scale_m": 1.0,
+  "export_scale": 1.0,
+  "fbx_apply_scale": "FBX_SCALE_NONE",
+  "fbx_bake_animation": false,
+  "target_profile_values": {
+    "unit_scale_m": 1.0,
+    "export_scale": 1.0,
+    "fbx_apply_scale": "FBX_SCALE_NONE",
+    "fbx_bake_animation": false
+  },
+  "target_profile_sha256": "c7c7f249662b1cbea9bcf021b9b5e984bab66b341a5b8480ac2bdd1c2a140e38",
+  "target_budget_basis": "custom_or_unlimited"
+}

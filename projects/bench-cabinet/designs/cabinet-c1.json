@@ -1,0 +1,127 @@
+{
+  "request": "Armario bajo industrial estilizado de 1.2 x 0.6 x 1.0 m, apoyado en Z=0, con cuerpo, tapa, dos puertas independientes, dos tiradores, base elevada y cuatro patas.",
+  "category": "prop",
+  "purpose": "Almacenamiento visual para un videojuego industrial estilizado.",
+  "dimensions_m": [
+    1.2,
+    0.6,
+    1.0
+  ],
+  "silhouette": "Gabinete rectangular ancho y bajo, tapa ligeramente sobresaliente, dos puertas frontales iguales y volumen de carcasa elevado sobre patas cortas.",
+  "components": [
+    {
+      "id": "cabinet_root",
+      "role": "root and dimension envelope"
+    },
+    {
+      "id": "case",
+      "role": "body, top, bottom and side panels"
+    },
+    {
+      "id": "left_door",
+      "role": "independent hinged front panel"
+    },
+    {
+      "id": "right_door",
+      "role": "independent hinged front panel"
+    },
+    {
+      "id": "left_handle",
+      "role": "separate front hardware"
+    },
+    {
+      "id": "right_handle",
+      "role": "separate front hardware"
+    },
+    {
+      "id": "raised_base",
+      "role": "clearance above ground"
+    },
+    {
+      "id": "four_legs",
+      "role": "independent supports with feet on Z=0"
+    }
+  ],
+  "materials": [
+    {
+      "role": "body",
+      "description": "yellow industrial enamel with soft bevels"
+    },
+    {
+      "role": "doors",
+      "description": "yellow enamel, visually separated from charcoal frame"
+    },
+    {
+      "role": "structure",
+      "description": "charcoal structural metal"
+    },
+    {
+      "role": "hardware",
+      "description": "steel blue metallic handles"
+    }
+  ],
+  "detail_level": "medium",
+  "target": "generic",
+  "strategy": "hybrid",
+  "functional_requirements": [
+    "Doors and handles remain independently named and editable.",
+    "Four legs raise the cabinet body clear of the floor.",
+    "The complete asset rests on Z=0 and stays inside its declared dimensions."
+  ],
+  "acceptance_criteria": [
+    "The evaluated envelope is within 5 percent of 1.2 x 0.6 x 1.0 m.",
+    "The manifest resolves the case, two doors, two handles, raised base and four supports.",
+    "The technical validator passes with nonempty GLB and FBX exports.",
+    "The review render clearly separates yellow doors, charcoal structure and blue hardware."
+  ],
+  "schema_version": 1,
+  "id": "cabinet-c1",
+  "project": "bench-cabinet",
+  "style": {
+    "id": "stone-tycoon-industrial-stylized",
+    "palette": {
+      "industrial_yellow": "#FFBE32",
+      "charcoal": "#29313A",
+      "stone_gray": "#6E757D",
+      "jade_green": "#43C96D",
+      "cream": "#FFFAF0",
+      "steel_blue": "#6B8CA8",
+      "safety_red": "#B83C42"
+    }
+  },
+  "target_profile": {
+    "id": "generic",
+    "unit_scale_m": 1.0,
+    "dimensions_unit": "m",
+    "budget_basis": null,
+    "budget_category": "prop",
+    "budget": {}
+  },
+  "generator_candidates": [
+    {
+      "id": "tool-cabinet",
+      "name": "Modular tool cabinet",
+      "category": "prop",
+      "symbol": "tool_cabinet",
+      "score": 10,
+      "category_match": true
+    },
+    {
+      "id": "pickup-truck",
+      "name": "Modular stylized pickup truck",
+      "category": "vehicle",
+      "symbol": "pickup_truck",
+      "score": 3,
+      "category_match": false
+    },
+    {
+      "id": "structural-frame",
+      "name": "Structural frame",
+      "category": "structural-component",
+      "symbol": "structural_frame",
+      "score": 3,
+      "category_match": false
+    }
+  ],
+  "status": "design-ready"
+}

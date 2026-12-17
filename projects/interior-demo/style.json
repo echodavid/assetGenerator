@@ -1,0 +1,34 @@
+{
+  "id": "generic-stylized",
+  "name": "Generic Stylized",
+  "description": "Punto de partida neutral para un proyecto 3D independiente.",
+  "palette": {
+    "primary": "#4F6D7A",
+    "secondary": "#C0D6DF",
+    "accent": "#D4A373",
+    "dark": "#293241",
+    "light": "#F4F1DE"
+  },
+  "shape_language": [
+    "siluetas legibles",
+    "detalle moderado",
+    "proporciones coherentes"
+  ],
+  "material_language": [
+    "materiales Principled sencillos",
+    "rugosidad moderada"
+  ],
+  "scale": {
+    "unit": "m",
+    "status": "define escala de juego por proyecto"
+  },
+  "lighting": {
+    "intent": "estudio neutral para inspección"
+  },
+  "budgets": {
+    "status": "define presupuestos según plataforma y categoría"
+  },
+  "avoid": [
+    "asumir un motor o estilo no especificado"
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "id": "cabinet-a1",
+  "project": "bench-cabinet-a1",
+  "category": "prop",
+  "description": "Armario industrial bajo de dos puertas con plinto elevado; benchmark A bpy directo.",
+  "strategy": "freeform",
+  "dimensions_m": [
+    1.2,
+    0.6,
+    1.0
+  ],
+  "seed": 0,
+  "parameters": {
+    "width": 1.2,
+    "case_depth": 0.54,
+    "height": 1.0,
+    "front": "-Y"
+  },
+  "parts": [
+    {
+      "id": "cabinet-a1",
+      "role": "root"
+    },
+    {
+      "id": "cabinet-a1_shell",
+      "parent": "cabinet-a1",
+      "role": "case group"
+    },
+    {
+      "id": "cabinet-a1_back",
+      "parent": "cabinet-a1_shell",
+      "role": "back wall"
+    },
+    {
+      "id": "cabinet-a1_side_left",
+      "parent": "cabinet-a1_shell",
+      "role": "left side"
+    },
+    {
+      "id": "cabinet-a1_side_right",
+      "parent": "cabinet-a1_shell",
+      "role": "right side"
+    },
+    {
+      "id": "cabinet-a1_bottom",
+      "parent": "cabinet-a1_shell",
+      "role": "bottom"
+    },
+    {
+      "id": "cabinet-a1_top",
+      "parent": "cabinet-a1_shell",
+      "role": "top"
+    },
+    {
+      "id": "cabinet-a1_door_left",
+      "parent": "cabinet-a1",
+      "role": "independent left door"
+    },
+    {
+      "id": "cabinet-a1_door_right",
+      "parent": "cabinet-a1",
+      "role": "independent right door"
+    },
+    {
+      "id": "cabinet-a1_handle_left",
+      "parent": "cabinet-a1",
+      "role": "left handle"
+    },
+    {
+      "id": "cabinet-a1_handle_right",
+      "parent": "cabinet-a1",
+      "role": "right handle"
+    },
+    {
+      "id": "cabinet-a1_handle_mount_left_0",
+      "parent": "cabinet-a1",
+      "role": "left handle mount"
+    },
+    {
+      "id": "cabinet-a1_handle_mount_left_1",
+      "parent": "cabinet-a1",
+      "role": "left handle mount"
+    },
+    {
+      "id": "cabinet-a1_handle_mount_right_0",
+      "parent": "cabinet-a1",
+      "role": "right handle mount"
+    },
+    {
+      "id": "cabinet-a1_handle_mount_right_1",
+      "parent": "cabinet-a1",
+      "role": "right handle mount"
+    },
+    {
+      "id": "cabinet-a1_support_frame",
+      "parent": "cabinet-a1",
+      "role": "raised support group"
+    },
+    {
+      "id": "cabinet-a1_leg_left_front",
+      "parent": "cabinet-a1_support_frame",
+      "role": "support foot"
+    },
+    {
+      "id": "cabinet-a1_leg_left_rear",
+      "parent": "cabinet-a1_support_frame",
+      "role": "support foot"
+    },
+    {
+      "id": "cabinet-a1_leg_right_front",
+      "parent": "cabinet-a1_support_frame",
+      "role": "support foot"
+    },
+    {
+      "id": "cabinet-a1_leg_right_rear",
+      "parent": "cabinet-a1_support_frame",
+      "role": "support foot"
+    },
+    {
+      "id": "cabinet-a1_rail_front",
+      "parent": "cabinet-a1_support_frame",
+      "role": "raised base rail"
+    },
+    {
+      "id": "cabinet-a1_rail_rear",
+      "parent": "cabinet-a1_support_frame",
+      "role": "raised base rail"
+    },
+    {
+      "id": "cabinet-a1_rail_left",
+      "parent": "cabinet-a1_support_frame",
+      "role": "raised base rail"
+    },
+    {
+      "id": "cabinet-a1_rail_right",
+      "parent": "cabinet-a1_support_frame",
+      "role": "raised base rail"
+    }
+  ],
+  "tags": [
+    "prop",
+    "furniture",
+    "storage",
+    "cabinet",
+    "benchmark"
+  ],
+  "style": null,
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "direct bpy source",
+        "role": "modeling implementation",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "Condition A: direct Blender Python, no task-specific skills, catalog, or registered generators used."
+    ]
+  }
+}

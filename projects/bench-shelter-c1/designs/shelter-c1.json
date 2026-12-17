@@ -1,0 +1,140 @@
+{
+  "request": "Módulo de resguardo industrial abierto de dos vanos, 4.0 x 2.0 x 3.0 m (ancho, profundidad, alto): columnas, vigas perimetrales, techo modular de dos paneles, cuatro conexiones en la base, apoyado en Z=0 y sin cerrar lados con paredes sólidas.",
+  "category": "architecture",
+  "purpose": "Resguardar maquinaria o materiales en una planta industrial estilizada.",
+  "dimensions_m": [
+    4.0,
+    2.0,
+    3.0
+  ],
+  "silhouette": "Armazón rectangular abierto de dos vanos sobre el eje X, seis columnas en dos alineaciones, vigas perimetrales superiores y dos paneles planos de cubierta lado a lado.",
+  "components": [
+    {
+      "id": "shelter_root",
+      "role": "root centered in XY with feet on Z=0"
+    },
+    {
+      "id": "columns",
+      "role": "six independent vertical supports forming two open bays"
+    },
+    {
+      "id": "perimeter_beams",
+      "role": "upper perimeter structural rails"
+    },
+    {
+      "id": "roof_panel_left",
+      "role": "independent first roof panel"
+    },
+    {
+      "id": "roof_panel_right",
+      "role": "independent second roof panel"
+    },
+    {
+      "id": "center_roof_beam",
+      "role": "support below roof panel seam"
+    },
+    {
+      "id": "base_plates",
+      "role": "four corner connection plates"
+    },
+    {
+      "id": "base_anchors",
+      "role": "four explicit corner attachment points"
+    }
+  ],
+  "materials": [
+    {
+      "role": "main frame",
+      "description": "steel blue structural finish"
+    },
+    {
+      "role": "roof",
+      "description": "charcoal panels with clear separation at center seam"
+    },
+    {
+      "role": "base connections",
+      "description": "safety yellow plates"
+    }
+  ],
+  "detail_level": "medium",
+  "target": "generic",
+  "strategy": "hybrid",
+  "functional_requirements": [
+    "The frame has two X-axis bays and no solid side walls.",
+    "Two roof panels are separate editable objects and are supported at their seam.",
+    "There are four named corner connection points on the Z=0 support plane.",
+    "The full evaluated envelope stays within 5 percent of 4.0 x 2.0 x 3.0 m."
+  ],
+  "acceptance_criteria": [
+    "Metadata declares the root, columns, beams, panels, plates and four anchors with valid parentage.",
+    "Validation passes with no dimension warning, finite geometry, no degenerate faces, and no solid wall components.",
+    "The render clearly shows two open bays and two independent roof panels.",
+    "BLEND, contact sheet, transparent thumbnail, GLB and FBX are nonempty."
+  ],
+  "schema_version": 1,
+  "id": "shelter-c1",
+  "project": "bench-shelter-c1",
+  "style": {
+    "id": "stone-tycoon-industrial-stylized",
+    "palette": {
+      "industrial_yellow": "#FFBE32",
+      "charcoal": "#29313A",
+      "stone_gray": "#6E757D",
+      "jade_green": "#43C96D",
+      "cream": "#FFFAF0",
+      "steel_blue": "#6B8CA8",
+      "safety_red": "#B83C42"
+    }
+  },
+  "target_profile": {
+    "id": "generic",
+    "unit_scale_m": 1.0,
+    "dimensions_unit": "m",
+    "budget_basis": null,
+    "budget_category": "architecture",
+    "budget": {}
+  },
+  "generator_candidates": [
+    {
+      "id": "interior-room",
+      "name": "Open-front interior room module",
+      "category": "architecture",
+      "symbol": "interior_room",
+      "score": 9,
+      "category_match": true
+    },
+    {
+      "id": "architectural-module",
+      "name": "Parametric architectural module",
+      "category": "architecture",
+      "symbol": "architectural_module",
+      "score": 7,
+      "category_match": true
+    },
+    {
+      "id": "structural-frame",
+      "name": "Structural frame",
+      "category": "structural-component",
+      "symbol": "structural_frame",
+      "score": 7,
+      "category_match": false
+    },
+    {
+      "id": "gable-roof",
+      "name": "Parametric gable roof",
+      "category": "architectural-component",
+      "symbol": "gable_roof",
+      "score": 3,
+      "category_match": false
+    },
+    {
+      "id": "pipe-run",
+      "name": "Polyline pipe run",
+      "category": "industrial-component",
+      "symbol": "pipe_run",
+      "score": 3,
+      "category_match": false
+    }
+  ],
+  "status": "design-ready"
+}

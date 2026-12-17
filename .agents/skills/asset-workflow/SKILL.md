@@ -1,0 +1,8 @@
+---
+name: asset-workflow
+description: Crear, validar, renderizar y exportar assets 3D editables con Blender local.
+---
+
+Lee el estilo del proyecto y busca recursos compatibles con `python3 tools/studio.py library`. Define función, dimensiones, componentes y estrategia. Antes de modelar crea un brief con `studio.py design <brief> --project <project> --file <brief.json>`. Si un generador registrado cubre la forma base, `studio.py generate <asset> --project <project> --generator <id> --design <brief> --parameters <json>` conserva el vínculo versionado con el brief; si no, usa `new` para escribir Python libre o lógica de ensamblaje/materiales no cubierta. Carga las skills especializadas necesarias en `.agents/skills/` sin leer las demás. Ejecuta `check`, `quality` o el flujo build/validate/render/export. Inspecciona el PNG si tienes visión; la validación automática es parcial. Corrige localmente hasta tres iteraciones. Registra procedencia, dependencias, resultados y limitaciones. Para Roblox comprueba requisitos oficiales actuales e importación de Studio si está disponible; no publiques sin autorización.
+
+Para el destino Roblox, el perfil selecciona la escala FBX Unit Scale y desactiva bake de animación. Tras exportar, el flujo de estudio debe abrir el importador de Roblox con el FBX o GLB y verificar preview, unidades, jerarquía y avisos antes de guardar. Blender reimport round-trip valida el archivo, pero no reemplaza esa revisión del motor. Consulta la documentación vigente: https://create.roblox.com/docs/studio/importer y https://create.roblox.com/docs/art/blender. No habilites Upload to Roblox salvo solicitud explícita.

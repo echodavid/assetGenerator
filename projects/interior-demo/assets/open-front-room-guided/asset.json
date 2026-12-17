@@ -1,0 +1,104 @@
+{
+  "id": "open-front-room-guided",
+  "project": "interior-demo",
+  "category": "architecture",
+  "description": "Módulo interior paramétrico con materiales por paleta, ventana pasante, acceso frontal, tabique y techo opcionales",
+  "strategy": "reusable_generator",
+  "dimensions_m": null,
+  "seed": 5,
+  "parameters": {
+    "width": 7,
+    "depth": 5.5,
+    "height": 3.2,
+    "window_width": 1.5,
+    "window_height": 1.0,
+    "window_sill": 0.9,
+    "ceiling": false,
+    "partition": true,
+    "partition_position": 0.7,
+    "location": [
+      0,
+      0,
+      0
+    ]
+  },
+  "parts": [],
+  "tags": [
+    "architecture",
+    "interior",
+    "room",
+    "window",
+    "partition",
+    "modular",
+    "procedural"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "interior-room",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  },
+  "design_reference": "designs/open-front-room.json",
+  "design_id": "open-front-room",
+  "design_dimensions_m": [
+    7.0,
+    5.5,
+    3.2
+  ],
+  "dependencies": [
+    "designs/open-front-room.json"
+  ],
+  "target": "generic",
+  "unit_scale_m": 1.0,
+  "export_scale": 1.0,
+  "fbx_apply_scale": "FBX_SCALE_NONE",
+  "fbx_bake_animation": false,
+  "target_profile_values": {
+    "unit_scale_m": 1.0,
+    "export_scale": 1.0,
+    "fbx_apply_scale": "FBX_SCALE_NONE",
+    "fbx_bake_animation": false
+  },
+  "target_profile_sha256": "c7c7f249662b1cbea9bcf021b9b5e984bab66b341a5b8480ac2bdd1c2a140e38",
+  "target_budget_basis": "custom_or_unlimited",
+  "clearance_regions": [
+    {
+      "id": "front-entrance",
+      "center": [
+        0,
+        -2.75,
+        0.92
+      ],
+      "size": [
+        1.2,
+        2.0,
+        1.6
+      ],
+      "check_objects": [
+        "open-front-room-guided_floor",
+        "open-front-room-guided_wall_left",
+        "open-front-room-guided_wall_right",
+        "open-front-room-guided_wall_rear_left",
+        "open-front-room-guided_wall_rear_right",
+        "open-front-room-guided_wall_rear_sill",
+        "open-front-room-guided_wall_rear_header",
+        "open-front-room-guided_window_frame_left",
+        "open-front-room-guided_window_frame_right",
+        "open-front-room-guided_window_frame_sill",
+        "open-front-room-guided_window_frame_header",
+        "open-front-room-guided_partition"
+      ]
+    }
+  ]
+}

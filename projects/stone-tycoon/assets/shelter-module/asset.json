@@ -1,0 +1,352 @@
+{
+  "id": "shelter-module",
+  "project": "stone-tycoon",
+  "category": "architecture",
+  "description": "Módulo industrial de resguardo de dos vanos, con cubierta reemplazable y puntos de conexión.",
+  "strategy": "procedural_assembly",
+  "dimensions_m": [
+    1.1984,
+    0.6384,
+    0.868
+  ],
+  "seed": 17,
+  "parameters": {
+    "width_studs": 4,
+    "depth_studs": 2,
+    "height_studs": 3,
+    "bays": 2,
+    "roof_panels": 2
+  },
+  "parts": [
+    {
+      "id": "shelter_root",
+      "role": "root"
+    },
+    {
+      "id": "shelter_root_post_0_0",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_post_0_1",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_post_0_2",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_post_1_0",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_post_1_1",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_post_1_2",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_rail_x0_0",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_rail_x0_1",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_rail_x1_0",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_rail_x1_1",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_rail_y0_0",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_rail_y0_1",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_rail_y1_0",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "shelter_root_rail_y1_1",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "footing_0_0",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "footing_0_1",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "footing_0_2",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "footing_1_0",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "footing_1_1",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "footing_1_2",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "roof_panel_0",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "roof_panel_1",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "connection_front",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "connection_back",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "connection_left",
+      "parent": "shelter_root"
+    },
+    {
+      "id": "connection_right",
+      "parent": "shelter_root"
+    }
+  ],
+  "tags": [
+    "industrial",
+    "shelter",
+    "modular",
+    "architecture"
+  ],
+  "style": "stylized_industrial",
+  "approval": "draft",
+  "provenance": {
+    "origin": "generated_in_project",
+    "source": "source.py and library/blender",
+    "license": "project"
+  },
+  "target": "roblox",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 50000,
+    "max_vertices": 35000,
+    "max_objects": 128,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "collision_exclusions": [
+    [
+      "shelter_root_post_0_0",
+      "shelter_root_rail_x0_0"
+    ],
+    [
+      "shelter_root_post_0_0",
+      "shelter_root_rail_y0_0"
+    ],
+    [
+      "shelter_root_post_0_0",
+      "shelter_root_rail_x0_1"
+    ],
+    [
+      "shelter_root_post_0_0",
+      "shelter_root_rail_y0_1"
+    ],
+    [
+      "shelter_root_post_0_0",
+      "footing_0_0"
+    ],
+    [
+      "shelter_root_post_0_1",
+      "shelter_root_rail_x0_0"
+    ],
+    [
+      "shelter_root_post_0_1",
+      "shelter_root_rail_x0_1"
+    ],
+    [
+      "shelter_root_post_0_1",
+      "footing_0_1"
+    ],
+    [
+      "shelter_root_post_0_2",
+      "shelter_root_rail_x0_0"
+    ],
+    [
+      "shelter_root_post_0_2",
+      "shelter_root_rail_y1_0"
+    ],
+    [
+      "shelter_root_post_0_2",
+      "shelter_root_rail_x0_1"
+    ],
+    [
+      "shelter_root_post_0_2",
+      "shelter_root_rail_y1_1"
+    ],
+    [
+      "shelter_root_post_0_2",
+      "footing_0_2"
+    ],
+    [
+      "shelter_root_post_1_0",
+      "shelter_root_rail_y0_0"
+    ],
+    [
+      "shelter_root_post_1_0",
+      "shelter_root_rail_x1_0"
+    ],
+    [
+      "shelter_root_post_1_0",
+      "shelter_root_rail_y0_1"
+    ],
+    [
+      "shelter_root_post_1_0",
+      "shelter_root_rail_x1_1"
+    ],
+    [
+      "shelter_root_post_1_0",
+      "footing_1_0"
+    ],
+    [
+      "shelter_root_post_1_1",
+      "shelter_root_rail_x1_0"
+    ],
+    [
+      "shelter_root_post_1_1",
+      "shelter_root_rail_x1_1"
+    ],
+    [
+      "shelter_root_post_1_1",
+      "footing_1_1"
+    ],
+    [
+      "shelter_root_post_1_2",
+      "shelter_root_rail_x1_0"
+    ],
+    [
+      "shelter_root_post_1_2",
+      "shelter_root_rail_y1_0"
+    ],
+    [
+      "shelter_root_post_1_2",
+      "shelter_root_rail_x1_1"
+    ],
+    [
+      "shelter_root_post_1_2",
+      "shelter_root_rail_y1_1"
+    ],
+    [
+      "shelter_root_post_1_2",
+      "footing_1_2"
+    ],
+    [
+      "shelter_root_rail_x0_0",
+      "shelter_root_rail_y0_0"
+    ],
+    [
+      "shelter_root_rail_x0_0",
+      "shelter_root_rail_y1_0"
+    ],
+    [
+      "shelter_root_rail_x0_0",
+      "footing_0_0"
+    ],
+    [
+      "shelter_root_rail_x0_0",
+      "footing_0_1"
+    ],
+    [
+      "shelter_root_rail_x0_0",
+      "footing_0_2"
+    ],
+    [
+      "shelter_root_rail_y0_0",
+      "shelter_root_rail_x1_0"
+    ],
+    [
+      "shelter_root_rail_y0_0",
+      "footing_0_0"
+    ],
+    [
+      "shelter_root_rail_y0_0",
+      "footing_1_0"
+    ],
+    [
+      "shelter_root_rail_x1_0",
+      "shelter_root_rail_y1_0"
+    ],
+    [
+      "shelter_root_rail_x1_0",
+      "footing_1_0"
+    ],
+    [
+      "shelter_root_rail_x1_0",
+      "footing_1_1"
+    ],
+    [
+      "shelter_root_rail_x1_0",
+      "footing_1_2"
+    ],
+    [
+      "shelter_root_rail_y1_0",
+      "footing_0_2"
+    ],
+    [
+      "shelter_root_rail_y1_0",
+      "footing_1_2"
+    ],
+    [
+      "shelter_root_rail_x0_1",
+      "shelter_root_rail_y0_1"
+    ],
+    [
+      "shelter_root_rail_x0_1",
+      "shelter_root_rail_y1_1"
+    ],
+    [
+      "shelter_root_rail_y0_1",
+      "shelter_root_rail_x1_1"
+    ],
+    [
+      "shelter_root_rail_x1_1",
+      "shelter_root_rail_y1_1"
+    ],
+    [
+      "roof_panel_0",
+      "roof_panel_1"
+    ]
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 50000,
+  "max_vertices": 35000,
+  "max_objects": 128,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

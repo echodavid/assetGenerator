@@ -1,0 +1,104 @@
+{
+  "request": "Cuarto modular abierto al frente para una construcción estilizada",
+  "category": "architecture",
+  "purpose": "Módulo de interior base que se pueda vestir con mobiliario y conectar a otras habitaciones",
+  "dimensions_m": [
+    7.0,
+    5.5,
+    3.2
+  ],
+  "silhouette": "Caja rectangular de baja altura con acceso completamente abierto hacia el frente y vano de ventana trasero",
+  "components": [
+    {
+      "id": "floor",
+      "role": "piso modular plano"
+    },
+    {
+      "id": "side-walls",
+      "role": "muros laterales"
+    },
+    {
+      "id": "rear-wall",
+      "role": "muro posterior segmentado alrededor de la ventana"
+    },
+    {
+      "id": "divider",
+      "role": "tabique interior opcional"
+    }
+  ],
+  "materials": [
+    {
+      "role": "floor",
+      "description": "piedra gris azulada mate"
+    },
+    {
+      "role": "walls",
+      "description": "estuco claro cálido"
+    },
+    {
+      "role": "trim",
+      "description": "madera o metal cálido de contraste"
+    }
+  ],
+  "detail_level": "blockout",
+  "target": "generic",
+  "strategy": "procedural",
+  "functional_requirements": [
+    "El frente permanece libre de pared",
+    "La ventana es un vano real del muro",
+    "El acceso tiene un anclaje para ensamblaje"
+  ],
+  "acceptance_criteria": [
+    "La envolvente coincide con las dimensiones solicitadas",
+    "La habitación se divide en piezas editables",
+    "El render desde varias vistas muestra sin ambigüedad el vano y el acceso"
+  ],
+  "schema_version": 1,
+  "id": "open-front-room",
+  "project": "interior-demo",
+  "style": {
+    "id": "generic-stylized",
+    "palette": {
+      "primary": "#4F6D7A",
+      "secondary": "#C0D6DF",
+      "accent": "#D4A373",
+      "dark": "#293241",
+      "light": "#F4F1DE"
+    }
+  },
+  "target_profile": {
+    "id": "generic",
+    "unit_scale_m": 1.0,
+    "dimensions_unit": "m",
+    "budget_basis": null,
+    "budget_category": "architecture",
+    "budget": {}
+  },
+  "generator_candidates": [
+    {
+      "id": "interior-room",
+      "name": "Open-front interior room module",
+      "category": "architecture",
+      "symbol": "interior_room",
+      "score": 10,
+      "category_match": true
+    },
+    {
+      "id": "architectural-module",
+      "name": "Parametric architectural module",
+      "category": "architecture",
+      "symbol": "architectural_module",
+      "score": 7,
+      "category_match": true
+    },
+    {
+      "id": "wall-opening",
+      "name": "Wall with rectangular opening",
+      "category": "architectural-component",
+      "symbol": "wall_opening",
+      "score": 5,
+      "category_match": false
+    }
+  ],
+  "status": "design-ready"
+}

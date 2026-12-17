@@ -1,0 +1,53 @@
+{
+  "id": "taqueria-mexicana",
+  "name": "Taquería Mexicana",
+  "description": "Local de barrio cálido y colorido, estilizado para escena de videojuego.",
+  "palette": {
+    "terracotta": "#C65332",
+    "chile_red": "#A92F2F",
+    "maize": "#F2BC45",
+    "cream": "#FFF0CF",
+    "jade": "#477A54",
+    "turquoise": "#2F8890",
+    "tile_blue": "#2B6074",
+    "wood": "#70452E",
+    "charcoal": "#292725",
+    "lime": "#84A94B"
+  },
+  "shape_language": [
+    "siluetas reconocibles",
+    "proporciones amables",
+    "bordes suavemente redondeados",
+    "detalle artesanal legible"
+  ],
+  "material_language": [
+    "estuco cálido",
+    "madera mate",
+    "terracota",
+    "azulejo esmaltado",
+    "colores planos"
+  ],
+  "reference_concepts": [
+    "taquería de barrio mexicana",
+    "patio popular",
+    "papel picado",
+    "azulejo artesanal"
+  ],
+  "avoid": [
+    "hiperrealismo",
+    "texto ilegible",
+    "ruido de detalle"
+  ],
+  "scale": {
+    "unit": "m",
+    "character_height_reference": 1.8,
+    "status": "local meters"
+  },
+  "lighting": {
+    "intent": "neutral warm daylight for scene inspection",
+    "render_resolution_px": 512
+  },
+  "budgets": {
+    "status": "starter limits; tune for target runtime"
+  }
+}

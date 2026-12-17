@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:universal-3d-studio:schema:design:1",
+  "title": "Universal 3D Studio design brief",
+  "description": "Design intent prepared by Codex before geometry generation; semantic uniqueness and project context are checked by the CLI.",
+  "type": "object",
+  "required": [
+    "request",
+    "category",
+    "purpose",
+    "dimensions_m",
+    "silhouette",
+    "components",
+    "materials",
+    "detail_level",
+    "target",
+    "strategy",
+    "functional_requirements",
+    "acceptance_criteria"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "project": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "request": {"type": "string", "minLength": 1},
+    "category": {"type": "string", "minLength": 1},
+    "purpose": {"type": "string", "minLength": 1},
+    "dimensions_m": {
+      "type": "array",
+      "items": {"type": "number", "exclusiveMinimum": 0},
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "silhouette": {"type": "string", "minLength": 1},
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "role"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "role": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": true
+      }
+    },
+    "materials": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["role", "description"],
+        "properties": {
+          "role": {"type": "string", "minLength": 1},
+          "description": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": true
+      }
+    },
+    "detail_level": {"enum": ["blockout", "low", "medium", "high"]},
+    "target": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"}
+      ]
+    },
+    "strategy": {"enum": ["reuse", "procedural", "freeform", "hybrid", "neural-reference"]},
+    "functional_requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "style": {"type": "object"},
+    "target_profile": {"type": ["object", "null"]},
+    "generator_candidates": {"type": "array"},
+    "status": {"type": "string"}
+  },
+  "additionalProperties": true
+}

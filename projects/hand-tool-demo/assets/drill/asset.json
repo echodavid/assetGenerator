@@ -1,0 +1,72 @@
+{
+  "id": "drill",
+  "project": "hand-tool-demo",
+  "category": "tool",
+  "description": "Herramienta de mano editable: pico, martillo o taladro visual con mango, componentes separados y anclaje de agarre",
+  "strategy": "reusable_generator",
+  "dimensions_m": null,
+  "seed": 37,
+  "parameters": {
+    "tool_type": "drill",
+    "length": 1.8,
+    "handle_radius": 0.045,
+    "head_width": 0.65,
+    "head_height": 0.18,
+    "head_depth": 0.17
+  },
+  "parts": [],
+  "tags": [
+    "tool",
+    "hand-tool",
+    "pickaxe",
+    "hammer",
+    "drill",
+    "procedural",
+    "assembly",
+    "grip-anchor"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "hand-tool",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 20000,
+    "max_vertices": 15000,
+    "max_objects": 64,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 20000,
+  "max_vertices": 15000,
+  "max_objects": 64,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

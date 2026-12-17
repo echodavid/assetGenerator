@@ -1,0 +1,91 @@
+{
+  "request": "Gato cuadrúpedo estilizado para una mascota NPC de Roblox",
+  "category": "creature",
+  "purpose": "Mascota de baja complejidad reconocible en vistas de juego",
+  "dimensions_m": [
+    0.9,
+    2.42,
+    1.48
+  ],
+  "silhouette": "Cuerpo ovalado horizontal, cabeza diferenciada, cuatro patas cortas, orejas puntiagudas y cola levantada",
+  "components": [
+    {
+      "id": "body",
+      "role": "torso ovalado independiente"
+    },
+    {
+      "id": "head",
+      "role": "cabeza con hocico, ojos y orejas separados"
+    },
+    {
+      "id": "legs",
+      "role": "cuatro patas y pies independientes"
+    },
+    {
+      "id": "tail",
+      "role": "cola con base y punta independientes"
+    }
+  ],
+  "materials": [
+    {
+      "role": "fur",
+      "description": "pelaje naranja cálido plano"
+    },
+    {
+      "role": "muzzle",
+      "description": "hocico y patas crema"
+    },
+    {
+      "role": "dark",
+      "description": "ojos y nariz marrón oscuro"
+    }
+  ],
+  "detail_level": "blockout",
+  "target": "roblox",
+  "strategy": "procedural",
+  "functional_requirements": [
+    "Patas y cola se pueden modificar de forma independiente",
+    "El modelo apoya cerca del suelo local Z=0"
+  ],
+  "acceptance_criteria": [
+    "Partes semánticas declaradas en la jerarquía",
+    "Presupuesto Roblox pass",
+    "Repetibilidad con semilla fija"
+  ],
+  "schema_version": 1,
+  "id": "cat-companion",
+  "project": "creature-demo",
+  "style": {
+    "id": "generic-stylized",
+    "palette": {
+      "primary": "#4F6D7A",
+      "secondary": "#C0D6DF",
+      "accent": "#D4A373",
+      "dark": "#293241",
+      "light": "#F4F1DE"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "creature",
+    "budget": {
+      "max_triangles": 20000,
+      "max_vertices": 15000,
+      "max_objects": 64
+    }
+  },
+  "generator_candidates": [
+    {
+      "id": "quadruped-creature",
+      "name": "Stylized quadruped creature blockout",
+      "category": "creature",
+      "symbol": "quadruped",
+      "score": 11,
+      "category_match": true
+    }
+  ],
+  "status": "design-ready"
+}

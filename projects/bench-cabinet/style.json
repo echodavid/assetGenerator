@@ -1,0 +1,51 @@
+{
+  "id": "stone-tycoon-industrial-stylized",
+  "name": "Stone Tycoon",
+  "description": "Industrial estilizado y juguetón, con maquinaria modular legible a distancia.",
+  "palette": {
+    "industrial_yellow": "#FFBE32",
+    "charcoal": "#29313A",
+    "stone_gray": "#6E757D",
+    "jade_green": "#43C96D",
+    "cream": "#FFFAF0",
+    "steel_blue": "#6B8CA8",
+    "safety_red": "#B83C42"
+  },
+  "shape_language": [
+    "formas sólidas",
+    "siluetas claras",
+    "proporciones ligeramente exageradas",
+    "biseles suaves"
+  ],
+  "material_language": [
+    "colores planos y legibles",
+    "metal sencillo",
+    "rugosidad moderada",
+    "detalles funcionales visibles"
+  ],
+  "reference_concepts": [
+    "sandbox industrial",
+    "maquinaria de juguete",
+    "low-poly estilizado",
+    "construcción modular"
+  ],
+  "avoid": [
+    "hiperrealismo",
+    "ruido visual",
+    "primitivas agrupadas sin función",
+    "detalle ilegible a distancia"
+  ],
+  "scale": {
+    "unit": "m",
+    "character_height_reference": 1.8,
+    "status": "project convention; tune per asset"
+  },
+  "lighting": {
+    "intent": "neutral soft studio light for inspection",
+    "render_resolution_px": 384
+  },
+  "budgets": {
+    "source": "config/targets/roblox.json by category when selected",
+    "status": "starter presets; tune from profiling"
+  }
+}

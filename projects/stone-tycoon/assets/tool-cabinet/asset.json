@@ -1,0 +1,70 @@
+{
+  "id": "tool-cabinet",
+  "project": "stone-tycoon",
+  "category": "prop",
+  "description": "Gabinete modular con carcasa, repisas y puertas independientes con pivote de bisagra",
+  "strategy": "reusable_generator",
+  "dimensions_m": null,
+  "seed": 7,
+  "parameters": {
+    "width": 1.2,
+    "depth": 0.58,
+    "height": 1.8,
+    "thickness": 0.05,
+    "shelf_count": 3
+  },
+  "parts": [],
+  "tags": [
+    "prop",
+    "furniture",
+    "storage",
+    "cabinet",
+    "procedural",
+    "assembly",
+    "pivot"
+  ],
+  "style": "stone-tycoon-industrial-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "tool-cabinet",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 12000,
+    "max_vertices": 9000,
+    "max_objects": 32,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 12000,
+  "max_vertices": 9000,
+  "max_objects": 32,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

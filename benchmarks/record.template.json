@@ -1,0 +1,44 @@
+{
+  "run_id": "",
+  "task_id": "",
+  "condition": "A",
+  "prompt_sha256": "",
+  "prompt_file": "",
+  "model": "",
+  "started_utc": "",
+  "finished_utc": null,
+  "machine": "",
+  "blender_version": "",
+  "repository_revision": null,
+  "time_seconds": null,
+  "pipeline_seconds": null,
+  "iteration_count": null,
+  "tokens_in": null,
+  "tokens_out": null,
+  "human_interventions": null,
+  "technical": {
+    "accepted": null,
+    "pipeline_status": null,
+    "validation_status": "",
+    "dimensions_target_met": null,
+    "vertices": null,
+    "triangles": null,
+    "objects": null,
+    "errors": [],
+    "warnings": []
+  },
+  "visual_review": {
+    "available": null,
+    "reviewers_blinded": null,
+    "scores": {
+      "recognition_silhouette": [],
+      "proportions": [],
+      "style_fit": [],
+      "construction_components": [],
+      "render_legibility": []
+    }
+  },
+  "artifact_paths": [],
+  "artifact_sha256": {},
+  "notes": ""
+}

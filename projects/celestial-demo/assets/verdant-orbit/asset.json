@@ -1,0 +1,47 @@
+{
+  "id": "verdant-orbit",
+  "project": "celestial-demo",
+  "category": "world",
+  "description": "Planeta estilizado con elevación fractal reproducible, materiales de océano/tierra y anillo opcional",
+  "strategy": "reusable_generator",
+  "dimensions_m": null,
+  "seed": 73,
+  "parameters": {
+    "radius": 1.4,
+    "segments": 64,
+    "rings": 32,
+    "noise_scale": 1.8,
+    "octaves": 3,
+    "displacement": 0.06,
+    "sea_level": 0.48,
+    "ring": true,
+    "ring_tilt_degrees": 22
+  },
+  "parts": [],
+  "tags": [
+    "planet",
+    "world",
+    "space",
+    "procedural",
+    "seeded",
+    "variation",
+    "palette"
+  ],
+  "style": "celestial-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "planet",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  }
+}

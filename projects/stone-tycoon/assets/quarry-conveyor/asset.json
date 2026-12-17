@@ -1,0 +1,71 @@
+{
+  "id": "quarry-conveyor",
+  "project": "stone-tycoon",
+  "category": "machinery",
+  "description": "Cinta transportadora inclinable con rodillos, bastidores, motor visual y anclajes de entrada/salida",
+  "strategy": "reusable_generator",
+  "dimensions_m": null,
+  "seed": 17,
+  "parameters": {
+    "length": 8,
+    "width": 1.6,
+    "belt_height": 1.2,
+    "rise": 1.2,
+    "roller_count": 9,
+    "support_count": 4
+  },
+  "parts": [],
+  "tags": [
+    "machinery",
+    "conveyor",
+    "industrial",
+    "assembly",
+    "rollers",
+    "anchors",
+    "procedural"
+  ],
+  "style": "stone-tycoon-industrial-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "conveyor-module",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 30000,
+    "max_vertices": 22000,
+    "max_objects": 96,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 30000,
+  "max_vertices": 22000,
+  "max_objects": 96,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

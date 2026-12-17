@@ -1,0 +1,74 @@
+{
+  "id": "pickup-roblox",
+  "project": "vehicle-demo",
+  "category": "vehicle",
+  "description": "Camioneta low-poly editable con cabina, caja abierta, cuatro ruedas orientadas, puertas con pivote, luces y anclajes de remolque",
+  "strategy": "reusable_generator",
+  "dimensions_m": null,
+  "seed": 13,
+  "parameters": {
+    "palette": {
+      "industrial_yellow": "#D9A42E",
+      "steel_blue": "#607D8B",
+      "charcoal": "#252A2E"
+    }
+  },
+  "parts": [],
+  "tags": [
+    "vehicle",
+    "truck",
+    "pickup",
+    "wheels",
+    "cab",
+    "bed",
+    "doors",
+    "pivots",
+    "anchors",
+    "procedural",
+    "game-ready-blockout"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "pickup-truck",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 30000,
+    "max_vertices": 22000,
+    "max_objects": 96,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 30000,
+  "max_vertices": 22000,
+  "max_objects": 96,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

@@ -1,0 +1,36 @@
+{
+  "id": "celestial-stylized",
+  "name": "Celestial Stylized",
+  "description": "Planeta low-poly de océanos azul profundo, continentes verdes y anillos cálidos.",
+  "palette": {
+    "primary": "#176B87",
+    "secondary": "#5D9C59",
+    "accent": "#E8B55A",
+    "dark": "#293241",
+    "light": "#F4F1DE"
+  },
+  "shape_language": [
+    "siluetas legibles",
+    "masas continentales amplias",
+    "facetas low-poly visibles",
+    "proporciones coherentes"
+  ],
+  "material_language": [
+    "océano azul y tierra verde",
+    "materiales Principled sencillos",
+    "rugosidad moderada"
+  ],
+  "scale": {
+    "unit": "m",
+    "status": "unidad de presentación, no escala física"
+  },
+  "lighting": {
+    "intent": "estudio neutral para inspección"
+  },
+  "budgets": {
+    "status": "define presupuestos según plataforma y categoría"
+  },
+  "avoid": [
+    "asumir un motor o estilo no especificado"
+  ]
+}

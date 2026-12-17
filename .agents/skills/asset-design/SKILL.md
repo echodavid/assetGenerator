@@ -1,0 +1,6 @@
+---
+name: asset-design
+description: Plan an asset from a natural-language request before modeling; choose geometry, assembly, reuse, and acceptance checks.
+---
+
+Extract function, category, scale, silhouette, style, platform, independent parts, motion, and acceptance checks. Read only the active project style and `library/index.json`; search matching assets/components before proposing new code. Pick reuse, procedural, direct `bpy`, or hybrid per component, and explain uncertainty in metadata or the final report. Define target dimensions, coordinate convention, pivot/root, material intent, and a small list of verifiable constraints. Before modeling, write a design brief JSON with request, category, purpose, dimensions_m, silhouette, components (id/role), materials (role/description), detail_level, target, strategy, functional_requirements, and acceptance_criteria; run `python3 tools/studio.py design <asset> --project <project> --file <brief.json>` to validate and attach the active style, target presets, and advisory library matches. Review candidates instead of treating ranking as an automatic design choice. Do not claim game functionality from a Blender render. Use `asset-workflow` for CLI execution.

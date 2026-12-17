@@ -1,0 +1,10 @@
+---
+name: scene-composition
+description: Compose a coherent playable or presentational scene from reusable assets.
+---
+
+Read the project style and inspect the dimensions/origins of assets before placement. Establish scene bounds, scale reference, circulation, sight lines, focal points, and a performance budget. Prefer linked/reused assets and seeded placement rules; make roads, terrain, buildings, and paths meet through computed bounds. Keep scene source editable, and validate global bounds, object/triangle counts, and camera views. Do not label a scene traversable without checking clearances and routes.
+
+For repeated static assets, `generators.scatter_assets` makes linked hierarchy copies inside explicit bounds with a seeded position, rotation, and uniform scale. Pass `boundary=[(x,y), ...]` for a simple local XY polygon, including concave parcels; keep its vertices inside the `width`/`depth` rectangle. Each prototype's horizontal bounding circle must fit inside the polygon. Pass `surface=terrain` to project onto an evaluated mesh; `max_slope_degrees` filters steep samples, and `align_to_surface=True` points local Z along the hit normal. Polygon placement can combine with terrain projection. Sampling uses bounded rejection attempts and raises before creating copies when the requested count cannot fit. Review camera views and actual clearances; spacing alone does not prove sight lines or traversal.
+
+To reuse a separately built asset as editable geometry, declare its `model.blend` under `asset.json.dependencies` using a project relative path, then call `assembly.append_blend_asset(name, filepath, location=..., rotation=..., scale=...)` from `source.py`. It appends the full object hierarchy under a transformable root and prefixes names to avoid collisions. The build hash then marks the composition stale when a source asset is rebuilt. This preserves internal parenting; external driver/constraint references are not remapped. Use Blender code to calculate layout and connections instead of baking project specific coordinates into the library.

@@ -1,0 +1,20 @@
+{
+  "id": "noise-material",
+  "project": "material-lab",
+  "category": "material-demo",
+  "description": "Esfera UV con material de ruido tileable empaquetado y exportable.",
+  "strategy": "procedural_material",
+  "dimensions_m": [2, 2, 2],
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "seed": 0,
+  "parameters": {},
+  "parts": [],
+  "tags": [],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "unspecified",
+    "license": null
+  }
+}

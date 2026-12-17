@@ -1,0 +1,127 @@
+{
+  "request": "Carretilla industrial estilizada para cargar piedra, paramétrica y editable",
+  "category": "vehicle",
+  "purpose": "Transportar pequeñas cargas en un juego de cantera; establecer un asset de prueba reutilizable para vehículos manuales",
+  "dimensions_m": [
+    0.72,
+    1.55,
+    0.68
+  ],
+  "silhouette": "Caja trapezoidal profunda sobre un bastidor tubular, una rueda frontal centrada, dos patas traseras y dos mangos largos orientados hacia atrás",
+  "components": [
+    {
+      "id": "wheel",
+      "role": "single front wheel on an X axle"
+    },
+    {
+      "id": "tray",
+      "role": "open trapezoidal load tub"
+    },
+    {
+      "id": "frame",
+      "role": "two rails supporting tray and wheel"
+    },
+    {
+      "id": "handles",
+      "role": "paired rear grips"
+    },
+    {
+      "id": "support_legs",
+      "role": "two stable ground-contact legs"
+    }
+  ],
+  "materials": [
+    {
+      "role": "tray",
+      "description": "industrial yellow enamel"
+    },
+    {
+      "role": "frame",
+      "description": "steel blue painted steel"
+    },
+    {
+      "role": "tire",
+      "description": "charcoal rubber"
+    },
+    {
+      "role": "hub",
+      "description": "steel blue metal"
+    }
+  ],
+  "detail_level": "low",
+  "target": "roblox",
+  "strategy": "hybrid",
+  "functional_requirements": [
+    "The wheel is a separate editable assembly with its axle centered at wheel radius above the ground.",
+    "The tray remains open at the top and sits above the frame.",
+    "The two handles extend behind the tray and remain separated for readable silhouette.",
+    "Support legs reach the ground plane without extending below it.",
+    "The model stays within the Roblox vehicle starter budget."
+  ],
+  "acceptance_criteria": [
+    "Default dimensions approximate 0.72 × 1.55 × 0.68 m, with wheel at local -Y/front and handles toward +Y/rear.",
+    "Wheel, tray, frame rails, handles and support legs have stable semantic names and a common root.",
+    "Generator is deterministic, rejects invalid numeric inputs before mutating Blender scene, and supports repeated custom dimensions.",
+    "Roblox quality validation, GLB and FBX export pass."
+  ],
+  "schema_version": 1,
+  "id": "wheelbarrow",
+  "project": "stone-tycoon",
+  "style": {
+    "id": "stone-tycoon-industrial-stylized",
+    "palette": {
+      "industrial_yellow": "#FFBE32",
+      "charcoal": "#29313A",
+      "stone_gray": "#6E757D",
+      "jade_green": "#43C96D",
+      "cream": "#FFFAF0",
+      "steel_blue": "#6B8CA8",
+      "safety_red": "#B83C42"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "vehicle",
+    "budget": {
+      "max_triangles": 30000,
+      "max_vertices": 22000,
+      "max_objects": 96
+    }
+  },
+  "generator_candidates": [
+    {
+      "id": "wheel-assembly",
+      "name": "Parametric wheel assembly",
+      "category": "vehicle-component",
+      "symbol": "wheel_assembly",
+      "score": 12,
+      "category_match": false,
+      "matched_terms": [
+        "assembly",
+        "local",
+        "rueda",
+        "sobre",
+        "vehicle",
+        "wheel"
+      ],
+      "dimension_fit_percent": 52.94
+    },
+    {
+      "id": "pickup-truck",
+      "name": "Modular stylized pickup truck",
+      "category": "vehicle",
+      "symbol": "pickup_truck",
+      "score": 6,
+      "category_match": true,
+      "matched_terms": [
+        "caja",
+        "vehicle"
+      ],
+      "dimension_fit_percent": 268.56
+    }
+  ],
+  "status": "design-ready"
+}

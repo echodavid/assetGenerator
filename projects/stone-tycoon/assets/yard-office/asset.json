@@ -1,0 +1,62 @@
+{
+  "id": "yard-office",
+  "project": "stone-tycoon",
+  "category": "architecture",
+  "description": "Carcasa modular con piso, paredes, puerta, ventana y techo a dos aguas",
+  "strategy": "reusable_generator",
+  "dimensions_m": null,
+  "seed": 7,
+  "parameters": {},
+  "parts": [],
+  "tags": [
+    "architecture",
+    "building",
+    "module",
+    "procedural",
+    "assembly"
+  ],
+  "style": "stone-tycoon-industrial-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "architectural-module",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 50000,
+    "max_vertices": 35000,
+    "max_objects": 128,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 50000,
+  "max_vertices": 35000,
+  "max_objects": 128,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

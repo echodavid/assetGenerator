@@ -1,0 +1,215 @@
+{
+  "id": "shelter-c1",
+  "project": "bench-shelter-c1",
+  "category": "architecture",
+  "description": "Open two-bay industrial shelter with perimeter steel frame, two independent roof panels, four base plates and four anchor points.",
+  "strategy": "hybrid",
+  "dimensions_m": [
+    4.0,
+    2.0,
+    3.0
+  ],
+  "seed": 17,
+  "parameters": {
+    "width": 4.0,
+    "depth": 2.0,
+    "height": 2.84,
+    "bays": 2,
+    "levels": 1,
+    "thickness": 0.12
+  },
+  "parts": [
+    {
+      "id": "shelter-c1",
+      "role": "root"
+    },
+    {
+      "id": "shelter-c1_post_0_0",
+      "parent": "shelter-c1",
+      "role": "vertical column"
+    },
+    {
+      "id": "shelter-c1_post_0_1",
+      "parent": "shelter-c1",
+      "role": "vertical column"
+    },
+    {
+      "id": "shelter-c1_post_0_2",
+      "parent": "shelter-c1",
+      "role": "vertical column"
+    },
+    {
+      "id": "shelter-c1_post_1_0",
+      "parent": "shelter-c1",
+      "role": "vertical column"
+    },
+    {
+      "id": "shelter-c1_post_1_1",
+      "parent": "shelter-c1",
+      "role": "vertical column"
+    },
+    {
+      "id": "shelter-c1_post_1_2",
+      "parent": "shelter-c1",
+      "role": "vertical column"
+    },
+    {
+      "id": "shelter-c1_rail_x0_0",
+      "parent": "shelter-c1",
+      "role": "perimeter beam"
+    },
+    {
+      "id": "shelter-c1_rail_x0_1",
+      "parent": "shelter-c1",
+      "role": "perimeter beam"
+    },
+    {
+      "id": "shelter-c1_rail_x1_0",
+      "parent": "shelter-c1",
+      "role": "perimeter beam"
+    },
+    {
+      "id": "shelter-c1_rail_x1_1",
+      "parent": "shelter-c1",
+      "role": "perimeter beam"
+    },
+    {
+      "id": "shelter-c1_rail_y0_0",
+      "parent": "shelter-c1",
+      "role": "perimeter beam"
+    },
+    {
+      "id": "shelter-c1_rail_y0_1",
+      "parent": "shelter-c1",
+      "role": "perimeter beam"
+    },
+    {
+      "id": "shelter-c1_rail_y1_0",
+      "parent": "shelter-c1",
+      "role": "perimeter beam"
+    },
+    {
+      "id": "shelter-c1_rail_y1_1",
+      "parent": "shelter-c1",
+      "role": "perimeter beam"
+    },
+    {
+      "id": "shelter-c1_roof_center_beam",
+      "parent": "shelter-c1",
+      "role": "roof seam support"
+    },
+    {
+      "id": "shelter-c1_roof_panel_left",
+      "parent": "shelter-c1",
+      "role": "independent roof panel"
+    },
+    {
+      "id": "shelter-c1_roof_panel_right",
+      "parent": "shelter-c1",
+      "role": "independent roof panel"
+    },
+    {
+      "id": "shelter-c1_base_plate_left_front",
+      "parent": "shelter-c1",
+      "role": "corner base plate"
+    },
+    {
+      "id": "shelter-c1_anchor_left_front",
+      "parent": "shelter-c1",
+      "role": "corner connection point"
+    },
+    {
+      "id": "shelter-c1_base_plate_left_rear",
+      "parent": "shelter-c1",
+      "role": "corner base plate"
+    },
+    {
+      "id": "shelter-c1_anchor_left_rear",
+      "parent": "shelter-c1",
+      "role": "corner connection point"
+    },
+    {
+      "id": "shelter-c1_base_plate_right_front",
+      "parent": "shelter-c1",
+      "role": "corner base plate"
+    },
+    {
+      "id": "shelter-c1_anchor_right_front",
+      "parent": "shelter-c1",
+      "role": "corner connection point"
+    },
+    {
+      "id": "shelter-c1_base_plate_right_rear",
+      "parent": "shelter-c1",
+      "role": "corner base plate"
+    },
+    {
+      "id": "shelter-c1_anchor_right_rear",
+      "parent": "shelter-c1",
+      "role": "corner connection point"
+    }
+  ],
+  "tags": [
+    "architecture",
+    "benchmark",
+    "frame",
+    "industrial",
+    "open-frame",
+    "procedural",
+    "shelter",
+    "two-bay"
+  ],
+  "style": "stone-tycoon-industrial-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "structural-frame",
+        "role": "registered parametric frame generator",
+        "license": null
+      },
+      {
+        "name": "manual shelter extension",
+        "role": "roof panels and base connection components",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "Two roof panels and four corner anchors are added in editable source.py.",
+      "Side walls are intentionally omitted."
+    ]
+  },
+  "design_reference": "designs/shelter-c1.json",
+  "design_id": "shelter-c1",
+  "design_dimensions_m": [
+    4.0,
+    2.0,
+    3.0
+  ],
+  "dependencies": [
+    "designs/shelter-c1.json"
+  ],
+  "target": "generic",
+  "unit_scale_m": 1.0,
+  "export_scale": 1.0,
+  "fbx_apply_scale": "FBX_SCALE_NONE",
+  "fbx_bake_animation": false,
+  "target_profile_values": {
+    "unit_scale_m": 1.0,
+    "export_scale": 1.0,
+    "fbx_apply_scale": "FBX_SCALE_NONE",
+    "fbx_bake_animation": false
+  },
+  "target_profile_sha256": "c7c7f249662b1cbea9bcf021b9b5e984bab66b341a5b8480ac2bdd1c2a140e38",
+  "target_budget_basis": "custom_or_unlimited",
+  "constraints": [
+    "two_open_bays",
+    "no_solid_side_walls",
+    "four_corner_base_connections",
+    "two_independent_roof_panels",
+    "bottom_on_z0"
+  ]
+}

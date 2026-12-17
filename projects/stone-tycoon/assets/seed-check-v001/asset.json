@@ -1,0 +1,13 @@
+{
+  "id": "seed-check-v001",
+  "project": "stone-tycoon",
+  "category": "unspecified",
+  "description": "",
+  "strategy": "code",
+  "dimensions_m": null,
+  "seed": 0,
+  "parameters": {},
+  "parts": [],
+  "provenance": "original",
+  "derived_from": "seed-check"
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "origin": "project",
+  "license": null,
+  "sources": [
+    {
+      "name": "road-junction",
+      "role": "local generator",
+      "license": null
+    }
+  ],
+  "attribution": null,
+  "notes": [
+    "source.py conserva la llamada editable al generador registrado."
+  ],
+  "derived_from": null
+}

@@ -1,0 +1,47 @@
+# Python / local editor state
+__pycache__/
+*.py[cod]
+.DS_Store
+.studio-test-*/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Session-specific notes and working diary (not required by the generator).
+/GOAL.md
+/PROGRESS.md
+/Errores.md
+
+# Blender source, backups and interchange exports are reproducible outputs.
+*.blend
+*.blend1
+*.blend2
+*.fbx
+*.glb
+*.gltf
+*.obj
+*.mtl
+*.stl
+*.usd
+*.usda
+*.usdc
+
+# Per-asset pipeline outputs. Keep asset.json, source.py, design briefs,
+# provenance and other authored project inputs versioned.
+projects/**/assets/**/renders/
+projects/**/assets/**/exports/
+projects/**/assets/**/logs/
+projects/**/assets/**/history/
+projects/**/assets/**/pipeline-state.json
+projects/**/assets/**/validation.json
+projects/**/assets/**/lod-report.json
+projects/**/assets/**/visual-review.json
+projects/**/assets/**/generation-record.json
+projects/**/assets/**/benchmark.json
+projects/taqueria-mexicana/roblox-import/
+
+# Generated benchmark runs; keep README and record templates.
+benchmarks/runs/
+benchmarks/results/
+benchmark-runs/
+

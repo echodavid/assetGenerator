@@ -1,0 +1,12 @@
+{
+  "id": "pipeline-check-v002",
+  "project": "stone-tycoon",
+  "category": "unspecified",
+  "description": "",
+  "strategy": "code",
+  "dimensions_m": null,
+  "seed": 1,
+  "parts": [],
+  "provenance": "original",
+  "derived_from": "pipeline-check"
+}

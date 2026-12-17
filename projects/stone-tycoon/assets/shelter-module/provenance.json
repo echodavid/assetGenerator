@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "origin": "generated_in_project",
+  "license": "project",
+  "sources": [
+    {
+      "name": "source.py",
+      "role": "editable asset generator"
+    },
+    {
+      "name": "library/blender",
+      "role": "reused project code"
+    }
+  ],
+  "attribution": null,
+  "derived_from": null,
+  "notes": [
+    "Migrated from asset.json; verify license and source records before distribution."
+  ]
+}

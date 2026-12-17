@@ -1,0 +1,11 @@
+{
+  "id": "generic",
+  "unit_scale_m": 1.0,
+  "export_scale": 1.0,
+  "dimensions_unit": "m",
+  "max_triangles": null,
+  "max_vertices": null,
+  "max_objects": null,
+  "fbx_apply_scale": "FBX_SCALE_NONE",
+  "fbx_bake_animation": false
+}

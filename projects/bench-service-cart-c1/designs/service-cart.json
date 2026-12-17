@@ -1,0 +1,10 @@
+{
+  "request": "Carrito industrial de servicio completo, estilizado como juguete y editable",
+  "category": "prop",
+  "purpose": "comprobación de ensamblaje modular y escala",
+  "dimensions_m": [0.65, 1.2, 1.0],
+  "silhouette": "chasis bajo sobre cuatro ruedas, dos bandejas elevadas y asa en un extremo",
+  "materials": ["charcoal", "steel_blue", "industrial_yellow"],
+  "constraints": ["dos bandejas separadas", "cuatro ruedas separables", "dos ejes", "asa trasera"],
+  "reference_policy": "sin referencia externa"
+}

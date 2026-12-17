@@ -1,0 +1,219 @@
+"""Herramientas de ensamblaje geométrico para fuentes Blender Python.
+
+Los puntos de conexión son objetos Empty hijos del componente. Sus coordenadas
+son locales al padre. Se pueden hacer coincidir posición y, opcionalmente,
+orientación; esto no crea articulaciones físicas.
+"""
+import math
+import os
+
+import bpy
+from mathutils import Matrix, Vector
+
+
+def _is_descendant(obj, ancestor):
+    while obj is not None:
+        if obj == ancestor:
+            return True
+        obj = obj.parent
+    return False
+
+
+def _require_object(obj, label, allow_none=False):
+    if obj is None and allow_none:
+        return
+    if not isinstance(obj, bpy.types.Object):
+        raise ValueError('{} debe ser un objeto Blender{}'.format(
+            label, ' o None' if allow_none else ''))
+
+
+def _require_anchor(obj, label):
+    _require_object(obj, label)
+    if obj.type != 'EMPTY':
+        raise ValueError('{} debe ser un Empty'.format(label))
+
+
+def _anchor_rotation(anchor_obj):
+    """Lee orientación de anclaje y rechaza marcos con cizalla/singularidad."""
+    basis = anchor_obj.matrix_world.to_3x3()
+    axes = [basis.col[index] for index in range(3)]
+    if any(axis.length <= 1e-12 for axis in axes):
+        raise ValueError('No se puede alinear un anclaje con escala singular')
+    axes = [axis.normalized() for axis in axes]
+    if any(abs(axes[a].dot(axes[b])) > 1e-5
+           for a, b in ((0, 1), (0, 2), (1, 2))):
+        raise ValueError('No se puede alinear un anclaje con un marco cizallado')
+    return anchor_obj.matrix_world.to_quaternion()
+
+
+def anchor(parent, name, position=(0, 0, 0)):
+    """Crea un punto de conexión en coordenadas locales del componente."""
+    _require_object(parent, 'parent')
+    if not isinstance(name, str) or not name:
+        raise ValueError('name debe ser texto no vacío')
+    if not isinstance(position, (tuple, list)) or len(position) != 3:
+        raise ValueError('position debe tener tres coordenadas finitas')
+    point = Vector(position)
+    if not all(math.isfinite(v) for v in point):
+        raise ValueError('position debe tener tres coordenadas finitas')
+    if not name or bpy.data.objects.get(name) is not None:
+        raise ValueError('El nombre del punto de conexión debe ser único')
+    obj = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(obj)
+    obj.parent = parent
+    obj.location = point
+    obj.empty_display_type = 'SPHERE'
+    obj.empty_display_size = 0.05
+    bpy.context.view_layer.update()
+    return obj
+
+
+def parent_keep_world(child, parent):
+    """Cambia el padre conservando la transformación global del hijo."""
+    _require_object(child, 'child')
+    _require_object(parent, 'parent', allow_none=True)
+    if parent is not None and _is_descendant(parent, child):
+        raise ValueError('La relación produciría una jerarquía circular')
+    bpy.context.view_layer.update()
+    world = child.matrix_world.copy()
+    child.parent = parent
+    child.matrix_world = world
+    bpy.context.view_layer.update()
+    return child
+
+
+def connect(child, child_anchor, target_anchor, parent=None, align_orientation=False):
+    """Conecta un anclaje con otro y opcionalmente cambia la jerarquía.
+
+    child_anchor debe pertenecer a la jerarquía del hijo; target_anchor no.
+    Por defecto conserva la orientación del hijo; align_orientation rota su
+    marco para coincidir con el del destino. No reemplaza restricciones físicas.
+    """
+    _require_object(child, 'child')
+    _require_anchor(child_anchor, 'child_anchor')
+    _require_anchor(target_anchor, 'target_anchor')
+    _require_object(parent, 'parent', allow_none=True)
+    if not isinstance(align_orientation, bool):
+        raise ValueError('align_orientation debe ser booleano')
+    if not _is_descendant(child_anchor, child):
+        raise ValueError('El punto del hijo debe pertenecer a su jerarquía')
+    if _is_descendant(target_anchor, child):
+        raise ValueError('El punto de destino no puede pertenecer al hijo')
+    if parent is not None and _is_descendant(parent, child):
+        raise ValueError('La relación produciría una jerarquía circular')
+    bpy.context.view_layer.update()
+    source_matrix = child_anchor.matrix_world.copy()
+    target_matrix = target_anchor.matrix_world.copy()
+    original_world = child.matrix_world.copy()
+    original_parent = child.parent
+    try:
+        if align_orientation:
+            delta_rotation = (_anchor_rotation(target_anchor) @
+                              _anchor_rotation(child_anchor).inverted())
+            delta = delta_rotation.to_matrix().to_4x4()
+            delta.translation = (target_matrix.translation -
+                                 delta_rotation @ source_matrix.translation)
+            child.matrix_world = delta @ child.matrix_world
+        else:
+            world = child.matrix_world.copy()
+            world.translation += target_matrix.translation - source_matrix.translation
+            child.matrix_world = world
+        bpy.context.view_layer.update()
+        if parent is not None:
+            parent_keep_world(child, parent)
+    except Exception:
+        # A failed mate must not leave a half-moved or reparented component.
+        child.parent = original_parent
+        child.matrix_world = original_world
+        bpy.context.view_layer.update()
+        raise
+    return child
+
+
+def append_blend_asset(name, filepath, location=(0, 0, 0),
+                       rotation=(0, 0, 0), scale=1.0, collection=None):
+    """Append an asset BLEND and place its full object hierarchy under a root.
+
+    The source file must be declared in the consuming asset's `dependencies`
+    so its hash participates in the build state. Objects and mesh datablocks
+    are appended (editable, not linked); every object gets a deterministic
+    `name__source_name` prefix. The returned component list contains all
+    appended objects, preserving internal parenting and world-space layout.
+    `location`, Euler `rotation` (radians), and positive uniform `scale` are
+    applied by the new root Empty. Drivers or constraints that refer to objects
+    outside the source hierarchy are not remapped.
+    """
+    if not isinstance(name, str) or not name:
+        raise ValueError('name debe ser texto no vacío')
+    if bpy.data.objects.get(name) is not None:
+        raise ValueError('Ya existe un objeto con nombre: ' + name)
+    if not isinstance(filepath, (str, os.PathLike)):
+        raise ValueError('filepath debe ser una ruta a un archivo .blend')
+    filepath = os.path.abspath(os.fspath(filepath))
+    if not filepath.lower().endswith('.blend') or not os.path.isfile(filepath):
+        raise ValueError('filepath debe apuntar a un archivo .blend existente')
+    for label, values in (('location', location), ('rotation', rotation)):
+        if (not isinstance(values, (tuple, list)) or len(values) != 3 or
+                any(isinstance(value, bool) or not isinstance(value, (int, float)) or
+                    not math.isfinite(value) for value in values)):
+            raise ValueError('{} debe contener tres números finitos'.format(label))
+    if (isinstance(scale, bool) or not isinstance(scale, (int, float)) or
+            not math.isfinite(scale) or scale <= 0):
+        raise ValueError('scale debe ser positivo y finito')
+    if collection is not None and not isinstance(collection, bpy.types.Collection):
+        raise ValueError('collection debe ser bpy.types.Collection')
+    collection = collection or bpy.context.collection
+
+    with bpy.data.libraries.load(filepath, link=False) as (data_from, data_to):
+        source_names = list(data_from.objects)
+        if not source_names:
+            raise ValueError('El archivo .blend no contiene objetos')
+        renamed = [name + '__' + source_name for source_name in source_names]
+        if len(set(renamed)) != len(renamed) or any(
+                bpy.data.objects.get(item) is not None for item in renamed):
+            raise ValueError('Los nombres de objetos del asset entrarían en conflicto')
+        data_to.objects = source_names
+
+    imported = [obj for obj in data_to.objects if obj is not None]
+    if len(imported) != len(source_names):
+        for obj in imported:
+            bpy.data.objects.remove(obj, do_unlink=True)
+        raise RuntimeError('No se pudieron cargar todos los objetos del asset')
+    old_names = {obj: obj.name for obj in imported}
+    root = None
+    try:
+        for obj in imported:
+            obj.name = name + '__' + old_names[obj]
+            if collection not in obj.users_collection:
+                collection.objects.link(obj)
+
+        bpy.context.view_layer.update()
+        original_world = {obj: obj.matrix_world.copy() for obj in imported}
+
+        imported_set = set(imported)
+        if any(obj.parent is not None and obj.parent not in imported_set
+               for obj in imported):
+            raise ValueError('El asset contiene objetos parentados fuera de su jerarquía')
+
+        root = bpy.data.objects.new(name, None)
+        collection.objects.link(root)
+        root.location = location
+        root.rotation_euler = rotation
+        root.scale = (scale, scale, scale)
+        for obj in imported:
+            if obj.parent is None:
+                obj.parent = root
+                obj.matrix_parent_inverse = Matrix.Identity(4)
+                obj.matrix_basis = original_world[obj]
+        root['source_blend'] = os.path.basename(filepath)
+        root['appended_object_count'] = len(imported)
+        bpy.context.view_layer.update()
+        return root, imported
+    except Exception:
+        for obj in imported:
+            if bpy.data.objects.get(obj.name) is not None:
+                bpy.data.objects.remove(obj, do_unlink=True)
+        root = root or bpy.data.objects.get(name)
+        if root is not None:
+            bpy.data.objects.remove(root, do_unlink=True)
+        raise

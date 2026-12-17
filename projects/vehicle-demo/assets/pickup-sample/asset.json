@@ -1,0 +1,47 @@
+{
+  "id": "pickup-sample",
+  "project": "vehicle-demo",
+  "category": "vehicle",
+  "description": "Camioneta low-poly editable con cabina, caja abierta, cuatro ruedas orientadas, puertas con pivote, luces y anclajes de remolque",
+  "strategy": "reusable_generator",
+  "dimensions_m": null,
+  "seed": 13,
+  "parameters": {
+    "palette": {
+      "industrial_yellow": "#D9A42E",
+      "steel_blue": "#607D8B",
+      "charcoal": "#252A2E"
+    }
+  },
+  "parts": [],
+  "tags": [
+    "vehicle",
+    "truck",
+    "pickup",
+    "wheels",
+    "cab",
+    "bed",
+    "doors",
+    "pivots",
+    "anchors",
+    "procedural",
+    "game-ready-blockout"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "pickup-truck",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  }
+}

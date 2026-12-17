@@ -1,0 +1,85 @@
+{
+  "id": "taqueria-completa",
+  "project": "taqueria-mexicana",
+  "category": "scene",
+  "description": "Taquería mexicana de barrio con salón, cocina abierta, servicio, patio y vegetación; escena abierta para inspección y composición.",
+  "strategy": "procedural",
+  "dimensions_m": [
+    15.0,
+    15.0,
+    5.73
+  ],
+  "seed": 13,
+  "parameters": {
+    "style": "taqueria-mexicana",
+    "front": "-Y",
+    "construction": "open-front dollhouse",
+    "target": "generic"
+  },
+  "parts": [
+    {
+      "id": "taqueria_root",
+      "role": "root"
+    }
+  ],
+  "tags": [
+    "mexican",
+    "taqueria",
+    "restaurant",
+    "interior",
+    "kitchen",
+    "scene",
+    "modular",
+    "game-ready-blockout"
+  ],
+  "style": "taqueria-mexicana",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "local procedural geometry",
+        "role": "scene construction",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "Geometría original generada con Blender y biblioteca geométrica del proyecto."
+    ]
+  },
+  "target": "generic",
+  "unit_scale_m": 1.0,
+  "export_scale": 1.0,
+  "fbx_apply_scale": "FBX_SCALE_NONE",
+  "fbx_bake_animation": false,
+  "target_profile_values": {
+    "unit_scale_m": 1.0,
+    "export_scale": 1.0,
+    "fbx_apply_scale": "FBX_SCALE_NONE",
+    "fbx_bake_animation": false
+  },
+  "target_profile_sha256": "c7c7f249662b1cbea9bcf021b9b5e984bab66b341a5b8480ac2bdd1c2a140e38",
+  "target_budget_basis": "custom_or_unlimited",
+  "clearance_regions": [
+    {
+      "id": "entrada-frontal",
+      "center": [
+        0,
+        -1.1,
+        1.0
+      ],
+      "size": [
+        1.4,
+        1.0,
+        1.8
+      ],
+      "check_objects": [
+        "front_column_-5.08",
+        "front_column_5.08",
+        "service_counter_body"
+      ]
+    }
+  ]
+}

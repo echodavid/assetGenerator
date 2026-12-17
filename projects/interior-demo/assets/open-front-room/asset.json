@@ -1,0 +1,52 @@
+{
+  "id": "open-front-room",
+  "project": "interior-demo",
+  "category": "architecture",
+  "description": "Módulo interior paramétrico con materiales por paleta, ventana pasante, acceso frontal, tabique y techo opcionales",
+  "strategy": "reusable_generator",
+  "dimensions_m": null,
+  "seed": 5,
+  "parameters": {
+    "width": 7,
+    "depth": 5.5,
+    "height": 3.2,
+    "window_width": 1.5,
+    "window_height": 1.0,
+    "window_sill": 0.9,
+    "ceiling": false,
+    "partition": true,
+    "partition_position": 0.7,
+    "location": [
+      0,
+      0,
+      0
+    ]
+  },
+  "parts": [],
+  "tags": [
+    "architecture",
+    "interior",
+    "room",
+    "window",
+    "partition",
+    "modular",
+    "procedural"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "interior-room",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  }
+}
