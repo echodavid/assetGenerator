@@ -992,6 +992,54 @@
     }
   },
   {
+    "id": "arbitrary-armature",
+    "name": "Arbitrary hierarchical armature",
+    "category": "rigging",
+    "kind": "utility",
+    "description": "Crea un armature Blender desde huesos con jerarquía y coordenadas locales declaradas",
+    "tags": ["rig", "armature", "skeleton", "hierarchy", "creature"],
+    "path": "library/blender/rigging.py",
+    "symbol": "create_armature",
+    "approval": "draft",
+    "provenance": {"origin": "project", "license": null}
+  },
+  {
+    "id": "skinning-distance-weights",
+    "name": "Distance based mesh skinning",
+    "category": "rigging",
+    "kind": "utility",
+    "description": "Asigna pesos normalizados limitados por distancia de vértices a segmentos de hueso",
+    "tags": ["skinning", "weights", "distance", "mesh", "armature"],
+    "path": "library/blender/rigging.py",
+    "symbol": "bind_weights_by_distance",
+    "approval": "draft",
+    "provenance": {"origin": "project", "license": null}
+  },
+  {
+    "id": "skinning-normalize-weights",
+    "name": "Normalize mesh skin weights",
+    "category": "rigging",
+    "kind": "utility",
+    "description": "Normaliza grupos de pesos de vértices asociados a huesos deformables",
+    "tags": ["skinning", "weights", "normalize", "armature"],
+    "path": "library/blender/rigging.py",
+    "symbol": "normalize_weights",
+    "approval": "draft",
+    "provenance": {"origin": "project", "license": null}
+  },
+  {
+    "id": "skinning-validator",
+    "name": "Validate mesh skinning",
+    "category": "validation",
+    "kind": "utility",
+    "description": "Detecta vértices sin pesos, sumas no normalizadas, influencias extra y límite excedido",
+    "tags": ["skinning", "weights", "validation", "armature"],
+    "path": "library/blender/rigging.py",
+    "symbol": "validate_skinning",
+    "approval": "draft",
+    "provenance": {"origin": "project", "license": null}
+  },
+  {
     "id": "articulated-joint-oscillation",
     "name": "Joint oscillation loop",
     "category": "animation",

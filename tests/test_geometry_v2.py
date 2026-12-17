@@ -12,6 +12,74 @@ BLENDER = os.environ.get('BLENDER') or shutil.which('blender') or '/Volumes/davi
 
 @unittest.skipUnless(Path(BLENDER).is_file() and os.access(BLENDER, os.X_OK), 'Blender no disponible')
 class GeometryV2Test(unittest.TestCase):
+    def test_arbitrary_armature_distance_skinning_normalization_and_validation(self):
+        script = '''
+import sys
+from pathlib import Path
+root = Path(sys.argv[sys.argv.index('--') + 1])
+sys.path.insert(0, str(root / 'library' / 'blender'))
+import bpy
+from rigging import create_armature, bind_weights_by_distance, normalize_weights, validate_skinning
+
+bones = [
+    {'name':'body', 'head':(0,0,0), 'tail':(0,0,1)},
+    {'name':'neck', 'head':(0,0,1), 'tail':(0,0,2), 'parent':'body'},
+    {'name':'left_leg', 'head':(1,0,0), 'tail':(1,0,1)},
+]
+rig = create_armature('test_creature_rig', bones)
+assert rig.type == 'ARMATURE'
+assert rig.data.bones['neck'].parent == rig.data.bones['body']
+assert rig.data.bones['left_leg'].parent is None
+mesh_data = bpy.data.meshes.new('test_creature_mesh_data')
+mesh_data.from_pydata([(0,0,.25), (0,0,1.7), (1,0,.5), (.5,0,.5)], [], [])
+mesh = bpy.data.objects.new('test_creature_mesh', mesh_data)
+bpy.context.collection.objects.link(mesh)
+result = bind_weights_by_distance(mesh, rig, max_influences=2)
+assert result['weight_method'] == 'inverse_segment_distance'
+assert result['vertices'] == 4 and result['bones'] == 3
+report = validate_skinning(mesh, rig, max_influences=2)
+assert report['status'] == 'pass', report
+assert report['armature_modifier']
+assert not report['unweighted_vertices'] and not report['non_normalized_vertices']
+assert all(len(vertex.groups) <= 2 for vertex in mesh.data.vertices)
+
+body_group = mesh.vertex_groups['body']
+body_group.add([0], .2, 'REPLACE')
+report = validate_skinning(mesh, rig, max_influences=2)
+assert report['status'] == 'fail' and report['non_normalized_vertices'], report
+normalized = normalize_weights(mesh, rig)
+assert not normalized['unweighted_vertices']
+assert validate_skinning(mesh, rig, max_influences=2)['status'] == 'pass'
+
+extra = mesh.vertex_groups.new(name='orphan_bone')
+extra.add([0], .1, 'REPLACE')
+report = validate_skinning(mesh, rig, max_influences=3)
+assert report['status'] == 'fail' and report['extra_groups'] == ['orphan_bone'], report
+mesh.vertex_groups.remove(extra)
+
+for invalid in (
+    [{'name':'a','head':(0,0,0),'tail':(0,0,1),'parent':'missing'}],
+    [{'name':'a','head':(0,0,0),'tail':(0,0,1),'parent':'b'},
+     {'name':'b','head':(0,0,1),'tail':(0,0,2),'parent':'a'}],
+    [{'name':'a','head':(0,0,0),'tail':(0,0,0)}],
+):
+    try:
+        create_armature('invalid_rig', invalid)
+        raise AssertionError('invalid armature accepted')
+    except ValueError:
+        assert bpy.data.objects.get('invalid_rig') is None
+'''
+        with tempfile.TemporaryDirectory(prefix='assetgen-rigging-test-') as temporary:
+            script_path = Path(temporary) / 'rigging_check.py'
+            script_path.write_text(script)
+            env = os.environ.copy()
+            env['BLENDER_USER_CONFIG'] = str(Path(temporary) / 'config')
+            result = subprocess.run([BLENDER, '--background', '--factory-startup',
+                                     '--python-exit-code', '1', '--python', str(script_path),
+                                     '--', str(ROOT)], capture_output=True, text=True,
+                                    timeout=90, env=env)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_dragon_metaprompt_generator_produces_parametric_detail(self):
         with tempfile.TemporaryDirectory(prefix='assetgen-dragon-test-') as temporary:
             temp = Path(temporary)

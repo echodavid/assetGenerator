@@ -1,0 +1,40 @@
+{
+  "request": "Coliseo romano estilizado completo, visto como escena exterior/interior abierta para recorrer y jugar, con arena elíptica, graderías de asientos distinguibles, escaleras, pasillos, arcadas de tres niveles, muros y antorchas con fuego emisivo y luces reales",
+  "category": "scene",
+  "purpose": "Escena de validación jugable para estudiar circulación, legibilidad de asientos y ambientación con fuego en Roblox",
+  "dimensions_m": [56.0, 45.0, 17.0],
+  "silhouette": "Anfiteatro ovalado de piedra, fachada de arcadas superpuestas y gradería interior que desciende hacia una arena central abierta",
+  "components": [
+    {"id": "arena", "role": "suelo elíptico de combate y marcas radiales"},
+    {"id": "cavea", "role": "gradas escalonadas con asientos individuales y pasillos radiales"},
+    {"id": "arcades", "role": "fachada oval de tres niveles con pilares, arcos y galerías"},
+    {"id": "attic", "role": "coronamiento romano con paneles y parapeto"},
+    {"id": "torches", "role": "braseros, llamas emisivas y puntos de luz funcionales"}
+  ],
+  "materials": [
+    {"role": "mampostería", "description": "travertino cálido crema y arena con molduras ligeramente más claras"},
+    {"role": "asientos", "description": "piedra clara cálida, separada en plazas individuales"},
+    {"role": "arena", "description": "arena terracota clara mate con círculos y líneas de competición"},
+    {"role": "braseros", "description": "bronce oscuro y madera ennegrecida"},
+    {"role": "fuego", "description": "llamas estilizadas naranja y dorado, emisivas y con luz real"}
+  ],
+  "detail_level": "high",
+  "target": "roblox",
+  "strategy": "procedural",
+  "functional_requirements": [
+    "mostrar cientos de plazas de asiento claramente separadas por bloques y huecos",
+    "dejar ocho corredores radiales legibles desde la arena hasta la parte alta",
+    "mantener la arena central despejada y visible desde las gradas",
+    "componer arcadas de tres niveles con vanos repetidos y un ático superior",
+    "distribuir antorchas alrededor del perímetro de la arena con fuego geométrico y luces PointLight serializadas para Roblox",
+    "mantener mallas editables y objetos organizados por componentes semánticos"
+  ],
+  "acceptance_criteria": [
+    "escena completa y simétrica ovalada de aproximadamente 200 por 160 por 60 studs",
+    "al menos 24 filas escalonadas de asientos individuales",
+    "pasillos radiales libres, sin asientos colocados dentro de sus anchos",
+    "al menos dos vistas interiores dejan claros arena, gradas y galerías",
+    "render muestra el fuego y la iluminación de inspección sin ocultar la piedra",
+    "quality pasa validación geométrica, presupuestos de escena y exportación GLB/FBX"
+  ]
+}

@@ -6,7 +6,7 @@
 
 El generador ya es una base funcional para empezar el prototipo del juego: construye assets editables con Blender, comprueba límites geométricos, renderiza, exporta GLB/FBX y escribe sidecars Roblox para luces y efectos. Todavía no cumple la aceptación universal de las secciones 48–49. Las brechas de mayor impacto son rigging/skinning arbitrario, validación de importación en Studio, validación orgánica/topológica más profunda y medición comparativa de generalización.
 
-La suite completa pasó con las pruebas nuevas: **93 tests**. Los 16 demos tienen informes `pass` y operaciones actuales. Inspeccioné visualmente cinco hojas de contacto; no marqué manualmente los 16 como revisados.
+La suite completa pasó con las pruebas nuevas: **95 tests**. Los 16 demos tienen informes `pass` y operaciones actuales. Inspeccioné visualmente cinco hojas de contacto; no marqué manualmente los 16 como revisados.
 
 ## Matriz de cobertura
 
@@ -19,19 +19,19 @@ La suite completa pasó con las pruebas nuevas: **93 tests**. Los 16 demos tiene
 | 11–12 Continuidad y topología | Parcial | Unión voxel estática y diagnósticos de componentes, bordes y triángulos; voxel descarta UV/materiales/pesos y no garantiza mallas deformables. |
 | 13 Ensamblaje y restricciones | Parcial | Anclajes, offsets, pivotes y clearance acotado; sin solver persistente de restricciones CAD. |
 | 14 Dependencias paramétricas | Parcial | Hashes de fuentes/configuración y estado reproducible; no hay grafo paramétrico interno general. |
-| 15–16 Rigging y skinning | No implementado como sistema universal | Cadenas articuladas y animación rígida; faltan armature general, pesos, retargeting y control de skinning. |
+| 15–16 Rigging y skinning | Parcial | `rigging.py` crea armatures jerárquicos arbitrarios, aplica pesos por distancia con límite de influencias, normaliza y valida cobertura/sumas/grupos. Faltan pesos por regiones manuales, transferencia, IK/FK, pruebas de colisión de poses y reproducción en el destino. |
 | 17–18 Animación y validación | Parcial | Ciclos procedurales y muestreo de transformaciones/deformación; sin suite general de poses, colisiones, velocidad o reproducción Roblox. |
 | 19–20 Materiales, UV y texturas | Parcial | Materiales nodales, paletas, ruido y utilidades UV/round-trip; sin autoría PBR completa ni atlas/packing universal. |
 | 21–28 Luces, neón y VFX | Implementado en Blender/sidecar; Studio parcial | Point/Spot/Surface, Neon, ParticleEmitter, Beam y Trail con serialización Luau/JSON y pruebas. Falta verificar exhaustivamente su apariencia/comportamiento en Studio. |
 | 29–31 Render de inspección y perfiles | Parcial | Seis vistas, contacto, thumbnail y cuatro PNG diagnósticos; luz fija y encuadre común ON/OFF/emisor. Faltan pases técnicos y perfiles reutilizables completos. |
 | 32–35 Precisión, razonamiento, crítico y presupuesto | Parcial | Brief, revisión registrada y presupuesto de iteración; sin ajuste cuantitativo a referencias ni crítico multimodal fiable. |
-| 36 Validadores especializados | Parcial | Geometría, ensamblaje acotado, animación, export y efectos; cobertura orgánica, rig, materiales y motor incompleta. |
+| 36 Validadores especializados | Parcial | Geometría, ensamblaje acotado, animación, skinning declarado, export y efectos; cobertura orgánica, materiales y motor incompleta. |
 | 37 Optimización para juego | Parcial | Presupuestos por perfil, decimación y LOD estático; sin simplificación consciente de deformación ni límites universales. |
 | 38 Integración Roblox | Parcial | Exportadores, sidecars e inspección de contenedores; importación y reproducción sistemática en Studio no automatizadas. |
 | 39–40 Módulos y skills | Parcial | Biblioteca Blender y skills en `.agents/skills`; no cubre todos los módulos especializados propuestos. |
 | 41 GPT-6 Luna | Parcial | Herramientas deterministas locales compatibles con contexto reducido; no hay benchmark de tokens, latencia o calidad de Luna. |
 | 42 Generación neuronal opcional | Opcional, no instalada | Se omite para mantener el pipeline local y reproducible; no es necesaria para las capacidades actuales. |
-| 43 Assets obligatorios | Implementado como set de demostración | 16 assets: fantasma (`organic-sample`), araña, horror, dragón, serpiente, esfera, golem, esqueleto, humanoide, luces, letrero, cristal, portal y medusa. No prueba generalización. |
+| 43 Assets obligatorios | Implementado como set de demostración | 17 assets locales: los 16 requeridos más Coliseo romano con 3,320 bloques-asiento, 8 pasillos, 216 arcos y efectos de fuego. No prueba generalización. |
 | 44 Generalización | Parcial | Categorías variadas; falta conjunto independiente de prompts evaluado con criterios comunes. |
 | 45 Benchmark | Parcial | Tareas y registro A/B/C/D presentes; no hay resultados comparativos cargados. |
 | 46 Estado del arte | Implementado como documentación | `docs/state-of-the-art.md` registra fuentes y límites; no integra esos modelos. |
@@ -41,11 +41,14 @@ La suite completa pasó con las pruebas nuevas: **93 tests**. Los 16 demos tiene
 ## Verificación reproducible
 
 - `python3 -m unittest discover -s tests -v`: **93 tests OK** (694.288 s).
+- `python3 -m unittest discover -s tests -v`: **95 tests OK** (996.940 s), incluyendo armature arbitrario, pesos por distancia y gate de `skinning_check`.
+- `PYTHONPATH=tests python3 -m unittest test_integration.BlenderPipelineTest.test_roman_colosseum_scene_has_seating_circulation_fire_and_budgeted_exports -v`: OK; construye y valida la escena, comprueba luces/partículas/presupuesto y round-trip GLB/FBX con 14 mallas.
 - `PYTHONPATH=tests python3 -m unittest test_integration.BlenderPipelineTest.test_roblox_effect_markers_generate_luau_and_json_sidecars -v`: OK. Verifica diferencias de píxeles, límites ocupados ON/OFF, igualdad exacta de cámara/escala y alineación del plano con la luz.
 - `python3 tools/studio.py quality <asset> --project geometry-v2-demo`: 16/16 assets en `pass`; build, validate, render y export están actuales.
 - Hay 16 hojas de contacto y 172 PNG. Cada contacto mide 1152×768. La medusa incluye MP4 H.264, 960×720, 4 segundos.
 - Hay GLB y FBX por asset. Los efectos se incluyen cuando los declara el manifest.
 - Los 11 assets luminosos incluyen `lighting-diagnostics.json`: cámaras ON/OFF/emisor idénticas y normal de cobertura alineada con la luz (dot > 0.999). La prueba de píxeles comprueba el encuadre común ON/OFF.
+- El Coliseo pasa quality con 93,496 triángulos/62,097 vértices y medidas dentro de 5% del brief; las 3 vistas hero se inspeccionaron visualmente. No se verificó aún en Roblox Studio.
 
 ## Prioridad recomendada
 

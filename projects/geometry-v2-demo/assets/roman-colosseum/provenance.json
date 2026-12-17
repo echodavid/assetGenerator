@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "origin": "procedural-project",
+  "license": null,
+  "sources": [],
+  "attribution": null,
+  "notes": [
+    "Geometría original generada con Blender y Python en este repositorio.",
+    "No se usaron modelos, imágenes ni texturas externas."
+  ],
+  "derived_from": null
+}

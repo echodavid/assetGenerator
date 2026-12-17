@@ -3119,6 +3119,35 @@ hem_wave(obj, amplitude=0.2, frequency=1, height=1)
         report = json.loads((asset / 'validation.json').read_text())
         self.assertTrue(any('Deformación insuficiente' in error for error in report['errors']))
 
+    def test_declared_skinning_check_is_a_quality_gate(self):
+        self.cli('new', 'skinning-check', '--project', 'test')
+        asset = self.root / 'projects/test/assets/skinning-check'
+        (asset / 'source.py').write_text('''
+from geometry import box
+from rigging import create_armature, bind_weights_by_distance
+mesh = box('body_mesh', (1, 1, 2))
+rig = create_armature('creature_rig', [
+    {'name':'body', 'head':(0,0,-1), 'tail':(0,0,0)},
+    {'name':'neck', 'head':(0,0,0), 'tail':(0,0,1), 'parent':'body'},
+])
+bind_weights_by_distance(mesh, rig, max_influences=2)
+''')
+        metadata = json.loads((asset / 'asset.json').read_text())
+        metadata['skinning_check'] = {'mesh':'body_mesh', 'armature':'creature_rig',
+                                      'max_influences':2}
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'skinning-check', '--project', 'test')
+        self.cli('validate', 'skinning-check', '--project', 'test')
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(report['skinning_check']['status'], 'pass')
+        metadata['skinning_check']['max_influences'] = 1
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'skinning-check', '--project', 'test')
+        self.cli('validate', 'skinning-check', '--project', 'test', success=False)
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(report['status'], 'fail')
+        self.assertTrue(report['skinning_check']['excessive_influences'])
+
     def test_declared_animation_check_detects_missing_motion(self):
         self.cli('new', 'animation-check', '--project', 'test')
         asset = self.root / 'projects/test/assets/animation-check'
@@ -3354,6 +3383,74 @@ for ext in ('glb', 'fbx'):
                 result = self.cli('check', 'invalid-dimensions', '--project', 'test', success=False)
                 self.cli('build', 'invalid-dimensions', '--project', 'test', success=False)
                 self.assertIn('dimensions_m', result.stdout + result.stderr)
+
+    def test_roman_colosseum_scene_has_seating_circulation_fire_and_budgeted_exports(self):
+        project = 'colosseum-lab'
+        self.cli('project', 'init', project)
+        self.cli('new', 'roman-colosseum', '--project', project, '--target', 'roblox')
+        asset = self.root / 'projects' / project / 'assets' / 'roman-colosseum'
+        authored = ROOT / 'projects/geometry-v2-demo/assets/roman-colosseum'
+        shutil.copy2(authored / 'source.py', asset / 'source.py')
+        designs = self.root / 'projects' / project / 'designs'
+        designs.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / 'projects/geometry-v2-demo/designs/roman-colosseum.json',
+                     designs / 'roman-colosseum.json')
+        metadata = json.loads((asset / 'asset.json').read_text())
+        authored_metadata = json.loads((authored / 'asset.json').read_text())
+        for key in ('category', 'description', 'dimensions_m', 'parameters', 'dependencies',
+                    'parts', 'tags', 'unit_scale_m', 'max_triangles', 'max_vertices',
+                    'max_objects', 'lighting_preview'):
+            metadata[key] = authored_metadata[key]
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        result = json.loads(self.cli('quality', 'roman-colosseum', '--project', project,
+                                     '--target', 'roblox', '--force-target').stdout)
+        self.assertEqual(result['status'], 'pass')
+        validation = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(validation['status'], 'pass')
+        self.assertLessEqual(validation['triangles'], 100000)
+        self.assertLessEqual(validation['vertices'], 70000)
+        self.assertEqual(validation['validated_parts'], 14)
+        self.assertFalse(validation['warnings'])
+        effects = json.loads((asset / 'exports/roblox-effects.json').read_text())
+        self.assertEqual(sum(item['kind'] == 'light' for item in effects['effects']), 16)
+        self.assertEqual(sum(item['kind'] == 'particles' for item in effects['effects']), 8)
+        self.assertEqual(len(effects['neon_parts']), 2)
+        inspect = self.root / 'inspect_colosseum.py'
+        inspect.write_text('''
+import bpy, sys
+bpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index('--') + 1])
+root = bpy.data.objects['ColosseumRoot']
+seats = bpy.data.objects['Colosseum_Individual_Seats']
+aisles = bpy.data.objects['Colosseum_Radial_Aisle_Steps']
+assert seats['seat_count'] >= 3000
+assert seats['seat_rows'] >= 24 and seats['clear_aisle_count'] == 8
+assert aisles['radial_aisles'] == 8
+assert root['arena_torches'] == 16 and root['facade_bays_per_level'] == 72
+assert sum(obj.type == 'LIGHT' and obj.get('roblox_preview_light')
+           for obj in bpy.context.scene.objects) == 16
+assert all(obj.parent == root for obj in bpy.context.scene.objects
+           if obj.type == 'MESH')
+for extension in ('glb', 'fbx'):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if extension == 'glb':
+        bpy.ops.import_scene.gltf(filepath=sys.argv[sys.argv.index('--') + 2])
+    else:
+        bpy.ops.import_scene.fbx(filepath=sys.argv[sys.argv.index('--') + 3])
+    mesh_names = {obj.name for obj in bpy.context.scene.objects if obj.type == 'MESH'}
+    assert len(mesh_names) == 14, (extension, mesh_names)
+    assert 'Colosseum_Individual_Seats' in mesh_names
+    assert 'Colosseum_Arcade_Arch_Blocks' in mesh_names
+''')
+        glb = str(asset / 'exports/model.glb')
+        fbx = str(asset / 'exports/model.fbx')
+        inspected = subprocess.run([BLENDER, '--background', '--factory-startup',
+                                     '--python-exit-code', '1', '--python', str(inspect),
+                                     '--', str(asset / 'model.blend'), glb, fbx],
+                                    capture_output=True, text=True, timeout=90)
+        self.assertEqual(inspected.returncode, 0, inspected.stdout + inspected.stderr)
+        self.assertTrue((asset / 'exports/model.glb').is_file())
+        self.assertTrue((asset / 'exports/model.fbx').is_file())
+        self.assertTrue((asset / 'renders/contact-sheet.png').is_file())
 
     def test_lower_manhattan_scene_has_twin_towers_32_neighbors_and_roundtrips(self):
         source_project = ROOT / 'projects/lower-manhattan-demo'
