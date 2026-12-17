@@ -4,7 +4,7 @@
 
 - Blender `Light` ilumina renders de Blender, pero FBX/GLB no instala por sí solo `PointLight`, `SpotLight`, scripts ni `ParticleEmitter` dentro de Roblox. Se necesitan objetos del motor creados en Studio o un sidecar de integración.
 - Un material emisivo de glTF puede conservar un aspecto brillante en consumidores compatibles, pero la emisión del material no equivale a iluminación dinámica del entorno. Roblox ofrece `SurfaceAppearance.EmissiveMaskContent`, `EmissiveTint` y `EmissiveStrength` para máscaras PBR; en modelos de color sólido, `Enum.Material.Neon` es el camino sencillo. Emisión/Neon tampoco reemplaza una fuente `PointLight` o `SpotLight`.
-- Las fuentes Roblox `PointLight`, `SpotLight` y `SurfaceLight` iluminan objetos dentro de su alcance; el alcance está limitado a 120 studs. Conviene reservar sombras para pocas luces importantes.
+- Las fuentes Roblox `PointLight`, `SpotLight` y `SurfaceLight` iluminan objetos dentro de su alcance; el alcance está limitado a 120 studs. `SurfaceLight` emite desde una cara de un `BasePart`; si se parenta a un `Attachment`, se comporta como un foco. Conviene reservar sombras para pocas luces importantes. Véase [SurfaceLight](https://create.roblox.com/docs/reference/engine/classes/SurfaceLight) y [light sources](https://create.roblox.com/docs/effects/light-sources).
 - `ParticleEmitter` requiere textura, un `BasePart` o `Attachment`, y animación de propiedades como `Rate`, `Lifetime`, `Speed`, `Size` y `Transparency`. `LightEmission` modifica la mezcla visual de partículas, pero **no ilumina el mundo**. El helper usa texturas integradas de humo/partículas para evitar una carga de imágenes o publicación adicional.
 - Para efectos de producción con arte propio: empaquetar la malla emisiva en textura PBR, hornear una máscara emisiva y cargarla como recurso de imagen; valorar rendimiento y calidad gráfica por dispositivo. Eso necesita el flujo de recursos/imágenes de Roblox y permisos/publicación aparte.
 
@@ -25,6 +25,8 @@ add_roblox_particles(lamp_body, 'floating_dust', preset='dust',
                      location=(0, 0, 0.5), rate=7)
 ```
 
+`mark_roblox_neon(mesh, color, enabled=True, off_color="#171C24")` conserva color encendido y apagado. En Studio usa `Effects.setEnabled(model, false)` o `Effects.setEnabled(model, true)` para cambiar de estado en las luces y piezas Neon registradas.
+
 El anfitrión debe ser una malla con nombre único en el modelo. La ubicación es local al anfitrión en ejes Blender; el exportador convierte `(x,y,z)` a `(x,z,-y)` y aplica `export_scale`. Los focos apuntan hacia abajo por defecto. Rango, brillo, tamaño, velocidad y vida se especifican en studs/segundos para Roblox.
 
 Ejecuta `python3 tools/studio.py quality <asset> --project <proyecto> --target roblox`. Además de GLB y FBX, genera:
@@ -37,6 +39,20 @@ Importa geometría en Studio, coloca el ModuleScript generado junto al modelo y 
 ```lua
 local Effects = require(script.Parent.RobloxEffects)
 Effects.apply(workspace.LampModel)
+Effects.setEnabled(workspace.LampModel, false) -- apagar luces y tubos Neon
+Effects.setEnabled(workspace.LampModel, true)  -- volver a encender
 ```
 
-El módulo exige coincidencia única de nombres de anfitrión para evitar efectos colocados silenciosamente en la pieza incorrecta. No lo ejecutes varias veces sobre la misma instancia porque cada llamada crea nuevos efectos. El pipeline no publica imágenes, no importa el modelo automáticamente y no modifica `Lighting`; agrega `BloomEffect` manualmente si la dirección artística quiere halos en cámara. La implementación se verifica como salida de Blender y contrato Luau estático, no como ejecución completa dentro de Roblox Studio.
+El módulo exige coincidencia única de nombres de anfitrión para evitar efectos colocados silenciosamente en la pieza incorrecta. `Effects.apply` se puede repetir: sustituye solo los elementos generados que tengan el atributo `AssetGeneratorEffect`, y conserva attachments y objetos ajenos. Todos los anfitriones se comprueban antes de modificar la escena. Los efectos de exportaciones anteriores sin ese atributo no se eliminan automáticamente. La identificación usa [atributos de instancia de Roblox](https://create.roblox.com/docs/scripting/attributes). El pipeline no publica imágenes, no importa el modelo automáticamente y no modifica `Lighting`; agrega `BloomEffect` manualmente si la dirección artística quiere halos en cámara. La implementación se verifica como salida de Blender y contrato Luau estático, no como ejecución completa dentro de Roblox Studio.
+
+Las cadenas Luau se codifican como UTF-8 con escapes decimales de tres dígitos para caracteres de control; JSON `\\uXXXX` no es sintaxis válida en cadenas Luau. La carga y la reaplicación del módulo se comprobaron en un modelo temporal de Roblox Studio; esto no verifica la importación de la lámpara ni la apariencia de sus efectos.
+
+`add_roblox_light(..., kind="spot", direction=(x,y,z))` recibe una dirección local al anfitrión en ejes Blender; por defecto apunta hacia −Z. La vista previa de Blender y el attachment generado siguen esa dirección. En Roblox el foco utiliza `Face = Front`, correspondiente al eje −Z del attachment ([SpotLight](https://create.roblox.com/docs/reference/engine/classes/SpotLight)). `kind="surface"` crea `SurfaceLight`; como el sidecar lo parenta a un `Attachment`, Roblox lo trata como un foco. El parámetro opcional `face="Top|Bottom|Left|Right|Front|Back"` elige la dirección cardinal del attachment en ejes Roblox.
+
+`add_roblox_light` admite perfiles `constant`, `on_off`, `pulse`, `flicker`, `color_cycle`, `warning`, `breathing`, `random_flicker`, `broken_lamp`, `energy_surge` y `sequential_lights`. Cada luz conserva valores base, periodo, ciclo de trabajo y semilla en el sidecar. Para perfiles animados conecta una única llamada a `Effects.update(model, elapsedSeconds)` por frame; el módulo no inicia bucles individuales. El campo `enabled` controla el estado inicial y se exporta también en luces constantes.
+
+`lighting.neon_curve(name, points, ...)` crea un tubo emisivo separado, lo marca para `Enum.Material.Neon` y, de forma opcional, distribuye hasta ocho PointLights equidistantes. `light_samples=0` conserva solo el tubo/emisión. No añade Bloom.
+
+`vfx.add_roblox_beam(parent0, parent1, name, start, end, ...)` conecta posiciones locales de dos anfitriones con attachments y un `Beam`. `vfx.add_roblox_trail(parent, name, start, end, ...)` declara dos attachments en un anfitrión móvil y un `Trail`. Ambos se serializan como datos; `Effects.apply` resuelve los anfitriones por nombre único y actualiza los elementos que ya tengan el atributo `AssetGeneratorEffect`. Roblox requiere attachments que pertenezcan al Workspace; véanse [Beam](https://create.roblox.com/docs/reference/engine/classes/Beam) y [Trail](https://create.roblox.com/docs/reference/engine/classes/Trail).
+
+En Studio se comprobó un foco con dirección local +X sobre una pieza girada 45°: `Attachment.CFrame.LookVector` y su dirección mundial coincidieron con las direcciones esperadas. Esta prueba usa una pieza temporal, no un modelo importado.

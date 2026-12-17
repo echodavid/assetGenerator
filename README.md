@@ -47,7 +47,7 @@ Declara en `asset.json` los archivos auxiliares que lee la fuente, como texturas
 
 Para ensamblar un asset construido en una escena o híbrido, declara su BLEND como dependencia, por ejemplo `"assets/quarry-road/model.blend"`, y usa `from assembly import append_blend_asset`. El helper añade sus objetos editables bajo una raíz transformable, conserva la jerarquía interna y les da un prefijo para evitar colisiones de nombres. La transformación se calcula en la raíz; dependencias externas de drivers o constraints no se remapean.
 
-La CLI del benchmark A/B/C está en `benchmarks/`: `benchmark start`, `benchmark finish` y `benchmark summary` registran mediciones disponibles sin inventar tokens ni valoraciones. Aún no hay resultados comparativos registrados.
+La CLI del benchmark A/B/C/D está en `benchmarks/`: `benchmark start`, `benchmark finish` y `benchmark summary` registran mediciones disponibles sin inventar tokens ni valoraciones. Aún no hay resultados comparativos registrados.
 
 ### Parámetros y variantes
 
@@ -200,3 +200,11 @@ La huella de construcción incluye el archivo JSON del perfil de destino activo.
 ### Exportación para Roblox
 
 El perfil Roblox exporta FBX con `FBX_SCALE_UNITS`, ejes Z Forward/Y Up, rutas `COPY` y texturas embebidas; también desactiva bake de animación. Son los ajustes recomendados actualmente por [Roblox para Blender](https://create.roblox.com/docs/art/blender) y los [requisitos de exportación](https://create.roblox.com/docs/art/modeling/export-requirements). La escala temporal del exportador se configura en `export_scale`; el BLEND fuente conserva sus unidades. Las pruebas reimportan FBX y GLB en Blender y comparan dimensiones y disponibilidad de texturas. Studio permite elegir unidad y eje superior en el importador ([Importer](https://create.roblox.com/docs/studio/importer)); configura World Up en Top y Scale Unit en Stud cuando el asset fuente está modelado en studs, e inspecciona el preview y los avisos. La reimportación en Blender no sustituye esa comprobación. **Verificación manual en Studio:** la taquería existente (`Workspace.Scene`, place `70553028396416`) tiene 475 MeshParts y sus límites medidos son 53.57 × 20.46 × 53.57 studs; coinciden con 15 × 5.73 × 15 m convertidos a studs y con el cambio de ejes Blender-Z-up → Roblox-Y-up. Las 32 MeshParts no ancladas pertenecen a los dos avatares R15; ambos tienen `Humanoid.Sit=true` y ocupan sus Seats, mientras el resto de BaseParts está anclado. El modelo contiene 20 colores distintos. Esta comprobación no equivale a una importación automatizada de cualquier asset: la captura MCP del viewport expiró y no pude comparar visualmente todos los materiales con su fuente.
+
+Las utilidades `curve-tube`, `curve-tube-mesh` y `surface-loft` ofrecen tubos de radio variable y superficies entre perfiles. Las curvas siguen editables en Blender; usa `tube_mesh` para producir una malla exportable. `loft` no genera tapas y requiere perfiles con igual número de puntos y orientación coherente.
+
+Para emisión y efectos Roblox, consulta [assets luminosos](docs/roblox-lighting-vfx.md) y carga `.agents/skills/emissive-assets/SKILL.md`. `lighting.neon_curve` crea tubos emisivos con muestreo limitado de PointLights; `roblox_effects.add_roblox_light` admite PointLight, SpotLight, SurfaceLight y perfiles; `vfx` declara ParticleEmitter, Beam y Trail. `Effects.apply(model)` instala el sidecar de forma idempotente; `Effects.update(model, elapsedSeconds)` avanza los perfiles desde un único ciclo del juego.
+
+Configura `"lighting_preview": true` en `asset.json` para incluir `renders/lighting-on.png`, `lighting-off.png`, `lighting-emitter.png` y `lighting-coverage.png` en `quality` y en las huellas del estado del pipeline. Son diagnósticos de render Blender, no una comprobación de Roblox Studio.
+
+`projects/geometry-v2-demo/` contiene fuentes editables de criaturas, superficies orgánicas, estructuras articuladas, luminarias, neón, cristales, portales y VFX. Los artefactos Blender, exportaciones y renders son reproducibles mediante `python3 tools/studio.py quality <asset> --project geometry-v2-demo --target roblox`.

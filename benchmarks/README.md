@@ -46,8 +46,14 @@ python3 tools/studio.py benchmark summary --task-id prop-01
 
 ## Rúbrica visual (1–5)
 
-Puntuar por separado: reconocimiento/silueta, proporciones, ajuste al estilo/referencia, construcción/componentes, y legibilidad de render. 1 = impide el uso; 3 = usable con defectos visibles; 5 = cumple claramente el criterio. Guardar puntuaciones individuales, no solo el promedio; ocultar condición A/B/C al revisor. Una evaluación de un solo revisor es evidencia exploratoria y se identifica como tal. No mezclar esta puntuación con `validation.status`.
+Puntuar por separado: reconocimiento/silueta, proporciones, ajuste al estilo/referencia, construcción/componentes, y legibilidad de render. 1 = impide el uso; 3 = usable con defectos visibles; 5 = cumple claramente el criterio. Guardar puntuaciones individuales, no solo el promedio; ocultar condición A/B/C/D al revisor. Una evaluación de un solo revisor es evidencia exploratoria y se identifica como tal. No mezclar esta puntuación con `validation.status`.
 
 ## Resumen
 
 Reportar por tarea y condición: mediana/rango de tiempo, mediana de iteraciones, tasa de aceptación técnica, conteos/advertencias, cumplimiento dimensional, revisión visual con dispersión entre revisores, intervención humana y costo de tokens si está disponible. Adjuntar referencias a todos los resultados. No atribuir una mejora causal si el muestreo, tarea, modelo o configuración no son comparables.
+
+## Condición D: capacidades V2
+
+D permite usar las capacidades nuevas del repositorio: geometría por perfiles y barridos, cadenas articuladas, diagnósticos declarados de animación y deformación, y exportación GLB combinada. Las condiciones A, B y C se conservan. Mantén idénticos el modelo, prompt, referencias, máquina y presupuesto entre condiciones; registra las capacidades utilizadas y realiza repeticiones independientes. No hay resultados de D todavía y esta condición no demuestra ninguna mejora por sí sola.
+
+Las tareas `organic-01-ghost`, `articulated-01-spider`, `abstract-01-spectral-orb`, `animation-01-serpent`, `lighting-01-street-lamp`, `neon-01-custom-sign`, `vfx-01-energy-link` y `scene-01-emissive-shrine` cubren superficies orgánicas, articulación, abstracción, animación, luminarias, neón, VFX y composición. Compara reconocimiento, geometría, cierre de ciclo, coste y compatibilidad de exportación por separado. La validación técnica no sustituye revisión visual ni prueba de motor. Estos briefs amplían cobertura; no hay resultados de ejecución para ellos todavía.

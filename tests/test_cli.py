@@ -326,19 +326,39 @@ class MetadataTest(unittest.TestCase):
                 with self.subTest(data=data), self.assertRaises(ValueError):
                     check(data)
 
+    def test_animation_check_rejects_invalid_frames_and_tolerances(self):
+        with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
+            asset = Path(temp) / 'project/assets/thing'
+            asset.mkdir(parents=True)
+            manifest = asset / 'asset.json'
+            base = {'id': 'thing', 'project': 'project'}
+            for config in (
+                {'objects':['pivot'], 'start':5, 'end':5},
+                {'objects':['pivot'], 'start':1, 'end':5, 'min_rotation':-1},
+                {'objects':['pivot'], 'start':1, 'end':5, 'samples':102},
+            ):
+                manifest.write_text(json.dumps(dict(base, animation_check=config)))
+                with self.subTest(config=config), self.assertRaises(ValueError):
+                    studio.check_metadata(asset)
+
     def test_scene_graph_optional_semantics(self):
         with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
             asset = Path(temp) / 'project' / 'assets' / 'thing'
             asset.mkdir(parents=True)
             target = asset / 'asset.json'
             metadata = {'id': 'thing', 'project': 'project', 'parts': [
-                {'id': 'body', 'role': 'root'},
+                {'id': 'body', 'role': 'root', 'strategy': 'hybrid', 'capabilities': ['mesh', 'light']},
                 {'id': 'wheel', 'parent': 'body', 'pivot': 'wheel-pivot',
                  'joint': 'hinge', 'attachment': 'axle-mount',
                  'connection_validation': {'anchor': 'wheel-axle', 'target': 'chassis-axle'}}],
                 'constraints': ['connected_components', 'consistent_scale']}
             target.write_text(json.dumps(metadata))
             self.assertEqual(studio.check_metadata(asset)['parts'][1]['pivot'], 'wheel-pivot')
+            self.assertEqual(studio.check_metadata(asset)['parts'][0]['capabilities'], ['mesh', 'light'])
+            metadata['parts'][0]['capabilities'] = ['mesh', 'mesh']
+            target.write_text(json.dumps(metadata))
+            with self.assertRaises(ValueError):
+                studio.check_metadata(asset)
 
     def test_declared_dependencies_are_safe_and_must_exist(self):
         with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
@@ -394,6 +414,47 @@ class MetadataTest(unittest.TestCase):
             self.assertTrue(any(key.endswith('references/palette.bin') for key in after))
             with mock.patch.object(studio, 'blender_identity', return_value=identity):
                 self.assertEqual(studio.inspect_status(asset)['build'], 'stale')
+
+    def test_glb_inspector_change_invalidates_build_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            asset = root / 'projects/demo/assets/thing'
+            asset.mkdir(parents=True)
+            (asset / 'source.py').write_text('')
+            (asset / 'asset.json').write_text('{}')
+            build = root / 'tools/blender/build.py'
+            build.parent.mkdir(parents=True)
+            build.write_text('')
+            inspector = root / 'tools/glb_inspect.py'
+            inspector.write_text('version = 1')
+            (root / 'schemas').mkdir()
+            with mock.patch.object(studio, 'ROOT', root):
+                before = studio.build_inputs(asset)
+                inspector.write_text('version = 2')
+                after = studio.build_inputs(asset)
+            self.assertIn('tools/glb_inspect.py', before)
+            self.assertNotEqual(before, after)
+
+    def test_nested_library_module_invalidates_build_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            asset = root / 'projects/demo/assets/thing'
+            asset.mkdir(parents=True)
+            (asset / 'source.py').write_text('')
+            (asset / 'asset.json').write_text('{}')
+            build = root / 'tools/blender/build.py'
+            build.parent.mkdir(parents=True)
+            build.write_text('')
+            module = root / 'library/blender/organic/helpers.py'
+            module.parent.mkdir(parents=True)
+            module.write_text('version = 1')
+            (root / 'schemas').mkdir()
+            with mock.patch.object(studio, 'ROOT', root):
+                before = studio.build_inputs(asset)
+                module.write_text('version = 2')
+                after = studio.build_inputs(asset)
+            self.assertIn('library/blender/organic/helpers.py', before)
+            self.assertNotEqual(before, after)
 
 class SchemaContractTest(unittest.TestCase):
     def test_asset_and_provenance_schemas_match_cli_contract(self):
@@ -539,6 +600,23 @@ class BenchmarkTest(unittest.TestCase):
             self.assertEqual(summary['metrics']['time_seconds'],
                              {'n': 1, 'median': 5.0, 'min': 5.0, 'max': 5.0})
 
+    def test_condition_d_records_v2_without_fabricating_results(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'benchmarks/runs').mkdir(parents=True)
+            (root / 'benchmarks/record.template.json').write_text(
+                (path.parents[1] / 'benchmarks/record.template.json').read_text())
+            prompt = root / 'prompt.txt'
+            prompt.write_text('Create an articulated entity')
+            with mock.patch.object(studio, 'ROOT', root), \
+                 mock.patch.object(studio, 'blender', return_value='/fake/blender'), \
+                 mock.patch.object(studio, 'benchmark_blender_version', return_value='Blender test'), \
+                 mock.patch.object(studio, 'benchmark_revision', return_value=None):
+                result = studio.benchmark_start('spider', 'D', prompt, 'model')
+                record = json.loads((root / result['record']).read_text())
+                self.assertEqual(record['condition'], 'D')
+                self.assertEqual(studio.benchmark_summary('spider', 'D'), [])
+
     def test_start_finish_collects_only_measured_data(self):
         with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
             root = Path(temp)
@@ -558,7 +636,7 @@ class BenchmarkTest(unittest.TestCase):
                  mock.patch.object(studio, 'blender', return_value=str(blender)), \
                  mock.patch.object(studio, 'benchmark_blender_version', return_value='Blender test'), \
                  mock.patch.object(studio, 'benchmark_revision', return_value=None):
-                started = studio.benchmark_start('prop-01', 'C', prompt, 'local-model')
+                started = studio.benchmark_start('prop-01', 'D', prompt, 'local-model')
                 asset = root / 'projects/bench/assets/prop'
                 asset.mkdir(parents=True)
                 (asset / 'source.py').write_text('pass\n')
@@ -623,7 +701,7 @@ class BenchmarkTest(unittest.TestCase):
             second_dir.mkdir()
             (second_dir / 'record.json').write_text(json.dumps(second))
             with mock.patch.object(studio, 'ROOT', root):
-                summary = studio.benchmark_summary('prop-01', 'C')[0]
+                summary = studio.benchmark_summary('prop-01', 'D')[0]
             self.assertEqual(summary['runs'], 2)
             self.assertEqual(summary['technical_acceptance'], {'n': 2, 'accepted': 1, 'rate': 0.5})
             self.assertEqual(summary['metrics']['tokens_in'], {'n': 1, 'median': 200, 'min': 200, 'max': 200})

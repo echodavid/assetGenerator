@@ -30,6 +30,13 @@ OUTPUTS = {
 }
 
 def operation_outputs(directory, operation):
+    if operation == 'render':
+        outputs = list(OUTPUTS['render'])
+        metadata_path = directory / 'asset.json'
+        if metadata_path.is_file() and json.loads(metadata_path.read_text()).get('lighting_preview'):
+            outputs.extend(['renders/lighting-on.png', 'renders/lighting-off.png',
+                            'renders/lighting-emitter.png', 'renders/lighting-coverage.png'])
+        return outputs
     if operation != 'lod':
         return OUTPUTS[operation]
     metadata = json.loads((directory / 'asset.json').read_text())
@@ -41,7 +48,7 @@ def operation_outputs(directory, operation):
     return outputs
 
 def supported_operations(directory):
-    result = dict(OUTPUTS)
+    result = {operation: operation_outputs(directory, operation) for operation in OUTPUTS}
     metadata_path = directory / 'asset.json'
     if metadata_path.is_file():
         metadata = json.loads(metadata_path.read_text())
@@ -113,7 +120,10 @@ def file_hash(path):
 
 def build_inputs(directory):
     paths = [directory / 'source.py', directory / 'asset.json', ROOT / 'tools' / 'blender' / 'build.py']
-    paths += sorted((ROOT / 'library' / 'blender').glob('*.py'))
+    inspector = ROOT / 'tools' / 'glb_inspect.py'
+    if inspector.is_file():
+        paths.append(inspector)
+    paths += sorted((ROOT / 'library' / 'blender').rglob('*.py'))
     paths += sorted((ROOT / 'schemas').glob('*.schema.json'))
     style_path = directory.parent.parent / 'style.json'
     if style_path.is_file():
@@ -726,6 +736,8 @@ def check_metadata(directory):
     if not isinstance(data, dict):
         raise ValueError('asset.json debe contener un objeto')
     validate_schema(data, 'asset.schema.json', 'asset.json')
+    if not isinstance(data.get('lighting_preview', False), bool):
+        raise ValueError('lighting_preview debe ser booleano')
     dependencies = data.get('dependencies', [])
     if not isinstance(dependencies, list):
         raise ValueError('dependencies debe ser una lista de rutas relativas al proyecto')
@@ -806,9 +818,14 @@ def check_metadata(directory):
         if 'parent' in part and (not isinstance(part['parent'], str) or not part['parent']):
             raise ValueError('parent debe ser texto no vacío')
         parents[part['id']] = part.get('parent')
-        for field in ('role', 'attachment', 'joint', 'pivot'):
+        for field in ('role', 'attachment', 'joint', 'pivot', 'strategy'):
             if field in part and (not isinstance(part[field], str) or not part[field]):
                 raise ValueError('{}.{} debe ser texto no vacío'.format(part['id'], field))
+        capabilities = part.get('capabilities', [])
+        if (not isinstance(capabilities, list) or
+                any(not isinstance(value, str) or not value for value in capabilities) or
+                len(capabilities) != len(set(capabilities))):
+            raise ValueError('{}.capabilities debe contener textos únicos no vacíos'.format(part['id']))
         connection_check = part.get('connection_validation')
         if connection_check is not None:
             if not isinstance(connection_check, dict):
@@ -855,6 +872,34 @@ def check_metadata(directory):
                 raise ValueError('Ciclo en scene graph: ' + identifier)
             visited.add(current)
             current = parents[current]
+    animation = data.get('animation_check')
+    if animation is not None:
+        if not isinstance(animation, dict):
+            raise ValueError('animation_check debe ser un objeto')
+        start, end = animation.get('start'), animation.get('end')
+        if any(isinstance(v, bool) or not isinstance(v, int) for v in (start, end)) or start >= end:
+            raise ValueError('animation_check requiere start < end')
+        samples = animation.get('samples', 9)
+        if isinstance(samples, bool) or not isinstance(samples, int) or not 2 <= samples <= 101:
+            raise ValueError('animation_check.samples debe estar entre 2 y 101')
+        for key in ('position_tolerance', 'angle_tolerance', 'scale_tolerance', 'min_rotation', 'min_translation'):
+            value = animation.get(key, 0)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                raise ValueError('animation_check.{} debe ser finito y no negativo'.format(key))
+    deformation = data.get('deformation_check')
+    if deformation is not None:
+        if not isinstance(deformation, dict):
+            raise ValueError('deformation_check debe ser un objeto')
+        start, end = deformation.get('start'), deformation.get('end')
+        if any(isinstance(v, bool) or not isinstance(v, int) for v in (start, end)) or start >= end:
+            raise ValueError('deformation_check requiere start < end')
+        samples = deformation.get('samples', 9)
+        if isinstance(samples, bool) or not isinstance(samples, int) or not 2 <= samples <= 101:
+            raise ValueError('deformation_check.samples debe estar entre 2 y 101')
+        for key in ('tolerance', 'min_displacement'):
+            value = deformation.get(key, 0)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                raise ValueError('deformation_check.{} debe ser finito y no negativo'.format(key))
     constraints = data.get('constraints', [])
     if not isinstance(constraints, list) or any(not isinstance(item, str) or not item for item in constraints):
         raise ValueError('constraints debe ser una lista de textos no vacíos')
@@ -1218,8 +1263,8 @@ def benchmark_revision():
 
 def benchmark_start(task_id, condition, prompt_file, model):
     task_id = name(task_id)
-    if condition not in ('A', 'B', 'C'):
-        raise ValueError('condition debe ser A, B o C')
+    if condition not in ('A', 'B', 'C', 'D'):
+        raise ValueError('condition debe ser A, B, C o D')
     if not isinstance(model, str) or not model.strip():
         raise ValueError('model debe identificar el modelo usado')
     prompt_path = Path(prompt_file).expanduser().resolve()
@@ -1388,8 +1433,8 @@ def benchmark_series(record):
 def benchmark_summary(task_id=None, condition=None):
     if task_id is not None:
         task_id = name(task_id)
-    if condition is not None and condition not in ('A', 'B', 'C'):
-        raise ValueError('condition debe ser A, B o C')
+    if condition is not None and condition not in ('A', 'B', 'C', 'D'):
+        raise ValueError('condition debe ser A, B, C o D')
     groups = {}
     runs = ROOT / 'benchmarks' / 'runs'
     if not runs.is_dir():
@@ -1471,11 +1516,11 @@ def main():
     design.add_argument('--project', default='stone-tycoon')
     design.add_argument('--file', required=True, help='Brief JSON interpretado por Codex')
     design.add_argument('--force', action='store_true', help='Reemplaza el brief existente')
-    benchmark = sub.add_parser('benchmark', help='Registra ejecuciones del benchmark A/B/C')
+    benchmark = sub.add_parser('benchmark', help='Registra ejecuciones del benchmark A/B/C/D')
     benchmark_commands = benchmark.add_subparsers(dest='benchmark_command', required=True)
     bench_start = benchmark_commands.add_parser('start')
     bench_start.add_argument('--task-id', required=True)
-    bench_start.add_argument('--condition', choices=('A', 'B', 'C'), required=True)
+    bench_start.add_argument('--condition', choices=('A', 'B', 'C', 'D'), required=True)
     bench_start.add_argument('--prompt-file', required=True)
     bench_start.add_argument('--model', required=True)
     bench_finish = benchmark_commands.add_parser('finish')
@@ -1490,7 +1535,7 @@ def main():
     bench_finish.add_argument('--reviewers-blinded', action='store_true', default=None)
     bench_summary = benchmark_commands.add_parser('summary')
     bench_summary.add_argument('--task-id')
-    bench_summary.add_argument('--condition', choices=('A', 'B', 'C'))
+    bench_summary.add_argument('--condition', choices=('A', 'B', 'C', 'D'))
     catalog = sub.add_parser('catalog')
     catalog.add_argument('--category')
     catalog.add_argument('--project')

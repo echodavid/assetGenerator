@@ -540,6 +540,19 @@ if command == 'validate':
                 errors.append('Jerarquía incorrecta: ' + identifier + ' requiere parent ' + expected)
         elif part.get('role') == 'root' and obj.parent is not None:
             errors.append('El componente raíz tiene parent: ' + identifier)
+    topology_by_name = {item['object']: item for item in mesh_topology}
+    for part in parts:
+        expected = part.get('topology_validation')
+        if not expected:
+            continue
+        metric = topology_by_name.get(part['id'])
+        if metric is None:
+            errors.append('No hay topología de malla para ' + part['id'])
+            continue
+        if expected.get('closed') and (metric['boundary_edges'] or metric['nonmanifold_edges'] or metric['wire_edges']):
+            errors.append('Superficie no cerrada o no manifold: ' + part['id'])
+        if metric['connected_components'] > expected.get('max_components', metric['connected_components']):
+            errors.append('Demasiados componentes en ' + part['id'])
     for key, count in (('max_triangles', triangles), ('max_vertices', vertices), ('max_objects', len(meshes))):
         budget = metadata.get(key)
         if budget is not None:
@@ -555,7 +568,44 @@ if command == 'validate':
         errors.append('Hay triángulos degenerados en coordenadas globales')
     for missing in missing_textures:
         errors.append('Imagen de textura ausente: {} ({})'.format(missing['image'], missing['path']))
-    report = {'status': 'pass' if not errors else 'fail', 'target': metadata.get('target', 'custom'), 'budget_basis': metadata.get('target_budget_basis', 'asset_metadata'), 'budgets': {key: metadata[key] for key in ('max_triangles', 'max_vertices', 'max_objects') if key in metadata}, 'objects': len(meshes), 'materials': len(material_names), 'textures': textures, 'missing_textures': missing_textures, 'scene_objects': len(bpy.context.scene.objects), 'declared_parts': len(manifest_parts), 'generated_parts': len(generated_parts), 'validated_parts': len(parts), 'component_graph': [{'id': part.get('id'), 'parent': part.get('parent'), 'role': part.get('role')} for part in parts if isinstance(part, dict)], 'declared_pivots': declared_pivots, 'pivot_metrics': pivot_metrics, 'connection_metrics': connection_metrics, 'clearance_checks': clearance_checks if metadata else [], 'errors': errors, 'vertices': vertices, 'triangles': triangles, 'dimensions': dimensions, 'nonfinite_vertices': nonfinite, 'degenerate_triangles': degenerate, 'topology': topology, 'mesh_topology': mesh_topology, 'aabb_overlap_candidates': aabb_overlaps, 'surface_intersection_candidates': surface_intersections, 'volume_containment_candidates': volume_containment, 'warnings': warnings, 'visual_review': 'not assessed', 'limitations': ['Las métricas topológicas son diagnósticas: bordes abiertos, componentes múltiples y aristas no manifold no se rechazan automáticamente', 'Los candidatos AABB pueden ser falsos positivos; BVH informa cruces de superficie y el muestreo de rayos detecta contención completa entre mallas de un único shell cerrado, outward y sin cruces. La contención parcial, cavidades, shells múltiples y contactos coplanares degenerados pueden quedar sin clasificar', 'clearance_regions usa AABB conservadora: puede rechazar falsos positivos en mallas rotadas o cóncavas; declara check_objects como candidatos relevantes y deja margen de tolerancia geométrica', 'Los componentes automáticos aplican solo a fuentes generadas cuyo callable devuelve (objeto_raíz, lista_de_objetos); el manifest parts manual prevalece', 'UV sin área se reportan por malla pero no fallan; la necesidad de UV depende del flujo de material/destino', 'Las comprobaciones declaradas de pivote y conexión miden geometría; no prueban simulación de juntas ni requisitos específicos del destino']}
+    animation_report = None
+    animation = metadata.get('animation_check')
+    if animation:
+        from animation_validation import inspect_loop
+        missing = [name for name in animation['objects'] if bpy.data.objects.get(name) is None]
+        if missing:
+            errors.append('Objetos de animación ausentes: ' + ', '.join(missing))
+        else:
+            animation_report = inspect_loop([bpy.data.objects[name] for name in animation['objects']],
+                animation['start'], animation['end'], samples=animation.get('samples', 9),
+                position_tolerance=animation.get('position_tolerance', 0.001),
+                angle_tolerance=animation.get('angle_tolerance', 0.01),
+                scale_tolerance=animation.get('scale_tolerance', 0.001))
+            if animation.get('require_closed', True) and not animation_report['loop_closed']:
+                errors.append('La animación no cierra dentro de las tolerancias')
+            for item in animation_report['objects']:
+                if item['max_rotation_radians'] < animation.get('min_rotation', 0):
+                    errors.append('Rotación insuficiente en ' + item['object'])
+                if item['max_translation'] < animation.get('min_translation', 0):
+                    errors.append('Traslación insuficiente en ' + item['object'])
+    deformation_report = None
+    deformation = metadata.get('deformation_check')
+    if deformation:
+        from animation_validation import inspect_deformation
+        obj = bpy.data.objects.get(deformation['object'])
+        if obj is None or obj.type != 'MESH':
+            errors.append('Malla de deformación ausente: ' + deformation['object'])
+        else:
+            try:
+                deformation_report = inspect_deformation(obj, deformation['start'], deformation['end'],
+                    samples=deformation.get('samples', 9), tolerance=deformation.get('tolerance', 0.001))
+                if deformation.get('require_closed', True) and not deformation_report['loop_closed']:
+                    errors.append('La deformación no cierra dentro de la tolerancia')
+                if deformation_report['max_displacement'] < deformation.get('min_displacement', 0):
+                    errors.append('Deformación insuficiente en ' + obj.name)
+            except ValueError as exc:
+                errors.append('Validación de deformación: ' + str(exc))
+    report = {'status': 'pass' if not errors else 'fail', 'target': metadata.get('target', 'custom'), 'budget_basis': metadata.get('target_budget_basis', 'asset_metadata'), 'budgets': {key: metadata[key] for key in ('max_triangles', 'max_vertices', 'max_objects') if key in metadata}, 'objects': len(meshes), 'materials': len(material_names), 'textures': textures, 'missing_textures': missing_textures, 'scene_objects': len(bpy.context.scene.objects), 'declared_parts': len(manifest_parts), 'generated_parts': len(generated_parts), 'validated_parts': len(parts), 'component_graph': [{'id': part.get('id'), 'parent': part.get('parent'), 'role': part.get('role')} for part in parts if isinstance(part, dict)], 'declared_pivots': declared_pivots, 'pivot_metrics': pivot_metrics, 'connection_metrics': connection_metrics, 'clearance_checks': clearance_checks if metadata else [], 'animation_check': animation_report, 'deformation_check': deformation_report, 'errors': errors, 'vertices': vertices, 'triangles': triangles, 'dimensions': dimensions, 'nonfinite_vertices': nonfinite, 'degenerate_triangles': degenerate, 'topology': topology, 'mesh_topology': mesh_topology, 'aabb_overlap_candidates': aabb_overlaps, 'surface_intersection_candidates': surface_intersections, 'volume_containment_candidates': volume_containment, 'warnings': warnings, 'visual_review': 'not assessed', 'limitations': ['Las métricas topológicas son diagnósticas: bordes abiertos, componentes múltiples y aristas no manifold no se rechazan automáticamente', 'Los candidatos AABB pueden ser falsos positivos; BVH informa cruces de superficie y el muestreo de rayos detecta contención completa entre mallas de un único shell cerrado, outward y sin cruces. La contención parcial, cavidades, shells múltiples y contactos coplanares degenerados pueden quedar sin clasificar', 'clearance_regions usa AABB conservadora: puede rechazar falsos positivos en mallas rotadas o cóncavas; declara check_objects como candidatos relevantes y deja margen de tolerancia geométrica', 'Los componentes automáticos aplican solo a fuentes generadas cuyo callable devuelve (objeto_raíz, lista_de_objetos); el manifest parts manual prevalece', 'UV sin área se reportan por malla pero no fallan; la necesidad de UV depende del flujo de material/destino', 'Las comprobaciones declaradas de pivote y conexión miden geometría; no prueban simulación de juntas ni requisitos específicos del destino']}
     (asset / 'validation.json').write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
     print(json.dumps(report))
     if report['status'] != 'pass':
@@ -593,7 +643,7 @@ elif command == 'export':
                 obj.matrix_world = scale_matrix @ originals[obj]
             bpy.context.view_layer.update()
         select_objects(main_selection)
-        bpy.ops.export_scene.gltf(filepath=str(output / 'model.glb'), export_format='GLB', export_apply=True, use_selection=True)
+        bpy.ops.export_scene.gltf(filepath=str(output / 'model.glb'), export_format='GLB', export_apply=True, use_selection=True, export_animation_mode=metadata.get('gltf_animation_mode', 'ACTIONS'), export_anim_scene_split_object=metadata.get('gltf_animation_mode', 'ACTIONS') != 'SCENE')
         fbx_scale = metadata.get('fbx_apply_scale', 'FBX_SCALE_NONE')
         if fbx_scale not in ('FBX_SCALE_NONE', 'FBX_SCALE_UNITS', 'FBX_SCALE_CUSTOM', 'FBX_SCALE_ALL'):
             raise ValueError('fbx_apply_scale no es un valor válido de Blender')
@@ -620,6 +670,15 @@ elif command == 'export':
                 obj.select_set(True)
         bpy.context.view_layer.objects.active = active
         bpy.context.view_layer.update()
+    required_channels = metadata.get('glb_required_channels', [])
+    if required_channels:
+        sys.path.insert(0, str(root / 'tools'))
+        from glb_inspect import inspect_glb
+        glb_report = inspect_glb(output / 'model.glb')
+        required = {(item['node'], item['path']) for item in required_channels}
+        if not any(required.issubset({(item['node'], item['path']) for item in animation['channels']})
+                   for animation in glb_report['animations']):
+            raise RuntimeError('Ningún clip GLB contiene todos los canales requeridos: ' + str(sorted(required)))
     for filename in ('model.glb', 'model.fbx'):
         path = output / filename
         if not path.is_file() or path.stat().st_size == 0:
@@ -746,7 +805,6 @@ elif command == 'render':
     bpy.ops.object.camera_add()
     camera = bpy.context.object
     camera.data.type = 'ORTHO'
-    camera.data.ortho_scale = size * 1.25
     camera.data.clip_start = max(size * 0.001, 0.00001)
     camera.data.clip_end = max(1000, size * 10)
     bpy.context.scene.camera = camera
@@ -767,10 +825,21 @@ elif command == 'render':
     output.mkdir(exist_ok=True)
     views = build_view_directions(bpy.context.scene.objects)
     images = []
+    def fit_orthographic_view(view_direction, padding=1.16):
+        """Fit the mesh's projected bounds in the camera plane, not its 3D diagonal."""
+        camera.location = center + Vector(view_direction).normalized() * size * 2
+        camera.rotation_euler = (center - camera.location).to_track_quat('-Z', 'Y').to_euler()
+        bpy.context.view_layer.update()
+        inverse_rotation = camera.rotation_euler.to_quaternion().inverted()
+        projected = [inverse_rotation @ (point - center) for point in corners]
+        width = max(point.x for point in projected) - min(point.x for point in projected)
+        height = max(point.y for point in projected) - min(point.y for point in projected)
+        scale = max(width, height, .05) * padding
+        camera.data.ortho_scale = scale
+        return scale
     for name, direction in views:
         view_direction = Vector(direction).normalized()
-        camera.location = center + view_direction * size * 2
-        camera.rotation_euler = (center - camera.location).to_track_quat('-Z', 'Y').to_euler()
+        fit_orthographic_view(view_direction)
         light.location = center + view_direction * size * 1.5
         light.rotation_euler = (center - light.location).to_track_quat('-Z', 'Y').to_euler()
         path = output / (name + '.png')
@@ -797,10 +866,75 @@ elif command == 'render':
     sheet.save()
     # Render independiente: misma vista isométrica, fondo transparente.
     preview_direction = Vector(views[0][1]).normalized()
-    camera.location = center + preview_direction * size * 2
-    camera.rotation_euler = (center - camera.location).to_track_quat('-Z', 'Y').to_euler()
+    preview_scale = fit_orthographic_view(preview_direction)
     light.location = center + preview_direction * size * 1.5
     light.rotation_euler = (center - light.location).to_track_quat('-Z', 'Y').to_euler()
     scene.render.film_transparent = True
     scene.render.filepath = str(output / 'thumbnail.png')
     bpy.ops.render.render(write_still=True)
+    if json.loads((asset / 'asset.json').read_text()).get('lighting_preview', False):
+        scene.render.film_transparent = False
+        preview_scale = fit_orthographic_view(preview_direction)
+        render_states = {obj: obj.hide_render for obj in scene.objects}
+        preview_lights = [obj for obj in scene.objects if obj.get('roblox_preview_light')]
+        emitters = set()
+        emission_inputs = {}
+        for obj in meshes:
+            if obj.get('roblox_neon'):
+                emitters.add(obj)
+            for slot in obj.material_slots:
+                mat = slot.material
+                shader = mat.node_tree.nodes.get('Principled BSDF') if mat and mat.use_nodes and mat.node_tree else None
+                strength = shader.inputs.get('Emission Strength') if shader else None
+                if strength and strength.default_value > 0:
+                    emitters.add(obj)
+                    emission_inputs.setdefault(strength.as_pointer(), (strength, strength.default_value))
+        def state_render(filename):
+            scene.render.filepath = str(output / filename)
+            bpy.ops.render.render(write_still=True)
+
+        for obj in preview_lights:
+            obj.hide_render = False
+        for strength, original in emission_inputs.values():
+            strength.default_value = original
+        state_render('lighting-on.png')
+
+        for obj in preview_lights:
+            obj.hide_render = True
+        for strength, _original in emission_inputs.values():
+            strength.default_value = 0
+        state_render('lighting-off.png')
+
+        for obj in scene.objects:
+            if obj.type == 'MESH':
+                obj.hide_render = obj not in emitters
+            elif obj.type == 'LIGHT':
+                obj.hide_render = True
+        state_render('lighting-emitter.png')
+
+        for obj, previous in render_states.items():
+            obj.hide_render = previous
+        for strength, original in emission_inputs.values():
+            strength.default_value = original
+        for obj in preview_lights:
+            obj.hide_render = False
+        light.hide_render = True
+        previous_scale = camera.data.ortho_scale
+        camera.data.ortho_scale = preview_scale * 2.0
+        bpy.ops.mesh.primitive_plane_add(size=size * 2.1, location=(center.x, center.y, low.z - size * 0.035))
+        coverage = bpy.context.object
+        coverage.name = 'lighting_coverage_reference'
+        coverage_material = bpy.data.materials.new('lighting_coverage_reference_material')
+        coverage_material.diffuse_color = (0.18, 0.2, 0.23, 1)
+        coverage_material.use_nodes = True
+        coverage_material.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = coverage_material.diffuse_color
+        coverage_material.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.72
+        coverage.data.materials.append(coverage_material)
+        state_render('lighting-coverage.png')
+        bpy.data.objects.remove(coverage, do_unlink=True)
+        if coverage_material.users == 0:
+            bpy.data.materials.remove(coverage_material)
+        light.hide_render = render_states.get(light, False)
+        camera.data.ortho_scale = previous_scale
+        for obj, previous in render_states.items():
+            obj.hide_render = previous

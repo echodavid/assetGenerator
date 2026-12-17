@@ -1,0 +1,52 @@
+{
+  "id": "stylized-humanoid",
+  "project": "geometry-v2-demo",
+  "category": "character",
+  "description": "Humanoide estilizado riggeado con la plantilla reutilizable",
+  "strategy": "hybrid",
+  "dimensions_m": null,
+  "seed": 0,
+  "parameters": {},
+  "parts": [],
+  "tags": [
+    "humanoid",
+    "rig",
+    "character"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "unspecified",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 12000,
+    "max_vertices": 9000,
+    "max_objects": 32,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "dependencies": [
+    "showcase.py"
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 12000,
+  "max_vertices": 9000,
+  "max_objects": 32,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

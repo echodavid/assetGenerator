@@ -845,5 +845,331 @@
     ],
     "dimensions_basis": "default_parameters_reference",
     "dimensions_note": "Envolvente aproximada predeterminada, incluida la proyección de la prensa visual al frente -Y."
+  },
+  {
+    "id": "curve-tube",
+    "name": "Variable radius curve tube",
+    "category": "geometry",
+    "kind": "utility",
+    "description": "Tubo 3D por trayectoria y radios variables; curva editable o malla exportable",
+    "tags": [
+      "curve",
+      "tube",
+      "horn",
+      "tentacle",
+      "neon"
+    ],
+    "path": "library/blender/curves.py",
+    "symbol": "tube",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "curve-tube-mesh",
+    "name": "Variable radius curve tube mesh",
+    "category": "geometry",
+    "kind": "utility",
+    "description": "Tubo 3D por trayectoria y radios variables; curva editable o malla exportable",
+    "tags": [
+      "curve",
+      "tube",
+      "horn",
+      "tentacle",
+      "neon"
+    ],
+    "path": "library/blender/curves.py",
+    "symbol": "tube_mesh",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "surface-loft",
+    "name": "Loft between profiles",
+    "category": "geometry",
+    "kind": "utility",
+    "description": "Une perfiles 3D con topología controlada para membranas y cuerpos abiertos",
+    "tags": [
+      "loft",
+      "surface",
+      "membrane",
+      "organic"
+    ],
+    "path": "library/blender/surfaces.py",
+    "symbol": "loft",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "surface-revolve",
+    "name": "Revolved profile mesh",
+    "category": "geometry",
+    "kind": "utility",
+    "description": "Malla de revolución a partir de perfil radio-altura y tapas opcionales",
+    "tags": [
+      "revolve",
+      "surface",
+      "profile",
+      "lamp",
+      "vase"
+    ],
+    "path": "library/blender/surfaces.py",
+    "symbol": "revolve",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "surface-sweep",
+    "name": "Profile sweep along path",
+    "category": "geometry",
+    "kind": "utility",
+    "description": "Barrido de perfil 2D a lo largo de una polilínea 3D con escala variable",
+    "tags": [
+      "sweep",
+      "profile",
+      "tube",
+      "tentacle",
+      "path"
+    ],
+    "path": "library/blender/surfaces.py",
+    "symbol": "sweep",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "assembly-anchor-offset",
+    "name": "Anchor offset placement",
+    "category": "assembly",
+    "kind": "utility",
+    "description": "Coloca un anclaje a un desplazamiento en el marco de otro anclaje",
+    "tags": [
+      "assembly",
+      "anchor",
+      "offset",
+      "constraint"
+    ],
+    "path": "library/blender/assembly.py",
+    "symbol": "connect_at_offset",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "articulated-rigid-chain",
+    "name": "Rigid articulated chain",
+    "category": "assembly",
+    "kind": "utility",
+    "description": "Cadena de cilindros y pivotes jerárquicos para estructuras articuladas rígidas",
+    "tags": [
+      "articulation",
+      "chain",
+      "joint",
+      "spider",
+      "robot"
+    ],
+    "path": "library/blender/articulated.py",
+    "symbol": "rigid_chain",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "articulated-joint-oscillation",
+    "name": "Joint oscillation loop",
+    "category": "animation",
+    "kind": "utility",
+    "description": "Claves de oscilación periódica para pivotes, con fases independientes",
+    "tags": [
+      "animation",
+      "articulation",
+      "loop",
+      "joints"
+    ],
+    "path": "library/blender/articulated.py",
+    "symbol": "oscillate_joints",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "animation-inspect-loop",
+    "name": "Inspect object transform loop",
+    "category": "validation",
+    "kind": "utility",
+    "description": "Muestrea transformaciones mundiales y mide movimiento y cierre de ciclo",
+    "tags": [
+      "animation",
+      "loop",
+      "validation",
+      "motion"
+    ],
+    "path": "library/blender/animation_validation.py",
+    "symbol": "inspect_loop",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "organic-voxel-union",
+    "name": "Static voxel union",
+    "category": "geometry",
+    "kind": "utility",
+    "description": "Fusiona copias de mallas mediante remallado voxel limitado",
+    "tags": [
+      "organic",
+      "voxel",
+      "union",
+      "static"
+    ],
+    "path": "library/blender/organic.py",
+    "symbol": "voxel_union",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "animation-float-cycle",
+    "name": "Floating motion loop",
+    "category": "animation",
+    "kind": "utility",
+    "description": "Crea un ciclo de traslación local periódica para un objeto",
+    "tags": [
+      "animation",
+      "floating",
+      "loop"
+    ],
+    "path": "library/blender/articulated.py",
+    "symbol": "float_cycle",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "deformation-hem-wave",
+    "name": "Animated hem wave",
+    "category": "animation",
+    "kind": "utility",
+    "description": "Onda periódica en borde inferior mediante shape key editable",
+    "tags": [
+      "animation",
+      "shape-key",
+      "ghost",
+      "membrane"
+    ],
+    "path": "library/blender/deformation.py",
+    "symbol": "hem_wave",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "emissive-neon-curve",
+    "name": "Neon curve and bounded light sampling",
+    "category": "lighting",
+    "kind": "utility",
+    "description": "Construye tubos emisivos por trayectorias y muestrea hasta ocho fuentes PointLight Roblox",
+    "tags": [
+      "lighting",
+      "neon",
+      "curve",
+      "emission",
+      "roblox"
+    ],
+    "path": "library/blender/lighting.py",
+    "symbol": "neon_curve",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "roblox-beam",
+    "name": "Roblox Beam effect marker",
+    "category": "vfx",
+    "kind": "utility",
+    "description": "Declara un Beam Roblox entre dos puntos locales alojados en mallas",
+    "tags": [
+      "roblox",
+      "beam",
+      "energy",
+      "vfx"
+    ],
+    "path": "library/blender/roblox_effects.py",
+    "symbol": "add_roblox_beam",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "roblox-trail",
+    "name": "Roblox Trail effect marker",
+    "category": "vfx",
+    "kind": "utility",
+    "description": "Declara un Trail Roblox entre dos anclajes de una malla",
+    "tags": [
+      "roblox",
+      "trail",
+      "motion",
+      "vfx"
+    ],
+    "path": "library/blender/roblox_effects.py",
+    "symbol": "add_roblox_trail",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "semantic-entity-graph",
+    "name": "Open semantic entity graph",
+    "category": "assembly",
+    "kind": "utility",
+    "description": "Registra objetos Blender arbitrarios con ID, rol, estrategia y parentado editable sin DSL de geometría cerrado",
+    "tags": [
+      "entity",
+      "scene-graph",
+      "morphology",
+      "components",
+      "assembly"
+    ],
+    "path": "library/blender/morphology.py",
+    "symbol": "create_entity_graph",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
   }
 ]

@@ -11,6 +11,7 @@ __pycache__/
 /GOAL.md
 /PROGRESS.md
 /Errores.md
+/expansion.md
 
 # Blender source, backups and interchange exports are reproducible outputs.
 *.blend

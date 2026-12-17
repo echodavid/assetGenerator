@@ -3029,45 +3029,198 @@ assert all(abs(value - 2) < 1e-4 for value in meshes[0].dimensions), tuple(meshe
         self.assertEqual(repeated['build']['model_sha256'], model_hash)
         self.assertFalse((asset / 'logs/history').exists())
 
+    def test_declared_closed_topology_rejects_open_mesh(self):
+        self.cli('new', 'topology-check', '--project', 'test')
+        asset = self.root / 'projects/test/assets/topology-check'
+        (asset / 'source.py').write_text("""
+import bpy
+bpy.ops.mesh.primitive_plane_add(size=1)
+bpy.context.object.name = 'surface'
+""")
+        metadata = json.loads((asset / 'asset.json').read_text())
+        metadata['parts'] = [{'id':'surface', 'topology_validation':{'closed':True, 'max_components':1}}]
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'topology-check', '--project', 'test')
+        self.cli('validate', 'topology-check', '--project', 'test', success=False)
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertTrue(any('Superficie no cerrada' in error for error in report['errors']))
+        metadata['parts'][0]['topology_validation']['closed'] = False
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'topology-check', '--project', 'test')
+        self.cli('validate', 'topology-check', '--project', 'test')
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(report['status'], 'pass')
+        self.assertGreater(report['mesh_topology'][0]['boundary_edges'], 0)
+
+    def test_gltf_scene_animation_roundtrip_includes_morph_and_transform(self):
+        self.cli('new', 'combined-animation', '--project', 'test')
+        asset = self.root / 'projects/test/assets/combined-animation'
+        (asset / 'source.py').write_text("""
+import bpy
+from geometry import box
+from deformation import hem_wave
+from articulated import float_cycle
+obj = box('animated_body', (1,1,1))
+hem_wave(obj, amplitude=0.2, frequency=1, height=1)
+float_cycle(obj, amplitude=0.3)
+bpy.context.scene.frame_start = 1
+bpy.context.scene.frame_end = 25
+""")
+        metadata = json.loads((asset / 'asset.json').read_text())
+        metadata['gltf_animation_mode'] = 'SCENE'
+        metadata['glb_required_channels'] = [{'node':'animated_body', 'path':'translation'}, {'node':'animated_body', 'path':'weights'}]
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'combined-animation', '--project', 'test')
+        self.cli('export', 'combined-animation', '--project', 'test')
+        check = self.root / 'check_animation_roundtrip.py'
+        check.write_text("""
+import bpy, sys
+bpy.ops.import_scene.gltf(filepath=sys.argv[sys.argv.index('--')+1])
+obj = bpy.data.objects['animated_body']
+def sample(frame):
+    bpy.context.scene.frame_set(frame)
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.to_mesh()
+    try: return [v.co.copy() for v in mesh.vertices], obj.matrix_world.translation.copy()
+    finally: evaluated.to_mesh_clear()
+a,pa=sample(1); b,pb=sample(7); c,pc=sample(25)
+assert max((x-y).length for x,y in zip(a,b)) > 0.1
+assert max((x-y).length for x,y in zip(a,c)) < 1e-5
+assert (pb-pa).length > 0.2 and (pc-pa).length < 1e-5
+""")
+        result = subprocess.run([BLENDER, '--background', '--factory-startup', '--python-exit-code','1', '--python',str(check), '--',str(asset/'exports/model.glb')], capture_output=True, text=True, timeout=90)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        metadata['glb_required_channels'].append({'node':'nonexistent', 'path':'weights'})
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'combined-animation', '--project', 'test')
+        failed = self.cli('export', 'combined-animation', '--project', 'test', success=False)
+        self.assertIn('Falló la operación export', failed.stderr)
+
+    def test_declared_deformation_check_detects_insufficient_motion(self):
+        self.cli('new', 'deformation-check', '--project', 'test')
+        asset = self.root / 'projects/test/assets/deformation-check'
+        (asset / 'source.py').write_text("""
+from geometry import box
+from deformation import hem_wave
+obj = box('body', (1,1,1))
+hem_wave(obj, amplitude=0.2, frequency=1, height=1)
+""")
+        metadata = json.loads((asset / 'asset.json').read_text())
+        metadata['deformation_check'] = {'object':'body', 'start':1, 'end':25, 'min_displacement':0.05}
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'deformation-check', '--project', 'test')
+        self.cli('validate', 'deformation-check', '--project', 'test')
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertTrue(report['deformation_check']['loop_closed'])
+        metadata['deformation_check']['min_displacement'] = 2.0
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'deformation-check', '--project', 'test')
+        self.cli('validate', 'deformation-check', '--project', 'test', success=False)
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertTrue(any('Deformación insuficiente' in error for error in report['errors']))
+
+    def test_declared_animation_check_detects_missing_motion(self):
+        self.cli('new', 'animation-check', '--project', 'test')
+        asset = self.root / 'projects/test/assets/animation-check'
+        (asset / 'source.py').write_text("""
+import bpy
+from geometry import box
+from articulated import oscillate_joints
+obj = box('animated', (1,1,1))
+oscillate_joints([obj], [0.2], period=24)
+""")
+        metadata = json.loads((asset / 'asset.json').read_text())
+        metadata['animation_check'] = {'objects':['animated'], 'start':1, 'end':25,
+                                       'min_rotation':0.1, 'samples':9}
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'animation-check', '--project', 'test')
+        self.cli('validate', 'animation-check', '--project', 'test')
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertTrue(report['animation_check']['loop_closed'])
+        metadata['animation_check']['min_rotation'] = 1.0
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'animation-check', '--project', 'test')
+        self.cli('validate', 'animation-check', '--project', 'test', success=False)
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertTrue(any('Rotación insuficiente' in error for error in report['errors']))
+
     def test_roblox_effect_markers_generate_luau_and_json_sidecars(self):
         self.cli('new', 'fx-test', '--project', 'test')
         asset = self.root / 'projects/test/assets/fx-test'
         (asset / 'source.py').write_text('''
 import bpy
 from geometry import box
-from roblox_effects import add_roblox_light, add_roblox_particles, mark_roblox_neon
+from roblox_effects import add_roblox_light, add_roblox_particles, add_roblox_beam, add_roblox_trail, mark_roblox_neon
 lamp = box('lamp_glow', (0.3, 0.3, 0.3))
-mark_roblox_neon(lamp, '#35E7FF')
+target = box('target', (0.3, 0.3, 0.3), location=(1, 0, 0))
+mark_roblox_neon(lamp, '#35E7FF', off_color='#101820')
 add_roblox_light(lamp, 'lamp_point', location=(0, 0, 0.2), color='#FFF1C1',
-                 brightness=3, range_studs=18)
+                 brightness=3, range_studs=18, profile='on_off', period=2.5)
 add_roblox_light(lamp, 'lamp_spot', kind='spot', location=(0, 0, 0.2),
-                 color='#FFF1C1', brightness=2, range_studs=12, angle=45)
+                 color='#FFF1C1', brightness=2, range_studs=12, angle=45, direction=(1, 0, 0))
+add_roblox_light(lamp, 'lamp_surface', kind='surface', location=(0, 0, 0.2),
+                 color='#FFF1C1', brightness=1, range_studs=10, face='Bottom')
 add_roblox_particles(lamp, 'floating_dust', location=(0, 0, 0.4), rate=7)
+add_roblox_beam(lamp, target, 'energy_link', start=(0, 0, 0), end=(0, 0, 0), curve0=0.3, curve1=0.3)
+add_roblox_trail(lamp, 'swing_trail', start=(-0.1, 0, 0), end=(0.1, 0, 0))
 ''')
+        metadata = json.loads((asset / 'asset.json').read_text())
+        metadata['lighting_preview'] = True
+        (asset / 'asset.json').write_text(json.dumps(metadata))
         result = json.loads(self.cli('quality', 'fx-test', '--project', 'test').stdout)
         self.assertEqual(result['status'], 'pass')
         exports = asset / 'exports'
         payload = json.loads((exports / 'roblox-effects.json').read_text())
-        self.assertEqual([record['kind'] for record in payload['effects']],
-                         ['particles', 'light', 'light'])
-        self.assertEqual(payload['effects'][0]['texture'],
+        kinds = [record['kind'] for record in payload['effects']]
+        self.assertEqual(kinds.count('light'), 3)
+        self.assertEqual(kinds.count('particles'), 1)
+        self.assertEqual(kinds.count('beam'), 1)
+        self.assertEqual(kinds.count('trail'), 1)
+        particle = next(record for record in payload['effects'] if record['kind'] == 'particles')
+        self.assertEqual(particle['texture'],
                          'rbxasset://textures/particles/smoke_main.dds')
-        self.assertEqual(payload['effects'][0]['position_studs'], [0.0, 0.4, 0.0])
-        self.assertEqual(payload['neon_parts'], [{'part': 'lamp_glow', 'color': '#35E7FF'}])
+        self.assertEqual(particle['position_studs'], [0.0, 0.4, 0.0])
+        spot = next(item for item in payload['effects'] if item.get('light_type') == 'spot')
+        self.assertEqual(spot['direction_studs'], [1.0, 0.0, 0.0])
+        surface = next(item for item in payload['effects'] if item.get('light_type') == 'surface')
+        self.assertEqual(surface['direction_studs'], [0.0, -1.0, 0.0])
+        point = next(item for item in payload['effects'] if item.get('name') == 'lamp_point')
+        self.assertEqual(point['profile'], 'on_off')
+        beam = next(item for item in payload['effects'] if item['kind'] == 'beam')
+        self.assertEqual(beam['target_host'], 'target')
+        self.assertTrue(beam['target_host_id'])
+        self.assertEqual(len(payload['neon_parts']), 1)
+        self.assertEqual(payload['neon_parts'][0]['part'], 'lamp_glow')
+        self.assertEqual(payload['neon_parts'][0]['off_color'], '#101820')
+        self.assertTrue(payload['neon_parts'][0]['host_id'])
         luau = (exports / 'roblox-effects.luau').read_text()
-        for expected in ('PointLight', 'SpotLight', 'ParticleEmitter',
-                         'Enum.Material.Neon', 'Effects.apply(model)', 'uniquePart'):
+        for expected in ('PointLight', 'SpotLight', 'SurfaceLight', 'ParticleEmitter', 'Beam', 'Trail',
+                         'Enum.Material.Neon', 'Effects.apply(model)', 'Effects.update(model, elapsedSeconds)',
+                         'Effects.setEnabled(model, enabled)', 'AssetGeneratorHostId', 'uniquePart', 'CFrame.lookAt',
+                         "GetAttribute('AssetGeneratorEffect')",
+                         "SetAttribute('AssetGeneratorEffect'"):
             self.assertIn(expected, luau)
+        self.assertNotIn('\\u00', luau)
         self.assertTrue(all((exports / name).is_file()
                             for name in ('model.glb', 'model.fbx', 'roblox-effects.json', 'roblox-effects.luau')))
+        self.assertTrue(all((asset / 'renders' / name).is_file()
+                            for name in ('lighting-on.png', 'lighting-off.png',
+                                         'lighting-emitter.png', 'lighting-coverage.png')))
         inspection = self.root / 'fx-inspect.py'
         inspection.write_text('''
 import bpy, sys
 from pathlib import Path
+from array import array
 root = Path(sys.argv[sys.argv.index('--') + 1])
 bpy.ops.wm.open_mainfile(filepath=str(root / 'model.blend'))
-assert sum(obj.type == 'LIGHT' and obj.get('roblox_preview_light') for obj in bpy.context.scene.objects) == 2
-assert sum(bool(obj.get('roblox_effect_marker')) for obj in bpy.context.scene.objects) == 3
+assert sum(obj.type == 'LIGHT' and obj.get('roblox_preview_light') for obj in bpy.context.scene.objects) == 3
+assert sum(bool(obj.get('roblox_effect_marker')) for obj in bpy.context.scene.objects) == 6
+on = bpy.data.images.load(str(root / 'renders/lighting-on.png'), check_existing=False)
+off = bpy.data.images.load(str(root / 'renders/lighting-off.png'), check_existing=False)
+on_pixels = array('f', [0.0]) * len(on.pixels)
+off_pixels = array('f', [0.0]) * len(off.pixels)
+on.pixels.foreach_get(on_pixels); off.pixels.foreach_get(off_pixels)
+assert sum(abs(a-b) for a,b in zip(on_pixels,off_pixels)) > 1.0
 for extension in ('glb', 'fbx'):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if extension == 'glb': bpy.ops.import_scene.gltf(filepath=str(root / 'exports/model.glb'))

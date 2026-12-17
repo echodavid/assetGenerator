@@ -217,3 +217,27 @@ def append_blend_asset(name, filepath, location=(0, 0, 0),
         if root is not None:
             bpy.data.objects.remove(root, do_unlink=True)
         raise
+
+
+def connect_at_offset(child, child_anchor, target_anchor, offset=(0, 0, 0)):
+    """Coloca un anclaje a un desplazamiento local del anclaje de destino.
+
+    El desplazamiento se expresa en el marco del destino. La orientación del
+    componente se conserva; no crea una restricción persistente ni física.
+    """
+    _require_object(child, 'child')
+    _require_anchor(child_anchor, 'child_anchor')
+    _require_anchor(target_anchor, 'target_anchor')
+    if not _is_descendant(child_anchor, child) or _is_descendant(target_anchor, child):
+        raise ValueError('Los anclajes deben pertenecer a componentes distintos')
+    if not isinstance(offset, (list, tuple)) or len(offset) != 3 or any(
+            isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+            for value in offset):
+        raise ValueError('offset debe contener tres números finitos')
+    bpy.context.view_layer.update()
+    destination = target_anchor.matrix_world @ Vector(offset)
+    world = child.matrix_world.copy()
+    world.translation += destination - child_anchor.matrix_world.translation
+    child.matrix_world = world
+    bpy.context.view_layer.update()
+    return child
