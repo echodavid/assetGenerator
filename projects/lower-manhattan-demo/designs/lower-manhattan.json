@@ -1,0 +1,125 @@
+{
+  "request": "Escena urbana estilizada de Lower Manhattan en una lectura histórica del World Trade Center original: las Torres Gemelas al centro, rodeadas por al menos veinte edificios en total, junto con calles, plaza, parques y riberas de Manhattan.",
+  "category": "scene",
+  "purpose": "Prueba de estrés compositiva del generador: ciudad a escala Roblox con conteo de componentes, edificio alto, variación de alturas, materialidad, trama urbana, límites de escena y exportación.",
+  "dimensions_m": [
+    1900.0,
+    1600.0,
+    535.0
+  ],
+  "silhouette": "Maqueta isométrica de una sección amplia de Lower Manhattan, con isla urbana entre el Hudson y el East River, dentro de una caja de escena de 1.9 × 1.6 km que incluye riberas, cuadrícula de calles al norte y distrito financiero de manzanas compactas al sur. Las dos torres cuadradas originales del World Trade Center dominan el centro; a su alrededor, 32 edificios vecinos (34 en total contando las dos torres) de oficinas de piedra, ladrillo y vidrio, de alturas graduadas. Un gran paseo/plaza del WTC, Battery Park al sur, muelles, una autopista costera y accesos esquemáticos a muelles y puentes completan la escena.",
+  "components": [
+    {
+      "id": "island-ground",
+      "role": "terreno urbano continuo con borde de agua y parques"
+    },
+    {
+      "id": "street-grid",
+      "role": "avenidas y calles con aceras legibles y cruces despejados"
+    },
+    {
+      "id": "original-twin-towers",
+      "role": "dos torres altas, prismáticas, con coronas y antena en la torre norte"
+    },
+    {
+      "id": "surrounding-buildings",
+      "role": "al menos veinte volúmenes distintos del distrito financiero, fachadas con ventanas y variación de altura"
+    },
+    {
+      "id": "waterfront",
+      "role": "Hudson y East River alrededor del terreno, muelles y dos puentes esquemáticos"
+    },
+    {
+      "id": "public-space",
+      "role": "plaza del WTC, Battery Park, árboles agrupados y monumentos abstractos no destructivos"
+    }
+  ],
+  "materials": [
+    {
+      "role": "tower",
+      "description": "fachada de vidrio azul grisáceo, líneas verticales finas y cubierta plana"
+    },
+    {
+      "role": "city",
+      "description": "piedra caliza, ladrillo y vidrio azul oscuro con ventanas repetidas"
+    },
+    {
+      "role": "ground",
+      "description": "calles gris asfalto, aceras cálidas y parques verde apagado"
+    },
+    {
+      "role": "water",
+      "description": "azul pizarra opaco con superficies simples"
+    }
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "hybrid",
+  "functional_requirements": [
+    "La escena contiene las dos Torres Gemelas como edificios independientes y 34 edificios totales (dos torres y 32 edificios vecinos).",
+    "Cada edificio mantiene una silueta simple reconocible, origen estable y material asignado.",
+    "Las torres se ubican en una plaza central despejada; otros edificios forman bloques urbanos sin ocultarlas en la vista principal.",
+    "La escena tiene calles y riberas con continuidad visual y parques que separan algunos bloques.",
+    "La composición es determinista mediante semilla fija; no usa imágenes ni modelos externos.",
+    "Todo el conjunto permanece bajo el presupuesto starter de escena Roblox."
+  ],
+  "acceptance_criteria": [
+    "quality build validate render export pasan sin errores ni warnings de presupuesto.",
+    "La validación comprueba 34 edificios, dos torres nombradas, bounds dentro de 5% y material asignado.",
+    "Las pruebas reimportan GLB y FBX y comprueban dimensiones, geometría y jerarquía.",
+    "Vistas generales y cercanas muestran el par de torres, calles y 32 siluetas vecinas urbanas."
+  ],
+  "schema_version": 1,
+  "id": "lower-manhattan",
+  "project": "lower-manhattan-demo",
+  "style": {
+    "id": "lower-manhattan-district",
+    "palette": {
+      "land": "#87977B",
+      "park": "#668462",
+      "road": "#343D46",
+      "concrete": "#C9C5B8",
+      "tower": "#9AAFC0",
+      "tower_glass": "#45657C",
+      "glass": "#547990",
+      "brick": "#9B6957",
+      "limestone": "#B9A88B",
+      "roof": "#59636B",
+      "water": "#456E83",
+      "water_light": "#7799A2",
+      "window": "#233C50",
+      "warm_window": "#E4B776",
+      "marking": "#D3C7A6"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "scene",
+    "budget": {
+      "max_triangles": 100000,
+      "max_vertices": 70000,
+      "max_objects": 512
+    }
+  },
+  "generator_candidates": [
+    {
+      "id": "terrain-grid",
+      "name": "Seeded fractal terrain grid",
+      "category": "environment",
+      "symbol": "terrain_grid",
+      "score": 8,
+      "category_match": false,
+      "matched_terms": [
+        "determinista",
+        "dimensiones",
+        "grid",
+        "terreno"
+      ],
+      "dimension_fit_percent": 98.52
+    }
+  ],
+  "status": "design-ready"
+}

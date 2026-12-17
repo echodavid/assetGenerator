@@ -1,0 +1,17 @@
+{
+  "origin": "procedural",
+  "license": null,
+  "sources": [
+    {
+      "name": "local procedural urban scene source",
+      "role": "all meshes and palette materials",
+      "license": null
+    }
+  ],
+  "attribution": null,
+  "notes": [
+    "Historical Lower Manhattan composition showing the original Twin Towers. No external 3D assets, textures, photographs, or destruction imagery."
+  ],
+  "schema_version": 1,
+  "derived_from": null
+}

@@ -1,0 +1,49 @@
+{
+  "id": "lower-manhattan-district",
+  "name": "Lower Manhattan Story Map",
+  "description": "Maqueta urbana estilizada de Lower Manhattan en una lectura histórica, con las Torres Gemelas como foco y el tejido financiero alrededor.",
+  "palette": {
+    "land": "#87977B",
+    "park": "#668462",
+    "road": "#343D46",
+    "concrete": "#C9C5B8",
+    "tower": "#9AAFC0",
+    "tower_glass": "#45657C",
+    "glass": "#547990",
+    "brick": "#9B6957",
+    "limestone": "#B9A88B",
+    "roof": "#59636B",
+    "water": "#456E83",
+    "water_light": "#7799A2",
+    "window": "#233C50",
+    "warm_window": "#E4B776",
+    "marking": "#D3C7A6"
+  },
+  "shape_language": [
+    "maqueta urbana legible",
+    "volúmenes de torre simples y reconocibles",
+    "trama de calles ordenada",
+    "detalle de fachada de baja geometría"
+  ],
+  "material_language": [
+    "paleta mate con ventanas azul oscuro",
+    "fachadas con variaciones de ladrillo, piedra y vidrio",
+    "agua opaca para lectura limpia"
+  ],
+  "scale": {
+    "unit": "m",
+    "status": "escena diseñada en metros y exportada en studs para Roblox"
+  },
+  "lighting": {
+    "intent": "luz diurna clara, sombras suaves y torres legibles desde vista aérea oblicua"
+  },
+  "budgets": {
+    "target": "Roblox scene starter",
+    "status": "preset scene; low-poly, sin texturas externas"
+  },
+  "avoid": [
+    "interiores de edificios",
+    "referencia a destrucción o escombros",
+    "detalle fino invisible en escala de escena"
+  ]
+}

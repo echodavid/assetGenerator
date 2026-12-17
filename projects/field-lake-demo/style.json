@@ -1,0 +1,51 @@
+{
+  "id": "field-lake-storybook",
+  "name": "Field Lake Storybook",
+  "description": "Paisaje de juego sereno, formas redondeadas y colores vivos pero naturales.",
+  "palette": {
+    "grass": "#82B76A",
+    "grass_dark": "#5F9656",
+    "shore": "#D8C08A",
+    "water": "#58A9C4",
+    "water_deep": "#347C9B",
+    "bark": "#79533A",
+    "foliage": "#4E9652",
+    "foliage_light": "#78B85B",
+    "duck_yellow": "#F5D35E",
+    "wing_cream": "#FFF0C2",
+    "beak_orange": "#E88A3D",
+    "eye": "#26333A",
+    "flower_ivory": "#FFF5DF",
+    "flower_pink": "#E989A8",
+    "flower_gold": "#F2B84B",
+    "stem": "#3F7D49"
+  },
+  "shape_language": [
+    "siluetas suaves",
+    "capas de lectura clara",
+    "detalle moderado",
+    "naturaleza estilizada"
+  ],
+  "material_language": [
+    "colores sólidos Principled",
+    "roughness alta en suelo y hojas",
+    "agua azul mate legible"
+  ],
+  "scale": {
+    "unit": "m",
+    "status": "brief en metros; fuente Roblox se modela en studs con unit_scale_m=0.28"
+  },
+  "lighting": {
+    "intent": "luz diurna cálida, sombras suaves, inspección legible"
+  },
+  "budgets": {
+    "target": "Roblox scene starter",
+    "status": "presupuesto perfil scene"
+  },
+  "avoid": [
+    "una segunda copa de árbol",
+    "flores sobre el agua",
+    "partes flotantes",
+    "texturas externas"
+  ]
+}

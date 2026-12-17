@@ -1,0 +1,161 @@
+{
+  "request": "Escena definitiva de prueba: campo verde estilizado con lago, exactamente un árbol, varios patos y flores visibles.",
+  "category": "scene",
+  "purpose": "Comprobar composición de entorno, escala, generación procedural, componentes de naturaleza, colores, exportación y límites del asset generator en una sola escena de Roblox.",
+  "dimensions_m": [
+    32.0,
+    24.0,
+    5.6
+  ],
+  "silhouette": "Campo rectangular de suaves ondulaciones, lago irregular como foco central, un árbol frondoso en una orilla y tres patos agrupados sobre el agua; pequeñas flores de varios colores en las áreas de césped.",
+  "components": [
+    {
+      "id": "ground",
+      "role": "malla de campo continua con relieve leve y cuenco de lago"
+    },
+    {
+      "id": "lake",
+      "role": "superficie de agua irregular, plana y contenida por la orilla"
+    },
+    {
+      "id": "single_tree",
+      "role": "un único árbol frondoso con tronco y copa bajo jerarquía propia"
+    },
+    {
+      "id": "ducks",
+      "role": "tres patos estilizados como piezas editables sobre el agua"
+    },
+    {
+      "id": "flowers",
+      "role": "racimos de flores sembrados solo en tierra, con tallos, hojas y pétalos"
+    }
+  ],
+  "materials": [
+    {
+      "role": "grass",
+      "description": "verde primavera con pequeñas variaciones tonales"
+    },
+    {
+      "role": "shore",
+      "description": "arena/tierra cálida en la transición al agua"
+    },
+    {
+      "role": "water",
+      "description": "azul turquesa sólido, sin transparencia dependiente de nodos"
+    },
+    {
+      "role": "tree",
+      "description": "tronco marrón y copa verde por racimos"
+    },
+    {
+      "role": "ducks",
+      "description": "cuerpo amarillo, alas crema, pico y patas naranjas, ojos oscuros"
+    },
+    {
+      "role": "flowers",
+      "description": "pétalos marfil, rosa y dorado sobre tallos verdes"
+    }
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "hybrid",
+  "functional_requirements": [
+    "La escena contiene exactamente un árbol raíz y tres patos independientes.",
+    "El agua no tiene huecos visibles en la forma principal del lago y los patos descansan sobre su plano.",
+    "Todas las flores están fuera del agua; el césped no tapa la orilla.",
+    "El suelo mide 32×24 m; se valida bounding box global y presupuesto Roblox scene.",
+    "La escena es determinista con una semilla fija y no depende de imágenes externas."
+  ],
+  "acceptance_criteria": [
+    "build, validate, render y export GLB/FBX pasan sin warnings; Blender puede reimportar los exports.",
+    "validation reporta dimensiones físicas dentro de 5% del brief.",
+    "La jerarquía declara suelo, agua, árbol, patos y flores bajo una raíz de escena.",
+    "Hoja de contacto permite revisar composición general y vistas ortográficas."
+  ],
+  "schema_version": 1,
+  "id": "field-lake",
+  "project": "field-lake-demo",
+  "style": {
+    "id": "field-lake-storybook",
+    "palette": {
+      "grass": "#82B76A",
+      "grass_dark": "#5F9656",
+      "shore": "#D8C08A",
+      "water": "#58A9C4",
+      "water_deep": "#347C9B",
+      "bark": "#79533A",
+      "foliage": "#4E9652",
+      "foliage_light": "#78B85B",
+      "duck_yellow": "#F5D35E",
+      "wing_cream": "#FFF0C2",
+      "beak_orange": "#E88A3D",
+      "eye": "#26333A",
+      "flower_ivory": "#FFF5DF",
+      "flower_pink": "#E989A8",
+      "flower_gold": "#F2B84B",
+      "stem": "#3F7D49"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "scene",
+    "budget": {
+      "max_triangles": 100000,
+      "max_vertices": 70000,
+      "max_objects": 512
+    }
+  },
+  "generator_candidates": [
+    {
+      "id": "seeded-tree",
+      "name": "Seeded stylized tree",
+      "category": "natural-component",
+      "symbol": "tree",
+      "score": 12,
+      "category_match": false,
+      "matched_terms": [
+        "arbol",
+        "estilizado",
+        "frondoso",
+        "semilla",
+        "tree",
+        "tronco"
+      ],
+      "dimension_fit_percent": 85.0
+    },
+    {
+      "id": "seeded-shrub",
+      "name": "Seeded stylized shrub",
+      "category": "natural-component",
+      "symbol": "shrub",
+      "score": 8,
+      "category_match": false,
+      "matched_terms": [
+        "forma",
+        "racimos",
+        "scene",
+        "semilla"
+      ],
+      "dimension_fit_percent": 95.0
+    },
+    {
+      "id": "wheelbarrow",
+      "name": "Parametric single-wheel wheelbarrow",
+      "category": "vehicle",
+      "symbol": "wheelbarrow",
+      "score": 8,
+      "category_match": false,
+      "matched_terms": [
+        "componentes",
+        "editables",
+        "patas",
+        "single"
+      ],
+      "dimension_fit_percent": 97.0
+    }
+  ],
+  "status": "design-ready"
+}

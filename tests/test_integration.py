@@ -3125,5 +3125,149 @@ for ext in ('glb', 'fbx'):
                 self.cli('build', 'invalid-dimensions', '--project', 'test', success=False)
                 self.assertIn('dimensions_m', result.stdout + result.stderr)
 
+    def test_lower_manhattan_scene_has_twin_towers_32_neighbors_and_roundtrips(self):
+        source_project = ROOT / 'projects/lower-manhattan-demo'
+        project = self.root / 'projects/lower-manhattan-demo'
+        (project / 'assets/lower-manhattan').mkdir(parents=True)
+        shutil.copy2(source_project / 'style.json', project / 'style.json')
+        (project / 'designs').mkdir()
+        shutil.copy2(source_project / 'designs/lower-manhattan.json', project / 'designs/lower-manhattan.json')
+        source_asset = source_project / 'assets/lower-manhattan'
+        test_asset = project / 'assets/lower-manhattan'
+        for name in ('asset.json', 'source.py', 'provenance.json'):
+            shutil.copy2(source_asset / name, test_asset / name)
+
+        quality = json.loads(self.cli(
+            'quality', 'lower-manhattan', '--project', 'lower-manhattan-demo').stdout)
+        self.assertEqual(quality['status'], 'pass')
+        self.assertTrue(all(value == 'current' for value in quality['operations'].values()))
+        metadata = json.loads((test_asset / 'asset.json').read_text())
+        report = json.loads((test_asset / 'validation.json').read_text())
+        self.assertEqual(metadata['category'], 'scene')
+        self.assertEqual(report['target'], 'roblox')
+        self.assertEqual(report['status'], 'pass')
+        self.assertEqual(report['warnings'], [])
+        self.assertLess(report['objects'], metadata['max_objects'])
+        self.assertLess(report['vertices'], metadata['max_vertices'])
+        self.assertLess(report['triangles'], metadata['max_triangles'])
+        for actual, expected in zip(report['dimensions'], metadata['dimensions_m']):
+            self.assertLessEqual(abs(actual - expected), expected * 0.05)
+        roles = [part['role'] for part in report['component_graph']]
+        self.assertEqual(roles.count('twin_tower'), 2)
+        self.assertEqual(roles.count('office_building'), 32)
+        self.assertGreaterEqual(report['validated_parts'], 44)
+        for extension in ('glb', 'fbx'):
+            self.assertTrue((test_asset / 'exports' / ('model.' + extension)).is_file())
+
+        roundtrip_script = self.root / 'lower-manhattan-roundtrip.py'
+        roundtrip_script.write_text("""
+import bpy, sys
+from pathlib import Path
+from mathutils import Vector
+root = Path(sys.argv[sys.argv.index('--') + 1])
+expected = Vector((1900/0.28, 1600/0.28, 531.2399948883057/0.28))
+for ext in ('glb', 'fbx'):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    path = str(root / 'exports' / ('model.' + ext))
+    if ext == 'glb': bpy.ops.import_scene.gltf(filepath=path)
+    else: bpy.ops.import_scene.fbx(filepath=path)
+    bpy.context.view_layer.update()
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == 'MESH']
+    assert len(meshes) == 43, (ext, len(meshes))
+    names = {obj.name for obj in meshes}
+    assert 'north_tower_1_world_trade_center' in names, (ext, names)
+    assert 'south_tower_2_world_trade_center' in names, (ext, names)
+    assert sum(name.startswith('district_building_') for name in names) == 32, (ext, len(names))
+    assert sum(len(obj.data.materials) for obj in meshes) >= 50, ext
+    corners = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+    dimensions = Vector(tuple(max(v[i] for v in corners) - min(v[i] for v in corners) for i in range(3)))
+    for actual, wanted in zip(sorted(dimensions), sorted(expected)):
+        assert abs(actual - wanted) <= wanted * 0.01, (ext, tuple(dimensions), tuple(expected))
+""")
+        roundtrip = subprocess.run(
+            [BLENDER, '--background', '--factory-startup', '--python-exit-code', '1',
+             '--python', str(roundtrip_script), '--', str(test_asset)],
+            capture_output=True, text=True, timeout=180)
+        self.assertEqual(roundtrip.returncode, 0, roundtrip.stdout + roundtrip.stderr)
+
+    def test_field_lake_scene_composition_scale_budget_and_seeded_variants(self):
+        source_project = ROOT / 'projects/field-lake-demo'
+        project = self.root / 'projects/field-lake-demo'
+        (project / 'assets/field-lake').mkdir(parents=True)
+        shutil.copy2(source_project / 'style.json', project / 'style.json')
+        (project / 'designs').mkdir()
+        shutil.copy2(source_project / 'designs/field-lake.json', project / 'designs/field-lake.json')
+        source_asset = source_project / 'assets/field-lake'
+        test_asset = project / 'assets/field-lake'
+        for name in ('asset.json', 'source.py', 'provenance.json'):
+            shutil.copy2(source_asset / name, test_asset / name)
+
+        quality = json.loads(self.cli(
+            'quality', 'field-lake', '--project', 'field-lake-demo').stdout)
+        self.assertEqual(quality['status'], 'pass')
+        self.assertTrue(all(value == 'current' for value in quality['operations'].values()))
+        metadata = json.loads((test_asset / 'asset.json').read_text())
+        report = json.loads((test_asset / 'validation.json').read_text())
+        self.assertEqual(metadata['category'], 'scene')
+        self.assertEqual(report['target'], 'roblox')
+        self.assertEqual(metadata['max_objects'], 512)
+        self.assertEqual(metadata['max_triangles'], 100000)
+        self.assertEqual(report['status'], 'pass')
+        self.assertEqual(report['warnings'], [])
+        self.assertLess(report['objects'], metadata['max_objects'])
+        self.assertLess(report['triangles'], metadata['max_triangles'])
+        expected_dimensions = metadata['dimensions_m']
+        for actual, expected in zip(report['dimensions'], expected_dimensions):
+            self.assertLessEqual(abs(actual - expected), expected * 0.05)
+        graph = report['component_graph']
+        roles = [part['role'] for part in graph]
+        self.assertEqual(roles.count('tree'), 1)
+        self.assertEqual(roles.count('duck'), 3)
+        self.assertEqual(roles.count('flower_patch'), 5)
+        self.assertEqual(report['validated_parts'], 13)
+        for extension in ('glb', 'fbx'):
+            self.assertTrue((test_asset / 'exports' / ('model.' + extension)).is_file())
+
+        roundtrip_script = self.root / 'field-lake-roundtrip.py'
+        roundtrip_script.write_text("""
+import bpy, sys
+from pathlib import Path
+from mathutils import Vector
+root = Path(sys.argv[sys.argv.index('--') + 1])
+expected = Vector((32.0 / 0.28, 24.0 / 0.28, 5.738241415 / 0.28))
+for ext in ('glb', 'fbx'):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    path = str(root / 'exports' / ('model.' + ext))
+    if ext == 'glb': bpy.ops.import_scene.gltf(filepath=path)
+    else: bpy.ops.import_scene.fbx(filepath=path)
+    bpy.context.view_layer.update()
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == 'MESH']
+    assert len(meshes) == 99, (ext, len(meshes))
+    assert sum(len(obj.data.materials) for obj in meshes) >= 5, ext
+    corners = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+    dimensions = Vector(tuple(max(v[i] for v in corners) - min(v[i] for v in corners) for i in range(3)))
+    assert sorted(dimensions) == sorted(dimensions), dimensions
+    for actual, wanted in zip(sorted(dimensions), sorted(expected)):
+        assert abs(actual - wanted) <= wanted * 0.05, (ext, tuple(dimensions), tuple(expected))
+    names = {obj.name for obj in meshes}
+    assert any('duck' in name.lower() for name in names), ext
+    assert any('tree' in name.lower() for name in names), ext
+""")
+        roundtrip = subprocess.run(
+            [BLENDER, '--background', '--factory-startup', '--python-exit-code', '1',
+             '--python', str(roundtrip_script), '--', str(test_asset)],
+            capture_output=True, text=True, timeout=180)
+        self.assertEqual(roundtrip.returncode, 0, roundtrip.stdout + roundtrip.stderr)
+
+        variants = json.loads(self.cli(
+            'variants', 'field-lake', '--project', 'field-lake-demo', '--count', '2').stdout)
+        self.assertEqual([item['seed'] for item in variants['variants']], [2718, 2719])
+        for row in variants['variants']:
+            variant = project / 'assets' / row['asset']
+            self.assertEqual(row['build'], 'current')
+            self.assertTrue((variant / 'model.blend').is_file())
+            variant_metadata = json.loads((variant / 'asset.json').read_text())
+            self.assertEqual(variant_metadata['derived_from'], 'field-lake')
+
 if __name__ == '__main__':
     unittest.main()

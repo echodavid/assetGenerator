@@ -1,0 +1,303 @@
+{
+  "id": "lower-manhattan",
+  "project": "lower-manhattan-demo",
+  "category": "scene",
+  "description": "Maqueta histórica estilizada de Lower Manhattan con las Torres Gemelas originales y 32 edificios financieros alrededor.",
+  "strategy": "procedural_urban_scene",
+  "dimensions_m": [
+    1900.0,
+    1600.0,
+    535.0
+  ],
+  "seed": 2718,
+  "parameters": {
+    "surrounding_building_count": 32,
+    "twin_tower_count": 2,
+    "total_building_count": 34,
+    "district": "lower_manhattan_historic"
+  },
+  "parts": [
+    {
+      "id": "lower-manhattan",
+      "role": "root"
+    },
+    {
+      "id": "manhattan_island",
+      "parent": "lower-manhattan",
+      "role": "ground"
+    },
+    {
+      "id": "hudson_and_east_river",
+      "parent": "lower-manhattan",
+      "role": "waterfront"
+    },
+    {
+      "id": "street_grid",
+      "parent": "lower-manhattan",
+      "role": "roads"
+    },
+    {
+      "id": "continuous_sidewalks",
+      "parent": "lower-manhattan",
+      "role": "circulation"
+    },
+    {
+      "id": "lane_markings",
+      "parent": "lower-manhattan",
+      "role": "road_detail"
+    },
+    {
+      "id": "world_trade_center_plaza",
+      "parent": "lower-manhattan",
+      "role": "public_space"
+    },
+    {
+      "id": "north_tower_1_world_trade_center",
+      "parent": "lower-manhattan",
+      "role": "twin_tower"
+    },
+    {
+      "id": "south_tower_2_world_trade_center",
+      "parent": "lower-manhattan",
+      "role": "twin_tower"
+    },
+    {
+      "id": "battery_park_and_waterfront_greens",
+      "parent": "lower-manhattan",
+      "role": "park"
+    },
+    {
+      "id": "park_tree_group",
+      "parent": "lower-manhattan",
+      "role": "park_trees"
+    },
+    {
+      "id": "harbor_piers_and_bridge_approaches",
+      "parent": "lower-manhattan",
+      "role": "waterfront_access"
+    },
+    {
+      "id": "district_building_01",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_02",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_03",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_04",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_05",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_06",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_07",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_08",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_09",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_10",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_11",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_12",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_13",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_14",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_15",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_16",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_17",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_18",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_19",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_20",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_21",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_22",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_23",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_24",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_25",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_26",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_27",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_28",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_29",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_30",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_31",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    },
+    {
+      "id": "district_building_32",
+      "parent": "lower-manhattan",
+      "role": "office_building"
+    }
+  ],
+  "tags": [
+    "scene",
+    "city",
+    "lower-manhattan",
+    "world-trade-center",
+    "twin-towers",
+    "urban",
+    "roblox"
+  ],
+  "style": "lower-manhattan-district",
+  "approval": "draft",
+  "provenance": {
+    "origin": "procedural",
+    "license": null,
+    "sources": [
+      {
+        "name": "local procedural urban scene source",
+        "role": "all geometry and materials",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "Historical composition of the original World Trade Center era; no destruction imagery or external assets."
+    ]
+  },
+  "target": "roblox",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 100000,
+  "max_vertices": 70000,
+  "max_objects": 512,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 100000,
+    "max_vertices": 70000,
+    "max_objects": 512,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "design_dimensions_m": [
+    1900.0,
+    1600.0,
+    535.0
+  ],
+  "design_reference": "designs/lower-manhattan.json",
+  "design_id": "lower-manhattan",
+  "dependencies": [
+    "designs/lower-manhattan.json"
+  ]
+}

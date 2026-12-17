@@ -1,0 +1,159 @@
+{
+  "id": "field-lake",
+  "project": "field-lake-demo",
+  "category": "scene",
+  "description": "Campo procedural estilizado de 32×24 m con lago irregular, exactamente un árbol, tres patos y 24 racimos florales agrupadas en tierra.",
+  "strategy": "hybrid_procedural_scene",
+  "dimensions_m": [
+    32.0,
+    24.0,
+    5.6
+  ],
+  "seed": 2718,
+  "parameters": {
+    "field_width_m": 32.0,
+    "field_depth_m": 24.0,
+    "duck_count": 3,
+    "flower_count": 24
+  },
+  "parts": [
+    {
+      "id": "field-lake",
+      "role": "root"
+    },
+    {
+      "id": "field_ground",
+      "parent": "field-lake",
+      "role": "ground"
+    },
+    {
+      "id": "field_lake_shore",
+      "parent": "field-lake",
+      "role": "shore"
+    },
+    {
+      "id": "field_lake_water",
+      "parent": "field-lake",
+      "role": "water"
+    },
+    {
+      "id": "field_tree",
+      "parent": "field-lake",
+      "role": "tree",
+      "pivot": "field_tree_ground_anchor",
+      "pivot_validation": {
+        "position_local": [
+          0,
+          0,
+          0
+        ],
+        "position_tolerance": 0.001
+      }
+    },
+    {
+      "id": "field_duck_01",
+      "parent": "field-lake",
+      "role": "duck"
+    },
+    {
+      "id": "field_duck_02",
+      "parent": "field-lake",
+      "role": "duck"
+    },
+    {
+      "id": "field_duck_03",
+      "parent": "field-lake",
+      "role": "duck"
+    },
+    {
+      "id": "field_flowers_north",
+      "parent": "field-lake",
+      "role": "flower_patch"
+    },
+    {
+      "id": "field_flowers_south",
+      "parent": "field-lake",
+      "role": "flower_patch"
+    },
+    {
+      "id": "field_flowers_east",
+      "parent": "field-lake",
+      "role": "flower_patch"
+    },
+    {
+      "id": "field_flowers_west_north",
+      "parent": "field-lake",
+      "role": "flower_patch"
+    },
+    {
+      "id": "field_flowers_west_south",
+      "parent": "field-lake",
+      "role": "flower_patch"
+    }
+  ],
+  "tags": [
+    "scene",
+    "field",
+    "lake",
+    "tree",
+    "duck",
+    "flower",
+    "procedural",
+    "seeded",
+    "roblox"
+  ],
+  "style": "field-lake-storybook",
+  "approval": "draft",
+  "provenance": {
+    "origin": "procedural",
+    "license": null,
+    "sources": [
+      {
+        "name": "local tree generator and scene source",
+        "role": "procedural geometry",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "Duck and flower blockouts are original local procedural meshes; no external image or model dependencies."
+    ]
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 100000,
+    "max_vertices": 70000,
+    "max_objects": 512,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "design_dimensions_m": [
+    32.0,
+    24.0,
+    5.6
+  ],
+  "design_reference": "designs/field-lake.json",
+  "design_id": "field-lake",
+  "dependencies": [
+    "designs/field-lake.json"
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 100000,
+  "max_vertices": 70000,
+  "max_objects": 512,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}
