@@ -1,0 +1,93 @@
+{
+  "request": "Escena de las tres pirámides de Giza sobre una meseta desértica, con la Esfinge, cimientos y bloques de piedra por hiladas",
+  "category": "scene",
+  "purpose": "Hito arqueológico y paisaje de exploración para Roblox",
+  "dimensions_m": [
+    340,
+    290,
+    100
+  ],
+  "silhouette": "Tres pirámides cuadradas escalonadas en tamaño sobre un plateau árido, acompañadas por la Esfinge y un atrio de entrada",
+  "components": [
+    {
+      "id": "desert",
+      "role": "terreno continuo de meseta rectangular"
+    },
+    {
+      "id": "great-pyramid",
+      "role": "pirámide mayor con caras cerradas y cursos de piedra"
+    },
+    {
+      "id": "khafre-pyramid",
+      "role": "segunda pirámide con courses y remate diferenciado"
+    },
+    {
+      "id": "menkaure-pyramid",
+      "role": "tercera pirámide a escala menor"
+    },
+    {
+      "id": "plinths",
+      "role": "bases macizas que enlazan las pirámides con el suelo"
+    },
+    {
+      "id": "sphinx",
+      "role": "Esfinge estilizada sobre su propia base"
+    }
+  ],
+  "materials": [
+    {
+      "role": "meseta",
+      "description": "arena cálida desaturada mate"
+    },
+    {
+      "role": "pirámides",
+      "description": "caliza dorada y arena con variaciones tonales suaves por hilada"
+    },
+    {
+      "role": "Esfinge",
+      "description": "caliza erosionada ligeramente más rojiza"
+    }
+  ],
+  "detail_level": "high",
+  "target": "roblox",
+  "strategy": "procedural",
+  "functional_requirements": [
+    "mantener tres sólidos piramidales cerrados y separados sobre una única superficie desértica",
+    "conectar cada pirámide a un plinto que se solape con el terreno sin rendijas",
+    "hacer que cada hilada de piedra comparta aristas con sus vecinas, sin huecos geométricos",
+    "mantener a la Esfinge asentada en el suelo y separada de las pirámides"
+  ],
+  "acceptance_criteria": [
+    "las tres pirámides y la Esfinge se reconocen desde varias vistas",
+    "cada pirámide forma una sola malla cerrada con caras y hiladas continuas",
+    "ray-casting verifica contacto de pirámides/plintos y Esfinge/suelo",
+    "quality pasa el presupuesto Roblox de escena y GLB/FBX reimportan todos los componentes"
+  ],
+  "schema_version": 1,
+  "id": "giza-pyramids",
+  "project": "geometry-v2-demo",
+  "style": {
+    "id": "generic-stylized",
+    "palette": {
+      "primary": "#4F6D7A",
+      "secondary": "#C0D6DF",
+      "accent": "#D4A373",
+      "dark": "#293241",
+      "light": "#F4F1DE"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "scene",
+    "budget": {
+      "max_triangles": 100000,
+      "max_vertices": 70000,
+      "max_objects": 512
+    }
+  },
+  "generator_candidates": [],
+  "status": "design-ready"
+}

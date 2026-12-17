@@ -36,7 +36,13 @@ class BlenderPipelineTest(unittest.TestCase):
         result = subprocess.run([sys.executable, str(self.root / 'tools/studio.py'), *args],
                                 cwd=str(self.root), capture_output=True, text=True, timeout=180)
         if success:
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            if result.returncode:
+                logs = []
+                for name in ('build.log', 'validate.log'):
+                    path = self.root / 'projects/test/assets' / str(args[1]) / 'logs' / name
+                    if path.is_file():
+                        logs.append(path.read_text(errors='replace'))
+                self.fail(result.stdout + result.stderr + '\n' + '\n'.join(logs))
         else:
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         return result
@@ -3124,6 +3130,7 @@ hem_wave(obj, amplitude=0.2, frequency=1, height=1)
         asset = self.root / 'projects/test/assets/skinning-check'
         (asset / 'source.py').write_text('''
 from geometry import box
+import bpy
 from rigging import create_armature, bind_weights_by_distance
 mesh = box('body_mesh', (1, 1, 2))
 rig = create_armature('creature_rig', [
@@ -3131,15 +3138,27 @@ rig = create_armature('creature_rig', [
     {'name':'neck', 'head':(0,0,0), 'tail':(0,0,1), 'parent':'body'},
 ])
 bind_weights_by_distance(mesh, rig, max_influences=2)
+neck = rig.pose.bones['neck']
+neck.rotation_mode = 'XYZ'
+for frame, angle in ((1, 0.0), (7, 1.2), (13, 0.0)):
+    neck.rotation_euler.y = angle
+    neck.keyframe_insert(data_path='rotation_euler', frame=frame)
+bpy.context.scene.frame_set(1)
 ''')
         metadata = json.loads((asset / 'asset.json').read_text())
         metadata['skinning_check'] = {'mesh':'body_mesh', 'armature':'creature_rig',
-                                      'max_influences':2}
+                                      'max_influences':2,
+                                      'pose_check':{'frames':[1,7,13], 'min_edge_ratio':0.01,
+                                                    'max_edge_ratio':5,
+                                                    'max_displacement_ratio':2}}
         (asset / 'asset.json').write_text(json.dumps(metadata))
         self.cli('build', 'skinning-check', '--project', 'test')
         self.cli('validate', 'skinning-check', '--project', 'test')
         report = json.loads((asset / 'validation.json').read_text())
         self.assertEqual(report['skinning_check']['status'], 'pass')
+        pose_report = report['skinning_check']['pose_check']
+        self.assertEqual(pose_report['status'], 'pass')
+        self.assertGreater(pose_report['poses'][1]['max_displacement'], 0)
         metadata['skinning_check']['max_influences'] = 1
         (asset / 'asset.json').write_text(json.dumps(metadata))
         self.cli('build', 'skinning-check', '--project', 'test')
@@ -3147,6 +3166,15 @@ bind_weights_by_distance(mesh, rig, max_influences=2)
         report = json.loads((asset / 'validation.json').read_text())
         self.assertEqual(report['status'], 'fail')
         self.assertTrue(report['skinning_check']['excessive_influences'])
+        metadata['skinning_check']['max_influences'] = 2
+        metadata['skinning_check']['pose_check']['min_edge_ratio'] = 0.99
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'skinning-check', '--project', 'test')
+        self.cli('validate', 'skinning-check', '--project', 'test', success=False)
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(report['skinning_check']['pose_check']['status'], 'fail')
+        self.assertTrue(any(pose.get('collapsed_edges', 0) for pose in
+                            report['skinning_check']['pose_check']['poses']))
 
     def test_declared_animation_check_detects_missing_motion(self):
         self.cli('new', 'animation-check', '--project', 'test')
@@ -3384,6 +3412,275 @@ for ext in ('glb', 'fbx'):
                 self.cli('build', 'invalid-dimensions', '--project', 'test', success=False)
                 self.assertIn('dimensions_m', result.stdout + result.stderr)
 
+    def test_giza_pyramids_shells_plinth_contacts_and_roundtrips(self):
+        project = 'giza-lab'
+        self.cli('project', 'init', project)
+        self.cli('new', 'giza-pyramids', '--project', project, '--target', 'roblox')
+        asset = self.root / 'projects' / project / 'assets' / 'giza-pyramids'
+        authored = ROOT / 'projects/geometry-v2-demo/assets/giza-pyramids'
+        shutil.copy2(authored / 'source.py', asset / 'source.py')
+        designs = self.root / 'projects' / project / 'designs'
+        designs.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / 'projects/geometry-v2-demo/designs/giza-pyramids.json',
+                     designs / 'giza-pyramids.json')
+        metadata = json.loads((asset / 'asset.json').read_text())
+        authored_metadata = json.loads((authored / 'asset.json').read_text())
+        for key in ('category', 'description', 'dimensions_m', 'parameters', 'dependencies',
+                    'design_reference', 'design_id', 'design_dimensions_m', 'parts', 'tags',
+                    'unit_scale_m', 'max_triangles', 'max_vertices', 'max_objects',
+                    'lighting_preview'):
+            metadata[key] = authored_metadata[key]
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        quality = json.loads(self.cli('quality', 'giza-pyramids', '--project', project,
+                                      '--target', 'roblox', '--force-target').stdout)
+        self.assertEqual(quality['status'], 'pass')
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(report['status'], 'pass')
+        self.assertLessEqual(report['triangles'], 100000)
+        self.assertLessEqual(report['vertices'], 70000)
+        self.assertEqual(report['validated_parts'], 7)
+        self.assertFalse(report['warnings'])
+        for name in ('Giza_Closed_Desert_Plateau', 'Giza_Great_Pyramid',
+                     'Giza_Khafre_Pyramid', 'Giza_Menkaure_Pyramid'):
+            metrics = next(item for item in report['mesh_topology'] if item['object'] == name)
+            self.assertEqual(metrics['boundary_edges'], 0, name)
+            self.assertEqual(metrics['nonmanifold_edges'], 0, name)
+            self.assertEqual(metrics['connected_components'], 1, name)
+
+        inspect = self.root / 'inspect_giza.py'
+        inspect.write_text('''
+import bpy, sys
+from mathutils import Vector
+bpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index('--') + 1])
+ground = bpy.data.objects['Giza_Closed_Desert_Plateau']
+foundations = bpy.data.objects['Giza_Pyramid_Foundation_Platforms']
+sphinx = bpy.data.objects['Giza_Sphinx_Stone_Body_and_Head']
+specs = [(-90,10,230*.65), (90,10,215*.65), (0,-140,102*.65)]
+pyramids = [bpy.data.objects[name] for name in
+            ('Giza_Great_Pyramid','Giza_Khafre_Pyramid','Giza_Menkaure_Pyramid')]
+assert bpy.context.scene['giza_pyramids_count'] == 3
+assert all(p['closed_shell'] and p['course_count'] == 48 for p in pyramids)
+assert all(o.parent == bpy.data.objects['GizaPyramidsRoot']
+           for o in bpy.context.scene.objects if o.type == 'MESH')
+def ray(obj, x, y, z, sign):
+    hit, location, normal, face = obj.ray_cast(
+        Vector((x/.28, y/.28, z/.28)), Vector((0,0,sign)))
+    assert hit, (obj.name,x,y,z,sign)
+    return location.z*.28
+for (x,y,base), pyramid in zip(specs,pyramids):
+    # Pad bottom is below desert top, and pad top is above the pyramid's base cap.
+    desert_top = ray(ground,x,y,1,-1)
+    pad_bottom = ray(foundations,x,y,-.5,1)
+    pad_top = ray(foundations,x,y,3,-1)
+    pyramid_bottom = ray(pyramid,x,y,1.8,1)
+    assert pad_bottom < desert_top, (pyramid.name,pad_bottom,desert_top)
+    assert pad_top > pyramid_bottom, (pyramid.name,pad_top,pyramid_bottom)
+    assert abs(pyramid_bottom-1.95) < .03, (pyramid.name,pyramid_bottom)
+# Sphinx plinth overlaps the same desert slab. Its deliberate clearance from
+# the Great Pyramid keeps the two separate landmarks from clipping together.
+sphinx_bottom = ray(sphinx,-90,-96,-.5,1)
+desert_top = ray(ground,-90,-96,1,-1)
+assert sphinx_bottom < desert_top
+great = pyramids[0]
+great_min_y = min((great.matrix_world @ Vector(corner)).y for corner in great.bound_box)*.28
+sphinx_max_y = max((sphinx.matrix_world @ Vector(corner)).y for corner in sphinx.bound_box)*.28
+assert sphinx_max_y < great_min_y, (sphinx_max_y,great_min_y)
+for ext, path in (('glb',sys.argv[sys.argv.index('--')+2]),
+                  ('fbx',sys.argv[sys.argv.index('--')+3])):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if ext == 'glb': bpy.ops.import_scene.gltf(filepath=path)
+    else: bpy.ops.import_scene.fbx(filepath=path)
+    names={o.name for o in bpy.context.scene.objects if o.type=='MESH'}
+    assert len(names)==7,(ext,names)
+    assert {'Giza_Great_Pyramid','Giza_Khafre_Pyramid','Giza_Menkaure_Pyramid'} <= names
+''')
+        inspected = subprocess.run([BLENDER, '--background', '--factory-startup',
+                                     '--python-exit-code', '1', '--python', str(inspect),
+                                     '--', str(asset / 'model.blend'),
+                                     str(asset / 'exports/model.glb'),
+                                     str(asset / 'exports/model.fbx')],
+                                    capture_output=True, text=True, timeout=90)
+        self.assertEqual(inspected.returncode, 0, inspected.stdout + inspected.stderr)
+
+    def test_machu_picchu_mountain_terrace_and_building_contacts(self):
+        project = 'machu-lab'
+        self.cli('project', 'init', project)
+        self.cli('new', 'machu-picchu', '--project', project, '--target', 'roblox')
+        asset = self.root / 'projects' / project / 'assets' / 'machu-picchu'
+        authored = ROOT / 'projects/geometry-v2-demo/assets/machu-picchu'
+        shutil.copy2(authored / 'source.py', asset / 'source.py')
+        designs = self.root / 'projects' / project / 'designs'
+        designs.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / 'projects/geometry-v2-demo/designs/machu-picchu.json',
+                     designs / 'machu-picchu.json')
+        metadata = json.loads((asset / 'asset.json').read_text())
+        authored_metadata = json.loads((authored / 'asset.json').read_text())
+        for key in ('category', 'description', 'dimensions_m', 'parameters', 'dependencies',
+                    'design_reference', 'design_id', 'design_dimensions_m', 'parts', 'tags',
+                    'unit_scale_m', 'max_triangles', 'max_vertices', 'max_objects',
+                    'lighting_preview'):
+            metadata[key] = authored_metadata[key]
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        quality = json.loads(self.cli('quality', 'machu-picchu', '--project', project,
+                                      '--target', 'roblox', '--force-target').stdout)
+        self.assertEqual(quality['status'], 'pass')
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(report['status'], 'pass')
+        self.assertLessEqual(report['triangles'], 100000)
+        self.assertLessEqual(report['vertices'], 70000)
+        self.assertEqual(report['validated_parts'], 9)
+        self.assertFalse(report['warnings'])
+        terrain_metrics = next(item for item in report['mesh_topology']
+                               if item['object'] == 'MachuPicchu_Mountain_Terrain')
+        self.assertEqual(terrain_metrics['boundary_edges'], 0)
+        self.assertEqual(terrain_metrics['nonmanifold_edges'], 0)
+        self.assertEqual(terrain_metrics['connected_components'], 1)
+
+        inspect = self.root / 'inspect_machu.py'
+        inspect.write_text('''
+import bpy, sys
+from mathutils import Vector
+bpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index('--') + 1])
+terrain = bpy.data.objects['MachuPicchu_Mountain_Terrain']
+terraces = [bpy.data.objects['MachuPicchu_Terrace_{:02d}'.format(i)] for i in range(1, 5)]
+stairs = bpy.data.objects['MachuPicchu_Stone_Connecting_Stairs']
+buildings = bpy.data.objects['MachuPicchu_Stone_Buildings_and_Temple']
+marker = bpy.data.objects['MachuPicchu_Summit_Marker']
+assert stairs['flight_count'] == 3 and stairs['step_count'] == 30
+assert buildings['house_count'] == 12 and buildings['open_doorway_count'] == 12
+assert bpy.context.scene['machu_picchu_terrace_count'] == 4
+assert all(obj.parent == bpy.data.objects['MachuPicchuRoot']
+           for obj in bpy.context.scene.objects if obj.type == 'MESH')
+def ray(obj, x, y, z, sign):
+    hit, location, normal, face = obj.ray_cast(
+        Vector((x/.28, y/.28, z/.28)), Vector((0, 0, sign)))
+    assert hit, (obj.name, x, y, z, sign)
+    return location.z * .28
+terrain_top = ray(terrain, 0, 0, 80, -1)
+assert abs(terrain_top - 56) < .02, terrain_top
+# Every terrace shell overlaps its supporting surface; successive retaining
+# masses overlap vertically instead of leaving hairline seams.
+levels = [(55.6,60.0),(59.8,64.0),(63.8,68.0),(67.8,72.0)]
+for index, (bottom, top) in enumerate(levels):
+    actual_bottom = ray(terraces[index], 0, 0, bottom - 1, 1)
+    actual_top = ray(terraces[index], 0, 0, top + 1, -1)
+    assert abs(actual_bottom - bottom) < .02, (index, actual_bottom)
+    assert abs(actual_top - top) < .02, (index, actual_top)
+    if index:
+        assert bottom < levels[index-1][1], (index, bottom, levels[index-1][1])
+    else:
+        assert bottom < terrain_top, (bottom, terrain_top)
+# House foundations intersect the upper platform; stair treads overlap both landings.
+house_bottom = ray(buildings, -33, 18, 71, 1)
+upper_surface = ray(terraces[-1], -33, 18, 74, -1)
+assert house_bottom < upper_surface, (house_bottom, upper_surface)
+for x, y, z in ((-48,-44.7,60.4),(-22,-38.7,64.4),(22,-32.7,68.4)):
+    tread_top = ray(stairs, x, y, z + 2, -1)
+    assert tread_top > z - .1, (x,y,z,tread_top)
+marker_x, marker_y, marker_z = marker['marker_position_m']
+terrain_peak = ray(terrain, marker_x, marker_y, marker_z + 5, -1)
+marker_base = ray(marker, marker_x, marker_y, marker_z - 1, 1)
+assert marker_base < terrain_peak + .02, (marker_base, terrain_peak)
+for extension, path in (('glb', sys.argv[sys.argv.index('--') + 2]),
+                        ('fbx', sys.argv[sys.argv.index('--') + 3])):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if extension == 'glb': bpy.ops.import_scene.gltf(filepath=path)
+    else: bpy.ops.import_scene.fbx(filepath=path)
+    names = {obj.name for obj in bpy.context.scene.objects if obj.type == 'MESH'}
+    assert len(names) == 9, (extension, names)
+    assert 'MachuPicchu_Mountain_Terrain' in names
+    assert 'MachuPicchu_Terrace_04' in names
+''')
+        inspected = subprocess.run([BLENDER, '--background', '--factory-startup',
+                                     '--python-exit-code', '1', '--python', str(inspect),
+                                     '--', str(asset / 'model.blend'),
+                                     str(asset / 'exports/model.glb'),
+                                     str(asset / 'exports/model.fbx')],
+                                    capture_output=True, text=True, timeout=90)
+        self.assertEqual(inspected.returncode, 0, inspected.stdout + inspected.stderr)
+
+    def test_eiffel_tower_truss_connections_and_budgeted_exports(self):
+        project = 'eiffel-lab'
+        self.cli('project', 'init', project)
+        self.cli('new', 'eiffel-tower', '--project', project, '--target', 'roblox')
+        asset = self.root / 'projects' / project / 'assets' / 'eiffel-tower'
+        authored = ROOT / 'projects/geometry-v2-demo/assets/eiffel-tower'
+        shutil.copy2(authored / 'source.py', asset / 'source.py')
+        designs = self.root / 'projects' / project / 'designs'
+        designs.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / 'projects/geometry-v2-demo/designs/eiffel-tower.json',
+                     designs / 'eiffel-tower.json')
+        metadata = json.loads((asset / 'asset.json').read_text())
+        authored_metadata = json.loads((authored / 'asset.json').read_text())
+        for key in ('category', 'description', 'dimensions_m', 'parameters', 'dependencies',
+                    'design_reference', 'design_id', 'design_dimensions_m', 'parts', 'tags',
+                    'unit_scale_m', 'max_triangles', 'max_vertices', 'max_objects',
+                    'lighting_preview'):
+            metadata[key] = authored_metadata[key]
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        quality = json.loads(self.cli('quality', 'eiffel-tower', '--project', project,
+                                      '--target', 'roblox', '--force-target').stdout)
+        self.assertEqual(quality['status'], 'pass')
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(report['status'], 'pass')
+        self.assertLessEqual(report['triangles'], 100000)
+        self.assertLessEqual(report['vertices'], 70000)
+        self.assertEqual(report['validated_parts'], 8)
+        self.assertFalse(report['warnings'])
+
+        inspect = self.root / 'inspect_eiffel.py'
+        inspect.write_text('''
+import bpy, sys
+from mathutils import Vector
+bpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index('--') + 1])
+root = bpy.data.objects['EiffelTowerRoot']
+legs = bpy.data.objects['Eiffel_Main_Leg_Chords']
+foundation = bpy.data.objects['Eiffel_Foundation_and_Pedestals']
+platforms = bpy.data.objects['Eiffel_Observation_Platforms']
+assert root['height_m'] == 330
+assert bpy.context.scene['eiffel_tower_main_leg_count'] == 4
+assert bpy.context.scene['eiffel_tower_base_arch_count'] == 4
+assert bpy.context.scene['eiffel_tower_platform_count'] == 4
+assert all(obj.parent == root for obj in bpy.context.scene.objects if obj.type == 'MESH')
+def hits(obj, point_m):
+    point = Vector((point_m[0] / .28, point_m[1] / .28,
+                    (point_m[2] + 100) / .28))
+    return obj.ray_cast(point, Vector((0, 0, -1)))[0]
+# Sample all four leg/pedestal joints and the four walkways where each leg
+# crosses the platform ring. The matched ray hits reject visible construction gaps.
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        radial = Vector((sx, sy, 0)).normalized()
+        tangent = Vector((-sy, sx, 0)).normalized()
+        foot = Vector((sx * 55, sy * 55, 1.55)) + tangent * 4.25 + radial * 3.655
+        assert hits(foundation, foot), ('missing pedestal contact', sx, sy)
+        assert hits(legs, foot), ('missing leg foot', sx, sy)
+        for z, radius, width in ((57, 40, 7), (116, 27, 4.6),
+                                 (276, 8.2, 1.8), (324, 2.3, .72)):
+            joint = Vector((sx * radius, sy * radius, z)) + tangent * (width / 2) + radial * (width * .43 / 2)
+            assert hits(legs, joint), ('missing leg at deck', z, sx, sy)
+            assert hits(platforms, joint), ('leg/platform gap', z, sx, sy)
+for extension, path in (('glb', sys.argv[sys.argv.index('--') + 2]),
+                        ('fbx', sys.argv[sys.argv.index('--') + 3])):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if extension == 'glb':
+        bpy.ops.import_scene.gltf(filepath=path)
+    else:
+        bpy.ops.import_scene.fbx(filepath=path)
+    names = {obj.name for obj in bpy.context.scene.objects if obj.type == 'MESH'}
+    assert len(names) == 8, (extension, names)
+    assert 'Eiffel_Main_Leg_Chords' in names
+    assert 'Eiffel_Repeating_Lattice_Trusses' in names
+    assert 'Eiffel_Observation_Platforms' in names
+''')
+        inspected = subprocess.run([BLENDER, '--background', '--factory-startup',
+                                     '--python-exit-code', '1', '--python', str(inspect),
+                                     '--', str(asset / 'model.blend'),
+                                     str(asset / 'exports/model.glb'),
+                                     str(asset / 'exports/model.fbx')],
+                                    capture_output=True, text=True, timeout=90)
+        self.assertEqual(inspected.returncode, 0, inspected.stdout + inspected.stderr)
+
     def test_roman_colosseum_scene_has_seating_circulation_fire_and_budgeted_exports(self):
         project = 'colosseum-lab'
         self.cli('project', 'init', project)
@@ -3409,7 +3706,7 @@ for ext in ('glb', 'fbx'):
         self.assertEqual(validation['status'], 'pass')
         self.assertLessEqual(validation['triangles'], 100000)
         self.assertLessEqual(validation['vertices'], 70000)
-        self.assertEqual(validation['validated_parts'], 14)
+        self.assertEqual(validation['validated_parts'], 19)
         self.assertFalse(validation['warnings'])
         effects = json.loads((asset / 'exports/roblox-effects.json').read_text())
         self.assertEqual(sum(item['kind'] == 'light' for item in effects['effects']), 16)
@@ -3418,13 +3715,28 @@ for ext in ('glb', 'fbx'):
         inspect = self.root / 'inspect_colosseum.py'
         inspect.write_text('''
 import bpy, sys
+from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index('--') + 1])
 root = bpy.data.objects['ColosseumRoot']
 seats = bpy.data.objects['Colosseum_Individual_Seats']
 aisles = bpy.data.objects['Colosseum_Radial_Aisle_Steps']
+foundation = bpy.data.objects['Colosseum_Foundation_Slab']
+hypogeum = bpy.data.objects['Colosseum_Hypogeum_Passages']
+hypogeum_roofs = bpy.data.objects['Colosseum_Hypogeum_Roof_Covers']
+spandrels = bpy.data.objects['Colosseum_Continuous_Spandrel_Walls']
+stairs = bpy.data.objects['Colosseum_Hypogeum_Shaft_Stairs']
 assert seats['seat_count'] >= 3000
 assert seats['seat_rows'] >= 24 and seats['clear_aisle_count'] == 8
 assert aisles['radial_aisles'] == 8
+assert len(foundation.data.polygons) >= 400
+assert hypogeum['side_chamber_count'] == 12
+assert hypogeum['cross_passage_count'] == 1
+assert hypogeum_roofs['covered_chambers'] == 12
+assert spandrels['story_linking_wall_bands'] == 3
+assert stairs['step_count'] == 44 and stairs['entry_shafts'] == 2
+for slab in (foundation, bpy.data.objects['Colosseum_Arena']):
+    hit = slab.ray_cast(Vector((31, 0, 3)), Vector((0, 0, -1)))
+    assert not hit[0], (slab.name, hit)
 assert root['arena_torches'] == 16 and root['facade_bays_per_level'] == 72
 assert sum(obj.type == 'LIGHT' and obj.get('roblox_preview_light')
            for obj in bpy.context.scene.objects) == 16
@@ -3437,9 +3749,11 @@ for extension in ('glb', 'fbx'):
     else:
         bpy.ops.import_scene.fbx(filepath=sys.argv[sys.argv.index('--') + 3])
     mesh_names = {obj.name for obj in bpy.context.scene.objects if obj.type == 'MESH'}
-    assert len(mesh_names) == 14, (extension, mesh_names)
+    assert len(mesh_names) == 19, (extension, mesh_names)
     assert 'Colosseum_Individual_Seats' in mesh_names
     assert 'Colosseum_Arcade_Arch_Blocks' in mesh_names
+    assert 'Colosseum_Hypogeum_Passages' in mesh_names
+    assert 'Colosseum_Hypogeum_Shaft_Stairs' in mesh_names
 ''')
         glb = str(asset / 'exports/model.glb')
         fbx = str(asset / 'exports/model.fbx')
@@ -3595,6 +3909,124 @@ for ext in ('glb', 'fbx'):
             self.assertTrue((variant / 'model.blend').is_file())
             variant_metadata = json.loads((variant / 'asset.json').read_text())
             self.assertEqual(variant_metadata['derived_from'], 'field-lake')
+
+    def test_mount_fuji_regional_scene_contacts_topology_and_roundtrips(self):
+        project = 'mount-fuji-lab'
+        self.cli('project', 'init', project)
+        self.cli('new', 'mount-fuji', '--project', project, '--target', 'roblox')
+        asset = self.root / 'projects' / project / 'assets' / 'mount-fuji'
+        authored = ROOT / 'projects/geometry-v2-demo/assets/mount-fuji'
+        shutil.copy2(authored / 'source.py', asset / 'source.py')
+        designs = self.root / 'projects' / project / 'designs'
+        designs.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / 'projects/geometry-v2-demo/designs/mount-fuji.json',
+                     designs / 'mount-fuji.json')
+        metadata = json.loads((asset / 'asset.json').read_text())
+        authored_metadata = json.loads((authored / 'asset.json').read_text())
+        for key in ('category', 'description', 'dimensions_m', 'parameters', 'dependencies',
+                    'design_reference', 'design_id', 'design_dimensions_m', 'parts', 'tags',
+                    'unit_scale_m', 'max_triangles', 'max_vertices', 'max_objects',
+                    'lighting_preview'):
+            metadata[key] = authored_metadata[key]
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+
+        quality = json.loads(self.cli('quality', 'mount-fuji', '--project', project,
+                                      '--target', 'roblox', '--force-target').stdout)
+        self.assertEqual(quality['status'], 'pass')
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(report['status'], 'pass')
+        self.assertFalse(report['warnings'])
+        self.assertLessEqual(report['triangles'], 100000)
+        self.assertLessEqual(report['vertices'], 70000)
+        self.assertEqual(report['validated_parts'], 11)
+        for actual, expected in zip(report['dimensions'], (40000, 40000, 3776)):
+            self.assertLessEqual(abs(actual - expected), expected * .05,
+                                 (report['dimensions'], expected))
+        terrain_topology = next(row for row in report['mesh_topology']
+                                if row['object'] == 'Mount_Fuji_Continuous_Volcanic_Region')
+        self.assertEqual(terrain_topology['boundary_edges'], 0)
+        self.assertEqual(terrain_topology['nonmanifold_edges'], 0)
+        self.assertEqual(terrain_topology['connected_components'], 1)
+
+        inspect = self.root / 'inspect_mount_fuji.py'
+        inspect.write_text('''
+import bpy, math, sys
+from mathutils import Vector
+root_path = sys.argv[sys.argv.index('--') + 1]
+bpy.ops.wm.open_mainfile(filepath=root_path + '/model.blend')
+terrain = bpy.data.objects['Mount_Fuji_Continuous_Volcanic_Region']
+lakes = bpy.data.objects['Fuji_Five_Lakes_And_Shore_Rims']
+architecture = bpy.data.objects['Fuji_Climbing_Huts_Villages_And_Shrines']
+access = bpy.data.objects['Fuji_Hut_Access_Ramps']
+assert len(lakes['lake_names']) == 5 and lakes['lake_count'] == 5
+assert architecture['climbing_hut_count'] == 20
+assert architecture['torii_count'] == 4
+assert access['hut_access_path_count'] == 20
+assert bpy.context.scene['fuji_route_names'] == ['Yoshida','Subashiri','Gotemba','Fujinomiya']
+assert bpy.context.scene['fuji_tree_count'] >= 100
+def ray(obj, x, y, z, direction):
+    hit, loc, normal, face = obj.ray_cast(Vector((x/.28,y/.28,z/.28)),
+                                          Vector((0,0,direction)))
+    assert hit, (obj.name,x,y,z,direction)
+    return loc.z*.28
+crater_floor = ray(terrain,-90,55,5000,-1)
+crater_rim = ray(terrain,840,55,5000,-1)
+assert crater_rim > crater_floor + 250, (crater_floor,crater_rim)
+mountain_peak = max(v.co.z*.28 for v in terrain.data.vertices[:129*129])
+assert 3770 <= mountain_peak <= 3785, mountain_peak
+assert crater_rim > 3700, crater_rim
+# All five water disks lie within the closed regional terrain footprint and
+# overlap their depressed basin; the shore ring is less than one metre above it.
+for x,y,rx,ry in ((500,-17300,4000,1800),(-5700,-16900,2500,1500),
+                  (-11100,-15500,1800,1200),(-15700,-11700,2500,1500),
+                  (11200,-16500,5200,2400)):
+    for rho in (.2,.5,.8,.95,1.0):
+        for i in range(16):
+            a=2*math.pi*i/16
+            lx=x+rx*rho*math.cos(a); ly=y+ry*rho*math.sin(a)
+            ground=ray(terrain,lx,ly,1000,-1)
+            water=ray(lakes,lx,ly,100,-1)
+            assert -34 <= ground <= water+0.1 <= 1.2, (lx,ly,ground,water)
+# Sample every trail centerline. Route sheets track the terrain continuously.
+for name in ('Yoshida','Subashiri','Gotemba','Fujinomiya'):
+    trail=bpy.data.objects['Fuji_Climbing_Trail_'+name]
+    for i in range(0,len(trail.data.vertices)//2-2,80):
+        a=trail.data.vertices[i].co
+        b=trail.data.vertices[i+1].co
+        x=(a.x+b.x)*.14; y=(a.y+b.y)*.14; z=(a.z+b.z)*.14
+        ground=ray(terrain,x,y,5000,-1)
+        assert 0.2 <= z-ground <= 1.0, (name,i,z-ground)
+# Hut foundations conform to the local terrain and overlap their walls.
+for x,y,z in architecture['station_foundation_centers_m']:
+    ground=ray(terrain,x,y,5000,-1)
+    bottom=ray(architecture,x,y,z-3,1)
+    assert abs(bottom-(ground-.2)) < .15, (x,y,bottom,ground)
+for (x,y,z),(hx,hy,hz) in zip(architecture['station_foundation_centers_m'],
+                              access['entrance_targets_m']):
+    ground=ray(terrain,hx,hy,5000,-1)
+    assert abs(hz-(z+2.1)) < .5, (x,y,hz,z)
+    ramp=ray(access,hx,hy-.5,5000,-1)
+    assert ground-.1 < ramp <= hz+.25, (hx,hy,ramp,hz,ground)
+for ext,path in (('glb',root_path+'/exports/model.glb'),
+                 ('fbx',root_path+'/exports/model.fbx')):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if ext=='glb': bpy.ops.import_scene.gltf(filepath=path)
+    else: bpy.ops.import_scene.fbx(filepath=path)
+    meshes=[o for o in bpy.context.scene.objects if o.type=='MESH']
+    assert len(meshes)==11, (ext,len(meshes))
+    assert sum(len(o.data.materials) for o in meshes)>=12, ext
+    corners=[o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+    dimensions=[(max(v[i] for v in corners)-min(v[i] for v in corners))*.28
+                for i in range(3)]
+    for actual,expected in zip(dimensions,(40000,40000,3776)):
+        assert abs(actual-expected)<=expected*.05,(ext,dimensions)
+''')
+        inspected = subprocess.run([BLENDER, '--background', '--factory-startup',
+                                    '--python-exit-code', '1', '--python', str(inspect),
+                                    '--', str(asset)], capture_output=True, text=True,
+                                   timeout=180)
+        self.assertEqual(inspected.returncode, 0, inspected.stdout + inspected.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

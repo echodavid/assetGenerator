@@ -1,6 +1,7 @@
 """Diagnósticos acotados para transformaciones animadas de objetos."""
 import math
 import bpy
+from mathutils import Vector
 
 
 def inspect_loop(objects, start, end, samples=9, position_tolerance=0.001, angle_tolerance=0.01, scale_tolerance=0.001):
@@ -98,3 +99,139 @@ def inspect_deformation(obj, start, end, samples=9, tolerance=0.001, max_vertice
     return {'object':obj.name, 'start':start, 'end':end, 'samples':samples,
             'vertices':len(reference), 'max_displacement':maximum,
             'closure_error':closure, 'loop_closed':closure <= tolerance}
+
+
+def inspect_rigged_deformation(mesh_obj, armature, frames, max_vertices=100000,
+                               min_edge_ratio=0.05, max_edge_ratio=4.0,
+                               max_displacement_ratio=4.0, min_triangle_area=1e-10):
+    """Muestrea una malla con Armature Modifier en poses declaradas.
+
+    Compara la pose inicial con las siguientes usando desplazamiento relativo al
+    diámetro base, razón de longitudes de aristas, topología evaluada y áreas de
+    triángulos. No detecta colisiones entre piezas ni decide si una penetración
+    concreta es intencional; requiere marcos representativos elegidos por quien
+    compone el asset.
+    """
+    if not isinstance(mesh_obj, bpy.types.Object) or mesh_obj.type != 'MESH':
+        raise ValueError('mesh_obj debe ser una malla')
+    if not isinstance(armature, bpy.types.Object) or armature.type != 'ARMATURE':
+        raise ValueError('armature debe ser un armature')
+    frames = list(frames)
+    if (len(frames) < 2 or any(isinstance(frame, bool) or not isinstance(frame, int)
+                               for frame in frames) or len(set(frames)) != len(frames)):
+        raise ValueError('frames requiere al menos dos enteros únicos')
+    if isinstance(max_vertices, bool) or not isinstance(max_vertices, int) or max_vertices < 1:
+        raise ValueError('max_vertices debe ser entero positivo')
+    for label, value in (('min_edge_ratio', min_edge_ratio),
+                         ('max_edge_ratio', max_edge_ratio),
+                         ('max_displacement_ratio', max_displacement_ratio),
+                         ('min_triangle_area', min_triangle_area)):
+        if (isinstance(value, bool) or not isinstance(value, (int, float)) or
+                not math.isfinite(value)):
+            raise ValueError(label + ' debe ser finito')
+    if not 0 < min_edge_ratio <= 1:
+        raise ValueError('min_edge_ratio debe estar en (0, 1]')
+    if max_edge_ratio < 1:
+        raise ValueError('max_edge_ratio debe ser al menos 1')
+    if max_displacement_ratio <= 0 or min_triangle_area < 0:
+        raise ValueError('los límites de desplazamiento/área son inválidos')
+    if not any(mod.type == 'ARMATURE' and mod.object == armature for mod in mesh_obj.modifiers):
+        raise ValueError('mesh_obj no tiene un Armature Modifier para el armature indicado')
+
+    scene = bpy.context.scene
+    old_frame, old_subframe = scene.frame_current, scene.frame_subframe
+    base_positions = None
+    base_edges = None
+    base_signature = None
+    base_diagonal = None
+    reports = []
+    errors = []
+    try:
+        for frame in frames:
+            scene.frame_set(frame)
+            depsgraph = bpy.context.evaluated_depsgraph_get()
+            evaluated = mesh_obj.evaluated_get(depsgraph)
+            evaluated_mesh = evaluated.to_mesh()
+            try:
+                if len(evaluated_mesh.vertices) > max_vertices:
+                    raise ValueError('Malla evaluada excede max_vertices')
+                evaluated_mesh.calc_loop_triangles()
+                positions = [vertex.co.copy() for vertex in evaluated_mesh.vertices]
+                edges = [tuple(edge.vertices) for edge in evaluated_mesh.edges]
+                triangles = [tuple(triangle.vertices) for triangle in evaluated_mesh.loop_triangles]
+                signature = (len(positions), tuple(edges), tuple(triangles))
+            finally:
+                evaluated.to_mesh_clear()
+            if not positions:
+                raise ValueError('La malla evaluada no contiene vértices')
+            nonfinite = [index for index, point in enumerate(positions)
+                         if not all(math.isfinite(component) for component in point)]
+            if nonfinite:
+                errors.append('Vértices no finitos en frame {}'.format(frame))
+            if base_positions is None:
+                if any(not all(math.isfinite(component) for component in point)
+                       for point in positions):
+                    raise ValueError('La pose de referencia contiene vértices no finitos')
+                base_positions, base_edges, base_signature = positions, edges, signature
+                minimum = Vector(tuple(min(point[axis] for point in positions) for axis in range(3)))
+                maximum = Vector(tuple(max(point[axis] for point in positions) for axis in range(3)))
+                base_diagonal = max((maximum - minimum).length, 1e-12)
+                degenerate = 0
+                for a, b, c in triangles:
+                    area = ((positions[b] - positions[a]).cross(
+                            positions[c] - positions[a])).length * .5
+                    if not math.isfinite(area) or area <= min_triangle_area:
+                        degenerate += 1
+                if degenerate:
+                    errors.append('Triángulos degenerados en frame {}'.format(frame))
+                reports.append({'frame': frame, 'max_displacement': 0.0,
+                                'max_displacement_ratio': 0.0,
+                                'max_edge_ratio': 1.0, 'min_edge_ratio': 1.0,
+                                'stretched_edges': 0, 'collapsed_edges': 0,
+                                'degenerate_triangles': degenerate, 'topology_matches': True})
+                continue
+            if signature != base_signature:
+                errors.append('Topología evaluada cambia en frame {}'.format(frame))
+            if len(positions) != len(base_positions):
+                reports.append({'frame': frame, 'topology_matches': False})
+                continue
+            displacement = max((current - reference).length
+                               for current, reference in zip(positions, base_positions))
+            displacement_ratio = displacement / base_diagonal
+            edge_ratios = []
+            for first, second in base_edges:
+                base_length = (base_positions[first] - base_positions[second]).length
+                current_length = (positions[first] - positions[second]).length
+                if base_length > 1e-12:
+                    edge_ratios.append(current_length / base_length)
+            min_ratio = min(edge_ratios, default=1.0)
+            max_ratio = max(edge_ratios, default=1.0)
+            degenerate = 0
+            for a, b, c in triangles:
+                area = ((positions[b] - positions[a]).cross(
+                        positions[c] - positions[a])).length * .5
+                if not math.isfinite(area) or area <= min_triangle_area:
+                    degenerate += 1
+            stretched = sum(ratio > max_edge_ratio for ratio in edge_ratios)
+            collapsed = sum(ratio < min_edge_ratio for ratio in edge_ratios)
+            if displacement_ratio > max_displacement_ratio:
+                errors.append('Desplazamiento excesivo en frame {}'.format(frame))
+            if stretched:
+                errors.append('Estiramiento excesivo de aristas en frame {}'.format(frame))
+            if collapsed:
+                errors.append('Colapso de aristas en frame {}'.format(frame))
+            if degenerate:
+                errors.append('Triángulos degenerados en frame {}'.format(frame))
+            reports.append({'frame': frame, 'max_displacement': displacement,
+                            'max_displacement_ratio': displacement_ratio,
+                            'max_edge_ratio': max_ratio, 'min_edge_ratio': min_ratio,
+                            'stretched_edges': stretched, 'collapsed_edges': collapsed,
+                            'degenerate_triangles': degenerate,
+                            'topology_matches': signature == base_signature})
+    finally:
+        scene.frame_set(old_frame, subframe=old_subframe)
+    return {'status': 'pass' if not errors else 'fail', 'object': mesh_obj.name,
+            'armature': armature.name, 'frames': frames, 'vertices': len(base_positions or []),
+            'base_diagonal': base_diagonal, 'poses': reports, 'errors': errors,
+            'scope': ['vertex displacement', 'edge stretch and collapse',
+                      'triangle area', 'evaluated topology signature']}

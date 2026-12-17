@@ -80,6 +80,57 @@ for invalid in (
                                     timeout=90, env=env)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_rigged_pose_validator_samples_stretch_collapse_and_restores_frame(self):
+        script = '''
+import sys
+from pathlib import Path
+root = Path(sys.argv[sys.argv.index('--') + 1])
+sys.path.insert(0, str(root / 'library' / 'blender'))
+import bpy
+from geometry import box
+from rigging import create_armature, bind_weights_by_distance
+from animation_validation import inspect_rigged_deformation
+
+rig = create_armature('pose_test_rig', [
+    {'name':'body', 'head':(0,0,0), 'tail':(0,0,1)},
+    {'name':'neck', 'head':(0,0,1), 'tail':(0,0,2), 'parent':'body'},
+])
+mesh = box('pose_test_mesh', (1,1,2), location=(0,0,1))
+bind_weights_by_distance(mesh, rig, max_influences=2)
+neck = rig.pose.bones['neck']
+neck.rotation_mode = 'XYZ'
+for frame, angle in ((1,0.0), (7,1.2), (13,0.0)):
+    neck.rotation_euler.y = angle
+    neck.keyframe_insert(data_path='rotation_euler', frame=frame)
+bpy.context.scene.frame_set(3)
+report = inspect_rigged_deformation(mesh, rig, [1,7,13], min_edge_ratio=.01,
+                                     max_edge_ratio=5.0, max_displacement_ratio=2.0)
+assert report['status'] == 'pass', report
+assert report['poses'][1]['max_displacement'] > .1, report
+assert report['poses'][1]['max_edge_ratio'] > 1.01, report
+assert bpy.context.scene.frame_current == 3
+collapsed = inspect_rigged_deformation(mesh, rig, [1,7,13], min_edge_ratio=.99,
+                                       max_edge_ratio=5.0, max_displacement_ratio=2.0)
+assert collapsed['status'] == 'fail', collapsed
+assert any('Colapso' in error for error in collapsed['errors']), collapsed
+assert bpy.context.scene.frame_current == 3
+try:
+    inspect_rigged_deformation(mesh, rig, [1,1])
+    raise AssertionError('duplicated frames accepted')
+except ValueError:
+    pass
+'''
+        with tempfile.TemporaryDirectory(prefix='assetgen-pose-test-') as temporary:
+            script_path = Path(temporary) / 'pose_check.py'
+            script_path.write_text(script)
+            env = os.environ.copy()
+            env['BLENDER_USER_CONFIG'] = str(Path(temporary) / 'config')
+            result = subprocess.run([BLENDER, '--background', '--factory-startup',
+                                     '--python-exit-code', '1', '--python', str(script_path),
+                                     '--', str(ROOT)], capture_output=True, text=True,
+                                    timeout=90, env=env)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_dragon_metaprompt_generator_produces_parametric_detail(self):
         with tempfile.TemporaryDirectory(prefix='assetgen-dragon-test-') as temporary:
             temp = Path(temporary)

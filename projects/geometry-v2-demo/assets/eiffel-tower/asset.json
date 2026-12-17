@@ -1,0 +1,120 @@
+{
+  "id": "eiffel-tower",
+  "project": "geometry-v2-demo",
+  "category": "scene",
+  "description": "Torre Eiffel estilizada completa de 330 m con cuatro patas de celosía, cuatro arcos y cuatro plataformas",
+  "strategy": "procedural",
+  "dimensions_m": [
+    125,
+    125,
+    330
+  ],
+  "seed": 0,
+  "parameters": {
+    "height": 330,
+    "brace_spacing": 12
+  },
+  "parts": [
+    {
+      "id": "Eiffel_Foundation_and_Pedestals",
+      "parent": "EiffelTowerRoot",
+      "role": "stone foundation and four leg pedestals",
+      "strategy": "procedural-truss-mesh"
+    },
+    {
+      "id": "Eiffel_Main_Leg_Chords",
+      "parent": "EiffelTowerRoot",
+      "role": "four continuous curved main-leg chords",
+      "strategy": "procedural-truss-mesh"
+    },
+    {
+      "id": "Eiffel_Repeating_Lattice_Trusses",
+      "parent": "EiffelTowerRoot",
+      "role": "cross-braced four-face lattice and upper web",
+      "strategy": "procedural-truss-mesh"
+    },
+    {
+      "id": "Eiffel_Parabolic_Base_Arches",
+      "parent": "EiffelTowerRoot",
+      "role": "four parabolic arches above the lower legs",
+      "strategy": "procedural-truss-mesh"
+    },
+    {
+      "id": "Eiffel_Observation_Platforms",
+      "parent": "EiffelTowerRoot",
+      "role": "four open ring observation decks",
+      "strategy": "procedural-truss-mesh"
+    },
+    {
+      "id": "Eiffel_Platform_Railings",
+      "parent": "EiffelTowerRoot",
+      "role": "perimeter handrails and evenly spaced posts",
+      "strategy": "procedural-truss-mesh"
+    },
+    {
+      "id": "Eiffel_Elevator_Guide_Frames",
+      "parent": "EiffelTowerRoot",
+      "role": "two nonfunctional elevator guide frames",
+      "strategy": "procedural-truss-mesh"
+    },
+    {
+      "id": "Eiffel_Summit_and_Antenna",
+      "parent": "EiffelTowerRoot",
+      "role": "tapered summit frame and antenna mast",
+      "strategy": "procedural-truss-mesh"
+    }
+  ],
+  "tags": [
+    "eiffel",
+    "tower",
+    "architecture",
+    "landmark",
+    "ironwork",
+    "lattice",
+    "scene"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "unspecified",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 100000,
+    "max_vertices": 70000,
+    "max_objects": 512,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "dependencies": [
+    "designs/eiffel-tower.json"
+  ],
+  "design_reference": "designs/eiffel-tower.json",
+  "design_id": "eiffel-tower",
+  "design_dimensions_m": [
+    125,
+    125,
+    330
+  ],
+  "lighting_preview": false,
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 100000,
+  "max_vertices": 70000,
+  "max_objects": 512,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

@@ -1,0 +1,115 @@
+{
+  "id": "giza-pyramids",
+  "project": "geometry-v2-demo",
+  "category": "scene",
+  "description": "Tres pirámides de Giza por hiladas y Esfinge sobre meseta desértica",
+  "strategy": "procedural",
+  "dimensions_m": [
+    340,
+    290,
+    100
+  ],
+  "seed": 0,
+  "parameters": {
+    "pyramid_scale": 0.65,
+    "courses": 48,
+    "blocks_per_side": 24
+  },
+  "parts": [
+    {
+      "id": "Giza_Closed_Desert_Plateau",
+      "parent": "GizaPyramidsRoot",
+      "role": "one continuous closed rectangular desert plateau",
+      "strategy": "closed-masonry-assembly"
+    },
+    {
+      "id": "Giza_Pyramid_Foundation_Platforms",
+      "parent": "GizaPyramidsRoot",
+      "role": "plinths that overlap ground and pyramid bases",
+      "strategy": "closed-masonry-assembly"
+    },
+    {
+      "id": "Giza_Great_Pyramid",
+      "parent": "GizaPyramidsRoot",
+      "role": "largest closed limestone pyramid",
+      "strategy": "closed-masonry-assembly"
+    },
+    {
+      "id": "Giza_Khafre_Pyramid",
+      "parent": "GizaPyramidsRoot",
+      "role": "middle closed limestone pyramid",
+      "strategy": "closed-masonry-assembly"
+    },
+    {
+      "id": "Giza_Menkaure_Pyramid",
+      "parent": "GizaPyramidsRoot",
+      "role": "smallest closed limestone pyramid",
+      "strategy": "closed-masonry-assembly"
+    },
+    {
+      "id": "Giza_Sphinx_Stone_Body_and_Head",
+      "parent": "GizaPyramidsRoot",
+      "role": "eroded limestone Sphinx body, paws and head",
+      "strategy": "closed-masonry-assembly"
+    },
+    {
+      "id": "Giza_Sphinx_Headcloth_Details",
+      "parent": "GizaPyramidsRoot",
+      "role": "striped nemes headcloth and brow",
+      "strategy": "closed-masonry-assembly"
+    }
+  ],
+  "tags": [
+    "giza",
+    "pyramids",
+    "sphinx",
+    "desert",
+    "egypt",
+    "architecture",
+    "landmark"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "unspecified",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 100000,
+    "max_vertices": 70000,
+    "max_objects": 512,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "design_dimensions_m": [
+    340,
+    290,
+    100
+  ],
+  "dependencies": [
+    "designs/giza-pyramids.json"
+  ],
+  "design_reference": "designs/giza-pyramids.json",
+  "design_id": "giza-pyramids",
+  "lighting_preview": false,
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 100000,
+  "max_vertices": 70000,
+  "max_objects": 512,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

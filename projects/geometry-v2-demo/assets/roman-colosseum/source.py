@@ -128,6 +128,61 @@ def annular_deck(batch, outer_rx, outer_ry, inner_rx, inner_ry, z, thickness=.8,
             (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)))
 
 
+def annular_wall(batch, outer_rx, outer_ry, inner_rx, inner_ry, bottom, top,
+                 segments=144):
+    """Paño estructural ovalado continuo con caras interior y exterior."""
+    for i in range(segments):
+        a0, a1 = 2 * math.pi * i / segments, 2 * math.pi * (i + 1) / segments
+        points = [
+            (outer_rx * math.cos(a0), outer_ry * math.sin(a0)),
+            (outer_rx * math.cos(a1), outer_ry * math.sin(a1)),
+            (inner_rx * math.cos(a1), inner_ry * math.sin(a1)),
+            (inner_rx * math.cos(a0), inner_ry * math.sin(a0)),
+        ]
+        base = len(batch.vertices)
+        batch.vertices.extend((x, y, z) for z in (bottom, top) for x, y in points)
+        batch.faces.extend(tuple(base + j for j in f) for f in (
+            (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7),
+            (4, 5, 6, 7), (3, 2, 1, 0)))
+
+
+def solid_ellipse_floor(batch, rx, ry, bottom, top, segments=160):
+    """Losa ovalada maciza para dar cimentación estructural a la arena."""
+    base = len(batch.vertices)
+    batch.vertices.extend(((0, 0, bottom), (0, 0, top)))
+    for z in (bottom, top):
+        batch.vertices.extend((rx * math.cos(2 * math.pi * i / segments),
+                               ry * math.sin(2 * math.pi * i / segments), z)
+                              for i in range(segments))
+    lower, upper = base + 2, base + 2 + segments
+    for i in range(segments):
+        j = (i + 1) % segments
+        batch.faces.extend(((base, lower + j, lower + i),
+                            (base + 1, upper + i, upper + j),
+                            (lower + i, lower + j, upper + j, upper + i)))
+
+
+def cut_shaft_openings(obj, centers, size=4.6):
+    """Abre pasos cuadrados completos en losas macizas usando cortes booleanos."""
+    obj.select_set(True)
+    for x, y in centers:
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, 0))
+        cutter = bpy.context.object
+        cutter.name = 'Temporary_Hypogeum_Shaft_Cutter'
+        cutter.dimensions = (size, size, 20)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        modifier = obj.modifiers.new('Hypogeum_Access_Shaft', 'BOOLEAN')
+        modifier.operation = 'DIFFERENCE'
+        modifier.solver = 'EXACT'
+        modifier.object = cutter
+        cutter.select_set(False)
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+        bpy.data.objects.remove(cutter, do_unlink=True)
+    obj.select_set(False)
+
+
 def ellipse_floor(batch, rx, ry, z, segments=160):
     batch.vertices.append((0, 0, z))
     batch.vertices.extend((rx * math.cos(2 * math.pi * i / segments),
@@ -145,9 +200,16 @@ root['radial_aisles'] = AISLES
 root['facade_bays_per_level'] = BAYS
 root['arena_torches'] = TORCHES
 
+foundation = MeshBatch('Colosseum_Foundation_Slab', travertine)
+solid_ellipse_floor(foundation, 39.7, 28.7, -.85, .35, segments=128)
+foundation_obj = foundation.make()
+shaft_centers = [(-31, 0), (31, 0)]
+cut_shaft_openings(foundation_obj, shaft_centers)
+
 arena = MeshBatch('Colosseum_Arena', sand)
-ellipse_floor(arena, 40, 29, 1.15)
+solid_ellipse_floor(arena, 40, 29, .35, 1.15, segments=128)
 arena_obj = arena.make()
+cut_shaft_openings(arena_obj, shaft_centers)
 marks = MeshBatch('Colosseum_Arena_Rings', arena_mark)
 annular_deck(marks, 39.5, 28.5, 39.1, 28.1, 1.18, thickness=.06, segments=160)
 annular_deck(marks, 28, 20.3, 27.6, 19.9, 1.18, thickness=.06, segments=128)
@@ -198,12 +260,62 @@ aisle_obj['radial_aisles'] = AISLES
 gallery_obj = promenades.make()
 gallery_obj['gallery_levels'] = 2
 
+# Hypogeum: a stone-floored service spine, cross-passage and twelve side chambers.
+hypogeum = MeshBatch('Colosseum_Hypogeum_Passages', dark_stone)
+hypogeum_roofs = MeshBatch('Colosseum_Hypogeum_Roof_Covers', travertine)
+hypogeum.box((0, 0, -4.55), (1, 0, 0), (0, 1, 0), 68, 5.8, .7)
+hypogeum.box((0, 0, -4.55), (0, 1, 0), (-1, 0, 0), 4.8, 42, .7)
+# North/south passage walls are interrupted at regular doorways to six chambers each.
+door_centers = [-25, -15, -5, 5, 15, 25]
+wall_openings = [-25, -15, -5, 0, 5, 15, 25]
+for side in (-1, 1):
+    for left, right in zip([-34] + [x + 1.35 for x in wall_openings],
+                           [x - 1.35 for x in wall_openings] + [34]):
+        if right > left:
+            hypogeum.box(((left + right) / 2, side * 3.05, -2.7),
+                         (1, 0, 0), (0, 1, 0), right - left, .5, 3.3)
+    for x in door_centers:
+        hypogeum.box((x, side * 6.7, -4.25), (1, 0, 0), (0, 1, 0), 8.2, 7.0, .45)
+        # Side walls, with a 2.7 m doorway facing the main passage.
+        hypogeum.box((x - 4.1, side * 6.7, -2.7), (0, 1, 0), (-1, 0, 0), 7.0, .45, 3.3)
+        hypogeum.box((x + 4.1, side * 6.7, -2.7), (0, 1, 0), (-1, 0, 0), 7.0, .45, 3.3)
+        hypogeum.box((x, side * 10.0, -2.7), (1, 0, 0), (0, 1, 0), 8.2, .45, 3.3)
+        hypogeum.box((x - 2.75, side * 3.5, -2.7), (0, 1, 0), (-1, 0, 0), 2.1, .45, 3.3)
+        hypogeum.box((x + 2.75, side * 3.5, -2.7), (0, 1, 0), (-1, 0, 0), 2.1, .45, 3.3)
+        hypogeum_roofs.box((x, side * 6.7, -1.0), (1, 0, 0), (0, 1, 0), 8.2, 7.0, .4)
+for x in (-2.65, 2.65):
+    for side in (-1, 1):
+        hypogeum.box((x, side * 12.1, -2.7), (0, 1, 0), (1, 0, 0), 17.8, .5, 3.3)
+hypogeum_obj = hypogeum.make()
+hypogeum_obj['main_passage_length'] = 68
+hypogeum_obj['side_chamber_count'] = 12
+hypogeum_obj['cross_passage_count'] = 1
+hypogeum_roof_obj = hypogeum_roofs.make()
+hypogeum_roof_obj['covered_chambers'] = 12
+
+# Two compact spiral stairways link the arena through square floor hatches to the hypogeum.
+shaft_stairs = MeshBatch('Colosseum_Hypogeum_Shaft_Stairs', light_stone)
+stair_count = 0
+for center_x, center_y in shaft_centers:
+    step_total = 22
+    for index in range(step_total):
+        angle = 2 * math.pi * index / step_total
+        radial = Vector((math.cos(angle), math.sin(angle), 0))
+        tangent = Vector((-math.sin(angle), math.cos(angle), 0))
+        center = Vector((center_x, center_y, -4.35 + (index + .5) * 5.4 / step_total))
+        shaft_stairs.box(center + radial * 1.0, tangent, radial, 1.55, .76, .2)
+        stair_count += 1
+stairs_obj = shaft_stairs.make()
+stairs_obj['step_count'] = stair_count
+stairs_obj['entry_shafts'] = len(shaft_centers)
+
 # Facade: repeated piers, capitals, voussoirs, ring galleries and a high attic.
 piers = MeshBatch('Colosseum_Arcade_Piers', travertine)
 capitals = MeshBatch('Colosseum_Column_Capitals', light_stone)
 arches = MeshBatch('Colosseum_Arcade_Arch_Blocks', arch_stone)
 attic = MeshBatch('Colosseum_Attic_and_Parapet', travertine)
 windows = MeshBatch('Colosseum_Attic_Recesses', dark_stone)
+spandrels = MeshBatch('Colosseum_Continuous_Spandrel_Walls', travertine)
 outer_rx, outer_ry = 98, 78
 for level in range(3):
     floor_z = level * 18
@@ -231,6 +343,15 @@ for level in range(3):
     annular_deck(capitals, outer_rx + .6, outer_ry + .6,
                  outer_rx - .7, outer_ry - .7, floor_z + 17.95,
                  thickness=.45, segments=BAYS * 2)
+    # Masonry above the arch crown joins this arcade to the next storey.
+    annular_wall(spandrels, outer_rx + .15, outer_ry + .15,
+                 outer_rx - 7.9, outer_ry - 7.9 * outer_ry / outer_rx,
+                 floor_z + 11.85, floor_z + 16.45, segments=BAYS)
+
+# A continuous oval plinth visually and structurally seats the ground arcade.
+annular_wall(spandrels, outer_rx + .15, outer_ry + .15,
+             outer_rx - 7.9, outer_ry - 7.9 * outer_ry / outer_rx,
+             -1.1, -.05, segments=BAYS)
 
 for bay in range(BAYS):
     angle = 2 * math.pi * (bay + .5) / BAYS
@@ -247,6 +368,8 @@ capitals_obj = capitals.make()
 arches_obj = arches.make()
 attic_obj = attic.make()
 windows_obj = windows.make()
+spandrel_obj = spandrels.make()
+spandrel_obj['story_linking_wall_bands'] = 3
 
 # Sixteen stone-and-bronze braziers ring the sand; the flames remain separate Neon parts.
 torch_supports = MeshBatch('Colosseum_Brazier_Supports', bronze)
@@ -309,15 +432,22 @@ for torch_index, point in enumerate(torch_positions):
                              size=(.04, .12), spread_degrees=18)
 
 # Parent every exported mesh under a single editable scene root and keep world placement.
-parts = [arena_obj, marks_obj, seat_obj, aisle_obj, gallery_obj,
-         piers_obj, capitals_obj, arches_obj, attic_obj, windows_obj,
+parts = [foundation_obj, arena_obj, marks_obj, seat_obj, aisle_obj, gallery_obj,
+         hypogeum_obj, hypogeum_roof_obj, piers_obj, capitals_obj, arches_obj, attic_obj, windows_obj,
+         spandrel_obj, stairs_obj,
          torch_obj, wood_obj, outer_flame_obj, inner_flame_obj]
 part_roles = {
+    foundation_obj.name: 'load-bearing oval arena foundation slab',
     arena_obj.name: 'open central arena floor', marks_obj.name: 'arena competition markings',
     seat_obj.name: 'individual stone seating blocks', aisle_obj.name: 'clear radial access stairs',
-    gallery_obj.name: 'upper circulation galleries', piers_obj.name: 'three-level arcade supports',
+    gallery_obj.name: 'upper circulation galleries',
+    hypogeum_obj.name: 'underground passage and twelve service chambers',
+    hypogeum_roof_obj.name: 'stone roof slabs over the hypogeum chambers',
+    stairs_obj.name: 'two spiral arena access stairways to the hypogeum',
+    piers_obj.name: 'three-level arcade supports',
     capitals_obj.name: 'capitals and continuous cornices', arches_obj.name: 'curved voussoir arch rings',
     attic_obj.name: 'upper attic facade and parapet', windows_obj.name: 'recessed attic panels',
+    spandrel_obj.name: 'continuous masonry joining arcade storeys and plinth',
     torch_obj.name: 'brazier stands and light hosts', wood_obj.name: 'charred brazier cores',
     outer_flame_obj.name: 'outer orange fire mesh', inner_flame_obj.name: 'inner gold fire mesh',
 }

@@ -20,4 +20,21 @@ Un asset puede declarar `skinning_check` para hacer que `validate` falle ante de
 }
 ```
 
-La prueba de integración cubre una jerarquía con rama independiente, generación de pesos, normalización, detección del límite de influencias y el gate declarativo. El pesador no implementa IK/FK, transferencia, controles, pesos por secciones semánticas o reparación de colapsos de articulaciones. Tampoco certifica deformación visual ni importación y reproducción en Roblox. Requiere revisar las poses del asset y probarlas en su destino.
+También se pueden muestrear poses representativas en el gate. Las métricas de aristas comparan cada pose con la primera; el desplazamiento se normaliza por la diagonal del bounds inicial. `min_triangle_area` se mide en unidades cuadradas Blender.
+
+```json
+{
+  "skinning_check": {
+    "mesh": "dragon_body",
+    "armature": "dragon_rig",
+    "pose_check": {
+      "frames": [1, 8, 16],
+      "min_edge_ratio": 0.05,
+      "max_edge_ratio": 4.0,
+      "max_displacement_ratio": 4.0
+    }
+  }
+}
+```
+
+La prueba de integración cubre una jerarquía con rama independiente, generación de pesos, normalización, detección del límite de influencias y el gate declarativo. La validación de poses revisa topología evaluada, desplazamiento, estiramiento/colapso de aristas y áreas triangulares; la prueba fuerza y detecta un colapso, y verifica restaurar el frame previo. El pesador no implementa IK/FK, transferencia, controles ni pesos por secciones semánticas. Estos límites geométricos no detectan colisiones ni certifican deformación visual o importación/reproducción en Roblox. Requiere revisar las poses del asset y probarlas en su destino.

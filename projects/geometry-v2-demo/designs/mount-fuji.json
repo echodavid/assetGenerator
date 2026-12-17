@@ -1,0 +1,128 @@
+{
+  "request": "Monte Fuji de escala física y paisaje completo: estratovolcán de 3776 m con cono reconocible, cráter de cumbre, capa de nieve, barrancos de lava y pedregal; bosque y pie de montaña, cinco lagos, costa, pueblos y santuarios; rutas de ascenso con estaciones y refugios. Escena grande, detallada y continua, optimizada como mapa Roblox.",
+  "category": "scene",
+  "purpose": "Mapa monumental japonés explorable que combine montaña, volcanología, paisaje natural y patrimonio cultural del Fuji",
+  "dimensions_m": [
+    40000,
+    40000,
+    3776
+  ],
+  "silhouette": "Estratovolcán solitario casi simétrico, muy ancho en la base, cumbre nevada y cráter circular; cinco lagos y llanura boscosa en el entorno amplio",
+  "components": [
+    {
+      "id": "fuji-terrain",
+      "role": "terreno regional continuo, superficie de llanura y estratovolcán cerrado con cráter"
+    },
+    {
+      "id": "snow-cap",
+      "role": "nieve irregular en la zona de cumbre, siguiendo las laderas y el borde del cráter"
+    },
+    {
+      "id": "lava-gullies",
+      "role": "barrancos radiales de lava, coladas y conos parásitos del entorno"
+    },
+    {
+      "id": "fuji-five-lakes",
+      "role": "cinco lagos diferenciados con costas cerradas integradas con el terreno"
+    },
+    {
+      "id": "vegetation-zones",
+      "role": "bosques de coníferas y Aokigahara en la franja baja, transición a roca desnuda arriba"
+    },
+    {
+      "id": "climbing-routes",
+      "role": "cuatro rutas de ascenso reconocibles con trazados continuos, estaciones y refugios apoyados"
+    },
+    {
+      "id": "summit-culture",
+      "role": "sendero circular del cráter, hitos y santuario de cumbre"
+    },
+    {
+      "id": "foothill-settlements",
+      "role": "pueblos, casas, caminos, puentes, estación y santuarios Sengen al pie"
+    }
+  ],
+  "materials": [
+    {
+      "role": "volcán",
+      "description": "tierra volcánica marrón oscura, scoria roja apagada y roca gris carbón"
+    },
+    {
+      "role": "nieve",
+      "description": "blanco frío con transición orgánica irregular en la zona alta"
+    },
+    {
+      "role": "bosque",
+      "description": "coníferas verde pino y verde profundo, follaje variado"
+    },
+    {
+      "role": "agua",
+      "description": "lagos azul profundo con ribera legible"
+    },
+    {
+      "role": "construcciones",
+      "description": "madera japonesa oscura, piedra volcánica y techos tradicionales sobrios"
+    }
+  ],
+  "detail_level": "high",
+  "target": "roblox",
+  "strategy": "procedural",
+  "functional_requirements": [
+    "respetar 3776 m de altura real y proporción ancha de estratovolcán en dimensiones de escena de 40 km",
+    "terreno principal continuo, cerrado y sin agujeros topológicos; cráter como depresión del relieve, no hueco de malla abierto",
+    "capas de nieve, bosque, roca, agua y suelo no deben producir espacios vacíos ni geometría flotante",
+    "costas, senderos y rutas deben apoyarse o solaparse de forma verificada sobre terreno",
+    "cabañas, estaciones, santuarios, casas y puentes deben tener cimientos en contacto con la superficie",
+    "conservar presupuesto de escena Roblox y geometría exportable por partes agrupadas"
+  ],
+  "acceptance_criteria": [
+    "vista de conjunto reconoce Fuji, el cráter y los cinco lagos; vistas cercanas muestran refugios, santuarios y superficies de suelo continuas",
+    "terreno principal tiene una componente, es manifold y está cerrado",
+    "rutas, construcciones, riberas y zonas de nieve tienen pruebas geométricas de contacto o contención esperada",
+    "calidad sin warnings y exportaciones GLB/FBX reimportan conservando dimensiones, jerarquía y materiales",
+    "presupuesto máximo 100000 triángulos, 70000 vértices y 512 objetos"
+  ],
+  "schema_version": 1,
+  "id": "mount-fuji",
+  "project": "geometry-v2-demo",
+  "style": {
+    "id": "generic-stylized",
+    "palette": {
+      "primary": "#4F6D7A",
+      "secondary": "#C0D6DF",
+      "accent": "#D4A373",
+      "dark": "#293241",
+      "light": "#F4F1DE"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "scene",
+    "budget": {
+      "max_triangles": 100000,
+      "max_vertices": 70000,
+      "max_objects": 512
+    }
+  },
+  "generator_candidates": [
+    {
+      "id": "terrain-grid",
+      "name": "Seeded fractal terrain grid",
+      "category": "environment",
+      "symbol": "terrain_grid",
+      "score": 8,
+      "category_match": false,
+      "matched_terms": [
+        "dimensiones",
+        "malla",
+        "terrain",
+        "terreno"
+      ],
+      "dimension_fit_percent": 99.92
+    }
+  ],
+  "status": "design-ready"
+}

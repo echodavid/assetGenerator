@@ -67,4 +67,32 @@ for filename, position, target, lens in views:
     bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(camera, do_unlink=True)
 
+# Technical cutaway: hide above-ground meshes only in this render so reviewers
+# can inspect the underground floor plan; the saved model and exports are untouched.
+for obj in scene.objects:
+    if obj.type == 'MESH' and obj.name != 'Colosseum_Hypogeum_Passages':
+        obj.hide_render = True
+underground_camera_location = (0, 0, 48)
+underground_target = (0, 0, -3.2)
+bpy.ops.object.light_add(type='AREA', location=(0, -8, 30))
+underground_fill = bpy.context.object
+underground_fill.name = 'Hypogeum_Cutaway_Fill'
+underground_fill.data.energy = 85000
+underground_fill.data.shape = 'DISK'
+underground_fill.data.size = 48
+underground_fill.data.color = (1.0, .72, .46)
+underground_fill.rotation_euler = (Vector(underground_target) - underground_fill.location).to_track_quat('-Z', 'Y').to_euler()
+bpy.ops.object.camera_add(location=underground_camera_location)
+camera = bpy.context.object
+camera.name = 'HeroCamera_HypogeumCutaway'
+camera.data.type = 'ORTHO'
+camera.data.ortho_scale = 94
+camera.data.clip_start = .1
+camera.data.clip_end = 1000
+camera.rotation_euler = (Vector(underground_target) - camera.location).to_track_quat('-Z', 'Y').to_euler()
+scene.camera = camera
+scene.render.filepath = str(output / 'hypogeum-cutaway.png')
+bpy.ops.render.render(write_still=True)
+bpy.data.objects.remove(camera, do_unlink=True)
+
 print('Roman Colosseum hero PNGs saved in', output)

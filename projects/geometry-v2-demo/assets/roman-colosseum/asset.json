@@ -2,32 +2,155 @@
   "id": "roman-colosseum",
   "project": "geometry-v2-demo",
   "category": "scene",
-  "description": "Escena completa de anfiteatro romano con arcadas, arena, gradas con plazas individuales, corredores y fuego luminoso",
+  "description": "Coliseo romano completo con arena cimentada, hipogeo transitable, doce cámaras, muros de enlace, arcadas, asientos y fuego",
   "strategy": "procedural",
-  "dimensions_m": [56.0, 45.0, 17.0],
-  "seed": 0,
-  "parameters": {"rows": 27, "bays": 72, "aisles": 8, "torches": 16},
-  "dependencies": ["designs/roman-colosseum.json"],
-  "parts": [
-    {"id": "Colosseum_Arena", "parent": "ColosseumRoot", "role": "open central arena floor", "strategy": "elliptical-ground"},
-    {"id": "Colosseum_Arena_Rings", "parent": "ColosseumRoot", "role": "arena competition markings", "strategy": "procedural-mesh"},
-    {"id": "Colosseum_Individual_Seats", "parent": "ColosseumRoot", "role": "individual stone seating blocks", "strategy": "parametric-seating"},
-    {"id": "Colosseum_Radial_Aisle_Steps", "parent": "ColosseumRoot", "role": "clear radial access stairs", "strategy": "radial-circulation"},
-    {"id": "Colosseum_Upper_Promenades", "parent": "ColosseumRoot", "role": "upper circulation galleries", "strategy": "elliptical-rings"},
-    {"id": "Colosseum_Arcade_Piers", "parent": "ColosseumRoot", "role": "three-level arcade supports", "strategy": "repeated-structural-bays"},
-    {"id": "Colosseum_Column_Capitals", "parent": "ColosseumRoot", "role": "capitals and continuous cornices", "strategy": "classical-ornament"},
-    {"id": "Colosseum_Arcade_Arch_Blocks", "parent": "ColosseumRoot", "role": "curved voussoir arch rings", "strategy": "segmented-arches"},
-    {"id": "Colosseum_Attic_and_Parapet", "parent": "ColosseumRoot", "role": "upper attic facade and parapet", "strategy": "upper-facade"},
-    {"id": "Colosseum_Attic_Recesses", "parent": "ColosseumRoot", "role": "recessed attic panels", "strategy": "facade-detail"},
-    {"id": "Colosseum_Brazier_Supports", "parent": "ColosseumRoot", "role": "brazier stands and light hosts", "strategy": "repeated-light-props"},
-    {"id": "Colosseum_Brazier_Charred_Cores", "parent": "ColosseumRoot", "role": "charred brazier cores", "strategy": "procedural-mesh"},
-    {"id": "Colosseum_Flames_Orange", "parent": "ColosseumRoot", "role": "outer orange fire mesh", "strategy": "emissive-flame"},
-    {"id": "Colosseum_Flames_Gold", "parent": "ColosseumRoot", "role": "inner gold fire mesh", "strategy": "emissive-flame"}
+  "dimensions_m": [
+    57.4,
+    46.2,
+    18.6
   ],
-  "tags": ["roman", "colosseum", "amphitheater", "architecture", "scene", "seating", "fire", "lighting"],
+  "seed": 0,
+  "parameters": {
+    "rows": 27,
+    "bays": 72,
+    "aisles": 8,
+    "torches": 16
+  },
+  "dependencies": [
+    "designs/roman-colosseum.json"
+  ],
+  "parts": [
+    {
+      "id": "Colosseum_Continuous_Spandrel_Walls",
+      "parent": "ColosseumRoot",
+      "role": "continuous masonry joining arcade storeys and plinth",
+      "strategy": "continuous-story-walls"
+    },
+    {
+      "id": "Colosseum_Hypogeum_Passages",
+      "parent": "ColosseumRoot",
+      "role": "underground passage and twelve service chambers",
+      "strategy": "underground-circulation"
+    },
+    {
+      "id": "Colosseum_Foundation_Slab",
+      "parent": "ColosseumRoot",
+      "role": "load-bearing oval arena foundation slab",
+      "strategy": "elliptical-solid-foundation"
+    },
+    {
+      "id": "Colosseum_Hypogeum_Roof_Covers",
+      "parent": "ColosseumRoot",
+      "role": "stone roof slabs over the hypogeum chambers",
+      "strategy": "chamber-roof-covers"
+    },
+    {
+      "id": "Colosseum_Hypogeum_Shaft_Stairs",
+      "parent": "ColosseumRoot",
+      "role": "two spiral arena access stairways to the hypogeum",
+      "strategy": "spiral-hatch-access"
+    },
+    {
+      "id": "Colosseum_Arena",
+      "parent": "ColosseumRoot",
+      "role": "open central arena floor",
+      "strategy": "elliptical-ground"
+    },
+    {
+      "id": "Colosseum_Arena_Rings",
+      "parent": "ColosseumRoot",
+      "role": "arena competition markings",
+      "strategy": "procedural-mesh"
+    },
+    {
+      "id": "Colosseum_Individual_Seats",
+      "parent": "ColosseumRoot",
+      "role": "individual stone seating blocks",
+      "strategy": "parametric-seating"
+    },
+    {
+      "id": "Colosseum_Radial_Aisle_Steps",
+      "parent": "ColosseumRoot",
+      "role": "clear radial access stairs",
+      "strategy": "radial-circulation"
+    },
+    {
+      "id": "Colosseum_Upper_Promenades",
+      "parent": "ColosseumRoot",
+      "role": "upper circulation galleries",
+      "strategy": "elliptical-rings"
+    },
+    {
+      "id": "Colosseum_Arcade_Piers",
+      "parent": "ColosseumRoot",
+      "role": "three-level arcade supports",
+      "strategy": "repeated-structural-bays"
+    },
+    {
+      "id": "Colosseum_Column_Capitals",
+      "parent": "ColosseumRoot",
+      "role": "capitals and continuous cornices",
+      "strategy": "classical-ornament"
+    },
+    {
+      "id": "Colosseum_Arcade_Arch_Blocks",
+      "parent": "ColosseumRoot",
+      "role": "curved voussoir arch rings",
+      "strategy": "segmented-arches"
+    },
+    {
+      "id": "Colosseum_Attic_and_Parapet",
+      "parent": "ColosseumRoot",
+      "role": "upper attic facade and parapet",
+      "strategy": "upper-facade"
+    },
+    {
+      "id": "Colosseum_Attic_Recesses",
+      "parent": "ColosseumRoot",
+      "role": "recessed attic panels",
+      "strategy": "facade-detail"
+    },
+    {
+      "id": "Colosseum_Brazier_Supports",
+      "parent": "ColosseumRoot",
+      "role": "brazier stands and light hosts",
+      "strategy": "repeated-light-props"
+    },
+    {
+      "id": "Colosseum_Brazier_Charred_Cores",
+      "parent": "ColosseumRoot",
+      "role": "charred brazier cores",
+      "strategy": "procedural-mesh"
+    },
+    {
+      "id": "Colosseum_Flames_Orange",
+      "parent": "ColosseumRoot",
+      "role": "outer orange fire mesh",
+      "strategy": "emissive-flame"
+    },
+    {
+      "id": "Colosseum_Flames_Gold",
+      "parent": "ColosseumRoot",
+      "role": "inner gold fire mesh",
+      "strategy": "emissive-flame"
+    }
+  ],
+  "tags": [
+    "roman",
+    "colosseum",
+    "amphitheater",
+    "architecture",
+    "scene",
+    "seating",
+    "fire",
+    "lighting"
+  ],
   "style": "generic-stylized",
   "approval": "draft",
-  "provenance": {"origin": "procedural-project", "license": null},
+  "provenance": {
+    "origin": "procedural-project",
+    "license": null
+  },
   "target": "roblox",
   "target_profile_values": {
     "unit_scale_m": 0.28,

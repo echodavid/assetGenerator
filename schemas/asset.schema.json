@@ -112,7 +112,19 @@
         "mesh": {"type": "string", "minLength": 1},
         "armature": {"type": "string", "minLength": 1},
         "max_influences": {"type": "integer", "minimum": 1, "maximum": 32},
-        "tolerance": {"type": "number", "exclusiveMinimum": 0}
+        "tolerance": {"type": "number", "exclusiveMinimum": 0},
+        "pose_check": {
+          "type": "object", "required": ["frames"],
+          "properties": {
+            "frames": {"type": "array", "minItems": 2, "maxItems": 101,
+                        "uniqueItems": true, "items": {"type": "integer"}},
+            "max_vertices": {"type": "integer", "minimum": 1},
+            "min_edge_ratio": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+            "max_edge_ratio": {"type": "number", "minimum": 1},
+            "max_displacement_ratio": {"type": "number", "exclusiveMinimum": 0},
+            "min_triangle_area": {"type": "number", "minimum": 0}
+          }, "additionalProperties": false
+        }
       }, "additionalProperties": false
     },
     "glb_required_channels": {

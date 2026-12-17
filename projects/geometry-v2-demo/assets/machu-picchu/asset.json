@@ -1,0 +1,126 @@
+{
+  "id": "machu-picchu",
+  "project": "geometry-v2-demo",
+  "category": "scene",
+  "description": "Ciudadela de Machu Picchu con doce casas, terrazas y montaña andina de dos cumbres",
+  "strategy": "procedural",
+  "dimensions_m": [
+    240,
+    190,
+    145
+  ],
+  "seed": 0,
+  "parameters": {
+    "grid_x": 49,
+    "grid_y": 39
+  },
+  "parts": [
+    {
+      "id": "MachuPicchu_Mountain_Terrain",
+      "parent": "MachuPicchuRoot",
+      "role": "closed Andean mountain terrain with two summits",
+      "strategy": "closed-terrain-and-terrace-assembly"
+    },
+    {
+      "id": "MachuPicchu_Terrace_01",
+      "parent": "MachuPicchuRoot",
+      "role": "first continuous agricultural terrace",
+      "strategy": "closed-terrain-and-terrace-assembly"
+    },
+    {
+      "id": "MachuPicchu_Terrace_02",
+      "parent": "MachuPicchuRoot",
+      "role": "second continuous agricultural terrace",
+      "strategy": "closed-terrain-and-terrace-assembly"
+    },
+    {
+      "id": "MachuPicchu_Terrace_03",
+      "parent": "MachuPicchuRoot",
+      "role": "third continuous agricultural terrace",
+      "strategy": "closed-terrain-and-terrace-assembly"
+    },
+    {
+      "id": "MachuPicchu_Terrace_04",
+      "parent": "MachuPicchuRoot",
+      "role": "upper citadel terrace",
+      "strategy": "closed-terrain-and-terrace-assembly"
+    },
+    {
+      "id": "MachuPicchu_Stone_Connecting_Stairs",
+      "parent": "MachuPicchuRoot",
+      "role": "switchback stone stairs between terrace elevations",
+      "strategy": "closed-terrain-and-terrace-assembly"
+    },
+    {
+      "id": "MachuPicchu_Stone_Buildings_and_Temple",
+      "parent": "MachuPicchuRoot",
+      "role": "twelve stone buildings, open doors and Sun Temple",
+      "strategy": "closed-terrain-and-terrace-assembly"
+    },
+    {
+      "id": "MachuPicchu_Gabled_Thatch_Roofs",
+      "parent": "MachuPicchuRoot",
+      "role": "pitched roofs over the citadel houses",
+      "strategy": "closed-terrain-and-terrace-assembly"
+    },
+    {
+      "id": "MachuPicchu_Summit_Marker",
+      "parent": "MachuPicchuRoot",
+      "role": "summit monument placed at sampled terrain surface",
+      "strategy": "closed-terrain-and-terrace-assembly"
+    }
+  ],
+  "tags": [
+    "machu-picchu",
+    "inca",
+    "mountain",
+    "andes",
+    "terraces",
+    "architecture",
+    "landmark"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "unspecified",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 100000,
+    "max_vertices": 70000,
+    "max_objects": 512,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "design_dimensions_m": [
+    240,
+    190,
+    145
+  ],
+  "dependencies": [
+    "designs/machu-picchu.json"
+  ],
+  "design_reference": "designs/machu-picchu.json",
+  "design_id": "machu-picchu",
+  "lighting_preview": false,
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 100000,
+  "max_vertices": 70000,
+  "max_objects": 512,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

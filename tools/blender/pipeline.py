@@ -412,12 +412,12 @@ if command == 'validate':
         unit_scale = metadata.get('unit_scale_m', 1.0)
         if isinstance(unit_scale, bool) or not isinstance(unit_scale, (int, float)) or not math.isfinite(unit_scale) or unit_scale <= 0:
             raise ValueError('unit_scale_m debe ser un número positivo y finito')
-        dimensions = [value * unit_scale for value in dimensions] if dimensions else None
+        dimensions_physical = [float(value) * float(unit_scale) for value in dimensions] if dimensions else None
         target = metadata.get('dimensions_m')
         if target is not None:
             if not isinstance(target, list) or len(target) != 3 or any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x <= 0 for x in target):
                 raise ValueError('dimensions_m debe contener tres números positivos')
-            if dimensions and any(abs(a-b) > max(b * 0.05, 0.001) for a, b in zip(dimensions, target)):
+            if dimensions_physical and any(abs(a-b) > max(b * 0.05, 0.001) for a, b in zip(dimensions_physical, target)):
                 warnings.append('Las dimensiones físicas difieren más del 5% del objetivo según unit_scale_m')
     manifest_parts = metadata.get('parts', [])
     if not isinstance(manifest_parts, list):
@@ -622,7 +622,24 @@ if command == 'validate':
             if skinning_report['status'] != 'pass':
                 errors.extend('Skinning {}: {}'.format(skinning['mesh'], error)
                               for error in skinning_report['errors'])
-    report = {'status': 'pass' if not errors else 'fail', 'target': metadata.get('target', 'custom'), 'budget_basis': metadata.get('target_budget_basis', 'asset_metadata'), 'budgets': {key: metadata[key] for key in ('max_triangles', 'max_vertices', 'max_objects') if key in metadata}, 'objects': len(meshes), 'materials': len(material_names), 'textures': textures, 'missing_textures': missing_textures, 'scene_objects': len(bpy.context.scene.objects), 'declared_parts': len(manifest_parts), 'generated_parts': len(generated_parts), 'validated_parts': len(parts), 'component_graph': [{'id': part.get('id'), 'parent': part.get('parent'), 'role': part.get('role')} for part in parts if isinstance(part, dict)], 'declared_pivots': declared_pivots, 'pivot_metrics': pivot_metrics, 'connection_metrics': connection_metrics, 'clearance_checks': clearance_checks if metadata else [], 'animation_check': animation_report, 'deformation_check': deformation_report, 'skinning_check': skinning_report, 'errors': errors, 'vertices': vertices, 'triangles': triangles, 'dimensions': dimensions, 'nonfinite_vertices': nonfinite, 'degenerate_triangles': degenerate, 'topology': topology, 'mesh_topology': mesh_topology, 'aabb_overlap_candidates': aabb_overlaps, 'surface_intersection_candidates': surface_intersections, 'volume_containment_candidates': volume_containment, 'warnings': warnings, 'visual_review': 'not assessed', 'limitations': ['Las métricas topológicas son diagnósticas: bordes abiertos, componentes múltiples y aristas no manifold no se rechazan automáticamente', 'Los candidatos AABB pueden ser falsos positivos; BVH informa cruces de superficie y el muestreo de rayos detecta contención completa entre mallas de un único shell cerrado, outward y sin cruces. La contención parcial, cavidades, shells múltiples y contactos coplanares degenerados pueden quedar sin clasificar', 'clearance_regions usa AABB conservadora: puede rechazar falsos positivos en mallas rotadas o cóncavas; declara check_objects como candidatos relevantes y deja margen de tolerancia geométrica', 'Los componentes automáticos aplican solo a fuentes generadas cuyo callable devuelve (objeto_raíz, lista_de_objetos); el manifest parts manual prevalece', 'UV sin área se reportan por malla pero no fallan; la necesidad de UV depende del flujo de material/destino', 'Las comprobaciones declaradas de pivote y conexión miden geometría; no prueban simulación de juntas ni requisitos específicos del destino']}
+            pose_check = skinning.get('pose_check')
+            if pose_check:
+                from animation_validation import inspect_rigged_deformation
+                try:
+                    pose_report = inspect_rigged_deformation(
+                        skin_mesh, armature, pose_check['frames'],
+                        max_vertices=pose_check.get('max_vertices', 100000),
+                        min_edge_ratio=pose_check.get('min_edge_ratio', 0.05),
+                        max_edge_ratio=pose_check.get('max_edge_ratio', 4.0),
+                        max_displacement_ratio=pose_check.get('max_displacement_ratio', 4.0),
+                        min_triangle_area=pose_check.get('min_triangle_area', 1e-10))
+                except ValueError as exc:
+                    pose_report = {'status': 'fail', 'errors': [str(exc)]}
+                skinning_report['pose_check'] = pose_report
+                if pose_report['status'] != 'pass':
+                    errors.extend('Pose {}: {}'.format(skinning['mesh'], error)
+                                  for error in pose_report['errors'])
+    report = {'status': 'pass' if not errors else 'fail', 'target': metadata.get('target', 'custom'), 'budget_basis': metadata.get('target_budget_basis', 'asset_metadata'), 'budgets': {key: metadata[key] for key in ('max_triangles', 'max_vertices', 'max_objects') if key in metadata}, 'objects': len(meshes), 'materials': len(material_names), 'textures': textures, 'missing_textures': missing_textures, 'scene_objects': len(bpy.context.scene.objects), 'declared_parts': len(manifest_parts), 'generated_parts': len(generated_parts), 'validated_parts': len(parts), 'component_graph': [{'id': part.get('id'), 'parent': part.get('parent'), 'role': part.get('role')} for part in parts if isinstance(part, dict)], 'declared_pivots': declared_pivots, 'pivot_metrics': pivot_metrics, 'connection_metrics': connection_metrics, 'clearance_checks': clearance_checks if metadata else [], 'animation_check': animation_report, 'deformation_check': deformation_report, 'skinning_check': skinning_report, 'errors': errors, 'vertices': vertices, 'triangles': triangles, 'dimensions': dimensions_physical, 'nonfinite_vertices': nonfinite, 'degenerate_triangles': degenerate, 'topology': topology, 'mesh_topology': mesh_topology, 'aabb_overlap_candidates': aabb_overlaps, 'surface_intersection_candidates': surface_intersections, 'volume_containment_candidates': volume_containment, 'warnings': warnings, 'visual_review': 'not assessed', 'limitations': ['Las métricas topológicas son diagnósticas: bordes abiertos, componentes múltiples y aristas no manifold no se rechazan automáticamente', 'Los candidatos AABB pueden ser falsos positivos; BVH informa cruces de superficie y el muestreo de rayos detecta contención completa entre mallas de un único shell cerrado, outward y sin cruces. La contención parcial, cavidades, shells múltiples y contactos coplanares degenerados pueden quedar sin clasificar', 'clearance_regions usa AABB conservadora: puede rechazar falsos positivos en mallas rotadas o cóncavas; declara check_objects como candidatos relevantes y deja margen de tolerancia geométrica', 'Los componentes automáticos aplican solo a fuentes generadas cuyo callable devuelve (objeto_raíz, lista_de_objetos); el manifest parts manual prevalece', 'UV sin área se reportan por malla pero no fallan; la necesidad de UV depende del flujo de material/destino', 'Las comprobaciones declaradas de pivote y conexión miden geometría; no prueban simulación de juntas ni requisitos específicos del destino']}
     (asset / 'validation.json').write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
     print(json.dumps(report))
     if report['status'] != 'pass':

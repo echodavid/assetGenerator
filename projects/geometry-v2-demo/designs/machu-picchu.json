@@ -1,0 +1,89 @@
+{
+  "request": "Machu Picchu completo sobre una montaña andina doble, con terrazas agrícolas escalonadas, ciudadela de piedra, plazas, casas y templo",
+  "category": "scene",
+  "purpose": "Paisaje y hito arqueológico recorrible para un nivel Roblox",
+  "dimensions_m": [
+    240,
+    190,
+    145
+  ],
+  "silhouette": "Montaña verde y rocosa de dos picos, con una ciudadela de terrazas rectangulares incrustada en una cresta y construcciones de piedra con techos a dos aguas",
+  "components": [
+    {
+      "id": "mountain",
+      "role": "malla de terreno continua, cerrada y con dos cumbres"
+    },
+    {
+      "id": "terraces",
+      "role": "cuatro plataformas agrícolas escalonadas con muros de contención"
+    },
+    {
+      "id": "stairs",
+      "role": "escaleras de piedra que enlazan las cotas de las terrazas"
+    },
+    {
+      "id": "citadel",
+      "role": "doce casas de piedra, plaza central y templo semicircular"
+    },
+    {
+      "id": "summit-marker",
+      "role": "monumento de piedra en una cumbre"
+    }
+  ],
+  "materials": [
+    {
+      "role": "montaña",
+      "description": "pradera andina verde en laderas bajas y roca gris verdosa en cumbres"
+    },
+    {
+      "role": "terrazas y casas",
+      "description": "bloques de granito gris cálido y piedra musgosa"
+    },
+    {
+      "role": "techos",
+      "description": "tejado de paja/terracota discreto en marrón cálido"
+    }
+  ],
+  "detail_level": "high",
+  "target": "roblox",
+  "strategy": "procedural",
+  "functional_requirements": [
+    "mantener una superficie de montaña cerrada sin bordes abiertos",
+    "apoyar terrazas, casas y monumento directamente en las superficies declaradas",
+    "unir las cuatro cotas de cultivo con peldaños solapados y escaleras transitables",
+    "mantener abiertas las puertas y plazas sin muros flotantes ni pisos separados"
+  ],
+  "acceptance_criteria": [
+    "la ciudadela y dos picos se distinguen en la hoja de contacto desde 3/4 y planta",
+    "las mallas de terreno son cerradas y no tienen aristas de borde",
+    "muros, plataformas, escaleras y edificios se tocan en muestras verificables con ray-casting",
+    "quality y round-trip GLB/FBX pasan el presupuesto Roblox de escena"
+  ],
+  "schema_version": 1,
+  "id": "machu-picchu",
+  "project": "geometry-v2-demo",
+  "style": {
+    "id": "generic-stylized",
+    "palette": {
+      "primary": "#4F6D7A",
+      "secondary": "#C0D6DF",
+      "accent": "#D4A373",
+      "dark": "#293241",
+      "light": "#F4F1DE"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "scene",
+    "budget": {
+      "max_triangles": 100000,
+      "max_vertices": 70000,
+      "max_objects": 512
+    }
+  },
+  "generator_candidates": [],
+  "status": "design-ready"
+}

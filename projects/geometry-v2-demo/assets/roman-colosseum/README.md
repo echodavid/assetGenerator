@@ -1,35 +1,21 @@
 # Coliseo romano procedural
 
-Escena completa de validación para `expansion.md`, con fuentes editables en `source.py` y brief en `projects/geometry-v2-demo/designs/roman-colosseum.json`.
+Escena de validación arquitectónica de `expansion.md`, con fuente editable en `source.py` y brief en `projects/geometry-v2-demo/designs/roman-colosseum.json`.
 
-## Componentes generados
+## Estructura
 
-- Arena elíptica abierta con marcas de competición.
-- **3,320 bloques asiento individuales** en 25 filas útiles, divididas por dos galerías.
-- Ocho escalinatas radiales continuas entre las plazas.
-- Fachada de tres niveles, 72 vanos por nivel, arcos segmentados, pilares, galerías y ático.
-- 16 braseros con llama geométrica naranja/dorada emisiva, 16 PointLights con perfil `flicker` y 8 emisores de chispas en el sidecar Roblox.
-- 14 mallas semánticas bajo un root para mantener la escena ordenada y editable.
+- Arena elíptica con piso de competición y una losa de cimentación de piedra de 1.2 m.
+- **3,320 bloques asiento individuales** en 25 filas útiles, dos galerías y ocho escalinatas radiales.
+- Fachada ovalada de tres niveles: 216 vanos arqueados, pilares, cornisas y ático.
+- Muros continuos sobre las claves de los arcos que conectan los niveles; zócalo perimetral que apoya la arquería inferior.
+- Hipogeo a cuatro metros bajo la arena: corredor principal con piso, un cruce con muros, doce cámaras laterales con puertas y dos escaleras de caracol que suben a la arena por aberturas en las losas.
+- 16 braseros con llamas geométricas emisivas, 16 PointLights con perfil `flicker` y ocho emisores de chispas para Roblox.
+- **19 mallas semánticas** bajo un único root editable.
 
-## Evidencia local
+## Validación
 
-`python3 tools/studio.py quality roman-colosseum --project geometry-v2-demo` pasa build, validación, render y export. La última validación midió 93,496 triángulos, 62,097 vértices y dimensiones físicas 57.39 × 46.15 × 17.25 m; está dentro del presupuesto de inicio de escena Roblox configurado en este repositorio y sin avisos de dimensión.
+El test de integración reconstruye desde `source.py`, exige los asientos, pasillos, cimentación, muros de unión e hipogeo, verifica el presupuesto y los efectos, y reimporta GLB/FBX para comprobar las 17 mallas.
 
-El test `test_roman_colosseum_scene_has_seating_circulation_fire_and_budgeted_exports` reconstruye la escena, exige >=3,000 plazas, ocho pasillos, límites de geometría, los 16 focos y ocho emisores, y reimporta GLB/FBX en Blender para comprobar las 14 mallas y los componentes clave.
+Renders automáticos en `renders/contact-sheet.png` y vistas heroicas en `renders/interior-arena-north.png`, `interior-arena-south.png`, `exterior-courtyard.png` y `hypogeum-cutaway.png`. La fachada exterior se debe revisar desde los renders tras la regeneración de esta iteración. El PNG estándar mira el Coliseo desde arriba y no enseña el hipogeo: para inspeccionar el subsuelo hace falta una vista de corte/cámara específica o verlo desde el modelo abierto.
 
-Renders principales:
-
-- `renders/contact-sheet.png`: seis vistas automáticas.
-- `renders/interior-arena-north.png` y `renders/interior-arena-south.png`: vistas a nivel de arena, 1280 × 960.
-- `renders/exterior-courtyard.png`: vista exterior completa, 1280 × 960.
-
-Para regenerar las tres vistas interiores/exteriores después de `quality`:
-
-```sh
-/Volumes/david/Blender.app/Contents/MacOS/Blender --background \
-  projects/geometry-v2-demo/assets/roman-colosseum/model.blend \
-  --python projects/geometry-v2-demo/render_roman_colosseum_views.py -- \
-  projects/geometry-v2-demo/assets/roman-colosseum/model.blend
-```
-
-Las plazas son bloques de piedra sin respaldos; la escena no contiene avatares. El sidecar declara efectos Roblox, pero todavía hace falta probar en Studio su aspecto, la escala final, el movimiento por los pasillos y la postura real de avatares sentados.
+Las plazas son bloques de piedra sin respaldos; todavía no hay avatares sentados ni prueba de locomoción dentro de Roblox Studio. El hipogeo es una propuesta visual/espacial y requiere validar accesos y colisiones en Studio antes de tratarlo como jugable.

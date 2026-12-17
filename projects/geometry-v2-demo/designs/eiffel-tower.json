@@ -1,0 +1,110 @@
+{
+  "request": "Torre Eiffel completa en 3D estilizado, con patas curvas de celosía, cuatro arcos basales, tres plataformas de observación, barandales, ascensores estructurales y antena superior",
+  "category": "scene",
+  "purpose": "Landmark arquitectónico reconocible para escena y exploración en Roblox",
+  "dimensions_m": [
+    125,
+    125,
+    330
+  ],
+  "silhouette": "Cuatro patas abiertas que se curvan y convergen en una torre piramidal de hierro reticulado, con plataformas anchas en los dos primeros niveles, plataforma pequeña superior y antena",
+  "components": [
+    {
+      "id": "foundation",
+      "role": "plaza de cimentación con cuatro pedestales de apoyo"
+    },
+    {
+      "id": "ironwork",
+      "role": "cuatro patas curvas, montantes, diagonales y cruces de celosía"
+    },
+    {
+      "id": "arches",
+      "role": "cuatro grandes arcos parabólicos sobre las patas inferiores"
+    },
+    {
+      "id": "platforms",
+      "role": "plataformas transitables en niveles 1, 2, 3 y cumbre con barandales"
+    },
+    {
+      "id": "elevators",
+      "role": "dos cajas estructurales de elevador entre niveles"
+    },
+    {
+      "id": "summit",
+      "role": "torre superior, aguja y antena"
+    }
+  ],
+  "materials": [
+    {
+      "role": "hierro",
+      "description": "hierro de torre Eiffel bronceado oscuro con brillo metálico moderado"
+    },
+    {
+      "role": "cubiertas",
+      "description": "pavimento de piedra neutra mate para las plataformas"
+    },
+    {
+      "role": "detalles",
+      "description": "molduras y barandales de hierro ligeramente más claro"
+    }
+  ],
+  "detail_level": "high",
+  "target": "roblox",
+  "strategy": "procedural",
+  "functional_requirements": [
+    "mantener silueta de cuatro patas y celosía abierta legible desde vistas frontal, lateral y aérea",
+    "separar componentes semánticos en pocas mallas editables y presupuestadas",
+    "mantener suelo despejado alrededor de los pedestales y plataformas con barandales continuos",
+    "conservar tamaño de referencia aproximado de 125 x 125 x 330 m y convención Z arriba"
+  ],
+  "acceptance_criteria": [
+    "cuatro patas llegan desde las esquinas de la base hasta el núcleo superior sin interrupciones",
+    "las diagonales forman celosía repetida en las cuatro caras y se afinan hacia la antena",
+    "se distinguen cuatro niveles de plataforma y los arcos basales",
+    "quality pasa el presupuesto Roblox, exporta GLB/FBX y las mallas reimportadas conservan componentes principales",
+    "la hoja de contacto permite reconocer la Torre Eiffel desde varias vistas"
+  ],
+  "schema_version": 1,
+  "id": "eiffel-tower",
+  "project": "geometry-v2-demo",
+  "style": {
+    "id": "generic-stylized",
+    "palette": {
+      "primary": "#4F6D7A",
+      "secondary": "#C0D6DF",
+      "accent": "#D4A373",
+      "dark": "#293241",
+      "light": "#F4F1DE"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "scene",
+    "budget": {
+      "max_triangles": 100000,
+      "max_vertices": 70000,
+      "max_objects": 512
+    }
+  },
+  "generator_candidates": [
+    {
+      "id": "wheelbarrow",
+      "name": "Parametric single-wheel wheelbarrow",
+      "category": "vehicle",
+      "symbol": "wheelbarrow",
+      "score": 8,
+      "category_match": false,
+      "matched_terms": [
+        "abierta",
+        "componentes",
+        "editables",
+        "patas"
+      ],
+      "dimension_fit_percent": 99.53
+    }
+  ],
+  "status": "design-ready"
+}
