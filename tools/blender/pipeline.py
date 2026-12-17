@@ -815,6 +815,15 @@ elif command == 'render':
     light.data.size = size * 3
     scene = bpy.context.scene
     scene.render.engine = 'BLENDER_EEVEE'
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new('AssetGenerator_InspectionWorld')
+    scene.world.use_nodes = True
+    world_background = scene.world.node_tree.nodes.get('Background')
+    world_background.inputs['Color'].default_value = (0.055, 0.065, 0.08, 1.0)
+    world_background.inputs['Strength'].default_value = 0.8
+    # Inspection lighting stays fixed in world space so different views reveal
+    # surface orientation instead of changing the lighting with the camera.
+    light.rotation_euler = (center - light.location).to_track_quat('-Z', 'Y').to_euler()
     resolution = 384
     scene.render.resolution_x = scene.render.resolution_y = resolution
     scene.render.resolution_percentage = 100
@@ -840,8 +849,6 @@ elif command == 'render':
     for name, direction in views:
         view_direction = Vector(direction).normalized()
         fit_orthographic_view(view_direction)
-        light.location = center + view_direction * size * 1.5
-        light.rotation_euler = (center - light.location).to_track_quat('-Z', 'Y').to_euler()
         path = output / (name + '.png')
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
@@ -867,8 +874,6 @@ elif command == 'render':
     # Render independiente: misma vista isométrica, fondo transparente.
     preview_direction = Vector(views[0][1]).normalized()
     preview_scale = fit_orthographic_view(preview_direction)
-    light.location = center + preview_direction * size * 1.5
-    light.rotation_euler = (center - light.location).to_track_quat('-Z', 'Y').to_euler()
     scene.render.film_transparent = True
     scene.render.filepath = str(output / 'thumbnail.png')
     bpy.ops.render.render(write_still=True)
@@ -897,12 +902,16 @@ elif command == 'render':
             obj.hide_render = False
         for strength, original in emission_inputs.values():
             strength.default_value = original
+        fit_orthographic_view(preview_direction)
+        camera.data.ortho_scale = preview_scale
         state_render('lighting-on.png')
 
         for obj in preview_lights:
             obj.hide_render = True
         for strength, _original in emission_inputs.values():
             strength.default_value = 0
+        fit_orthographic_view(preview_direction)
+        camera.data.ortho_scale = preview_scale
         state_render('lighting-off.png')
 
         for obj in scene.objects:
@@ -910,6 +919,8 @@ elif command == 'render':
                 obj.hide_render = obj not in emitters
             elif obj.type == 'LIGHT':
                 obj.hide_render = True
+        fit_orthographic_view(preview_direction)
+        camera.data.ortho_scale = preview_scale
         state_render('lighting-emitter.png')
 
         for obj, previous in render_states.items():
@@ -919,11 +930,14 @@ elif command == 'render':
         for obj in preview_lights:
             obj.hide_render = False
         light.hide_render = True
+        fit_orthographic_view(preview_direction)
         previous_scale = camera.data.ortho_scale
         camera.data.ortho_scale = preview_scale * 2.0
-        bpy.ops.mesh.primitive_plane_add(size=size * 2.1, location=(center.x, center.y, low.z - size * 0.035))
+        bpy.ops.mesh.primitive_plane_add(size=size * 2.1,
+                                         location=center - light.location.normalized() * size * 0.035)
         coverage = bpy.context.object
         coverage.name = 'lighting_coverage_reference'
+        coverage.rotation_euler = (light.location - coverage.location).to_track_quat('Z', 'Y').to_euler()
         coverage_material = bpy.data.materials.new('lighting_coverage_reference_material')
         coverage_material.diffuse_color = (0.18, 0.2, 0.23, 1)
         coverage_material.use_nodes = True
