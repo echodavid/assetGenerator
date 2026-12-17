@@ -570,6 +570,35 @@
     "dimensions_note": "Envolvente exacta de diámetro exterior y ancho predeterminados; eje principal local X."
   },
   {
+    "id": "roblox-effects",
+    "name": "Roblox lights and VFX bridge",
+    "category": "effects",
+    "kind": "utility",
+    "description": "Marcadores Blender para luces, partículas y superficies Neon con sidecar Luau para Studio",
+    "tags": [
+      "roblox",
+      "lighting",
+      "pointlight",
+      "spotlight",
+      "neon",
+      "glow",
+      "particles",
+      "dust",
+      "vfx"
+    ],
+    "path": "library/blender/roblox_effects.py",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    },
+    "symbols": [
+      "add_roblox_light",
+      "add_roblox_particles",
+      "mark_roblox_neon"
+    ]
+  },
+  {
     "id": "palette-materials",
     "name": "Project palette materials",
     "category": "material",

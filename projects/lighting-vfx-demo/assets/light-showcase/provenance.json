@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "origin": "procedural",
+  "license": null,
+  "sources": [
+    {
+      "name": "assetGenerator Blender source",
+      "role": "original procedural geometry, materials and effect markers",
+      "license": null
+    }
+  ],
+  "attribution": null,
+  "notes": ["No usa modelos, imágenes ni texturas externas."],
+  "derived_from": null
+}

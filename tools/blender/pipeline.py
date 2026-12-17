@@ -14,6 +14,7 @@ root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / 'library' / 'blender'))
 sys.path.insert(0, str(root / 'tools' / 'blender'))
 from front_view import build_view_directions
+from roblox_effects import export_roblox_effects
 bpy.ops.wm.open_mainfile(filepath=str(asset / 'model.blend'))
 meshes = [o for o in bpy.context.scene.objects
           if o.type == 'MESH' and not o.get('asset_lod', False)]
@@ -569,7 +570,10 @@ elif command == 'export':
     objects = list(bpy.context.scene.objects)
     selection = {obj: obj.select_get() for obj in objects}
     active = bpy.context.view_layer.objects.active
-    main_selection = [obj for obj in objects if not obj.get('asset_lod', False)]
+    main_selection = [obj for obj in objects
+                      if not obj.get('asset_lod', False)
+                      and not obj.get('roblox_effect_marker', False)
+                      and not obj.get('roblox_preview_light', False)]
 
     def select_objects(selected):
         for obj in bpy.context.selected_objects:
@@ -604,6 +608,8 @@ elif command == 'export':
             embed_textures=metadata.get('fbx_embed_textures', False),
             axis_forward=metadata.get('fbx_axis_forward', '-Z'),
             axis_up=metadata.get('fbx_axis_up', 'Y'))
+        export_roblox_effects([obj for obj in objects if not obj.get('asset_lod', False)],
+                              output, export_scale)
     finally:
         for obj, matrix in originals.items():
             obj.matrix_world = matrix

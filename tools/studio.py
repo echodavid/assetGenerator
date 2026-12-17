@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUTS = {
     'validate': ['validation.json'],
     'render': ['renders/preview.png', 'renders/front.png', 'renders/back.png', 'renders/side.png', 'renders/opposite-side.png', 'renders/top.png', 'renders/contact-sheet.png', 'renders/thumbnail.png'],
-    'export': ['exports/model.glb', 'exports/model.fbx'],
+    'export': ['exports/model.glb', 'exports/model.fbx',
+               'exports/roblox-effects.json', 'exports/roblox-effects.luau'],
 }
 
 def operation_outputs(directory, operation):

@@ -1,0 +1,67 @@
+{
+  "id": "light-showcase",
+  "project": "lighting-vfx-demo",
+  "category": "scene",
+  "description": "Comparación de lámpara puntual, foco, neón y partículas para Roblox.",
+  "strategy": "code",
+  "dimensions_m": [
+    3.36,
+    1.764,
+    1.414
+  ],
+  "seed": 0,
+  "parameters": {},
+  "parts": [],
+  "tags": [
+    "scene",
+    "lighting",
+    "neon",
+    "vfx",
+    "particles",
+    "roblox",
+    "showcase"
+  ],
+  "style": "nocturnal-vfx-demo",
+  "approval": "draft",
+  "provenance": {
+    "origin": "unspecified",
+    "license": null
+  },
+  "target": "roblox",
+  "design_dimensions_m": [
+    3.36,
+    1.764,
+    1.414
+  ],
+  "design_reference": "designs/light-showcase.json",
+  "design_id": "light-showcase",
+  "dependencies": [
+    "designs/light-showcase.json"
+  ],
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 100000,
+    "max_vertices": 70000,
+    "max_objects": 512,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 100000,
+  "max_vertices": 70000,
+  "max_objects": 512,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

@@ -1,0 +1,37 @@
+{
+  "id": "nocturnal-vfx-demo",
+  "name": "Nocturnal VFX Test Stage",
+  "description": "Escenario oscuro y compacto para comparar iluminación local, neón y partículas de Roblox.",
+  "palette": {
+    "primary": "#273348",
+    "secondary": "#9BB7C9",
+    "accent": "#FFC36A",
+    "dark": "#101827",
+    "light": "#F2E7CB",
+    "neon_cyan": "#35E7FF",
+    "neon_magenta": "#FF4BCB",
+    "dust": "#D9D1BC"
+  },
+  "shape_language": [
+    "módulos de exposición compactos alineados en una plataforma",
+    "lámparas visibles junto al efecto de luz",
+    "contraste alto sobre un entorno nocturno"
+  ],
+  "material_language": [
+    "metal oscuro mate, bombillas cálidas y tubos neón emisivos",
+    "polvo tenue de baja densidad"
+  ],
+  "scale": {
+    "unit": "m",
+    "status": "define escala de juego por proyecto"
+  },
+  "lighting": {
+    "intent": "noche de alto contraste con iluminación local cálida y neón"
+  },
+  "budgets": {
+    "status": "define presupuestos según plataforma y categoría"
+  },
+  "avoid": [
+    "asumir un motor o estilo no especificado"
+  ]
+}

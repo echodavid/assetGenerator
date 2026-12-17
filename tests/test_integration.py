@@ -3029,6 +3029,56 @@ assert all(abs(value - 2) < 1e-4 for value in meshes[0].dimensions), tuple(meshe
         self.assertEqual(repeated['build']['model_sha256'], model_hash)
         self.assertFalse((asset / 'logs/history').exists())
 
+    def test_roblox_effect_markers_generate_luau_and_json_sidecars(self):
+        self.cli('new', 'fx-test', '--project', 'test')
+        asset = self.root / 'projects/test/assets/fx-test'
+        (asset / 'source.py').write_text('''
+import bpy
+from geometry import box
+from roblox_effects import add_roblox_light, add_roblox_particles, mark_roblox_neon
+lamp = box('lamp_glow', (0.3, 0.3, 0.3))
+mark_roblox_neon(lamp, '#35E7FF')
+add_roblox_light(lamp, 'lamp_point', location=(0, 0, 0.2), color='#FFF1C1',
+                 brightness=3, range_studs=18)
+add_roblox_light(lamp, 'lamp_spot', kind='spot', location=(0, 0, 0.2),
+                 color='#FFF1C1', brightness=2, range_studs=12, angle=45)
+add_roblox_particles(lamp, 'floating_dust', location=(0, 0, 0.4), rate=7)
+''')
+        result = json.loads(self.cli('quality', 'fx-test', '--project', 'test').stdout)
+        self.assertEqual(result['status'], 'pass')
+        exports = asset / 'exports'
+        payload = json.loads((exports / 'roblox-effects.json').read_text())
+        self.assertEqual([record['kind'] for record in payload['effects']],
+                         ['particles', 'light', 'light'])
+        self.assertEqual(payload['effects'][0]['texture'],
+                         'rbxasset://textures/particles/smoke_main.dds')
+        self.assertEqual(payload['effects'][0]['position_studs'], [0.0, 0.4, 0.0])
+        self.assertEqual(payload['neon_parts'], [{'part': 'lamp_glow', 'color': '#35E7FF'}])
+        luau = (exports / 'roblox-effects.luau').read_text()
+        for expected in ('PointLight', 'SpotLight', 'ParticleEmitter',
+                         'Enum.Material.Neon', 'Effects.apply(model)', 'uniquePart'):
+            self.assertIn(expected, luau)
+        self.assertTrue(all((exports / name).is_file()
+                            for name in ('model.glb', 'model.fbx', 'roblox-effects.json', 'roblox-effects.luau')))
+        inspection = self.root / 'fx-inspect.py'
+        inspection.write_text('''
+import bpy, sys
+from pathlib import Path
+root = Path(sys.argv[sys.argv.index('--') + 1])
+bpy.ops.wm.open_mainfile(filepath=str(root / 'model.blend'))
+assert sum(obj.type == 'LIGHT' and obj.get('roblox_preview_light') for obj in bpy.context.scene.objects) == 2
+assert sum(bool(obj.get('roblox_effect_marker')) for obj in bpy.context.scene.objects) == 3
+for extension in ('glb', 'fbx'):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if extension == 'glb': bpy.ops.import_scene.gltf(filepath=str(root / 'exports/model.glb'))
+    else: bpy.ops.import_scene.fbx(filepath=str(root / 'exports/model.fbx'))
+    assert not any(obj.type == 'LIGHT' for obj in bpy.context.scene.objects), extension
+''')
+        checked = subprocess.run([BLENDER, '--background', '--factory-startup', '--python-exit-code', '1',
+                                  '--python', str(inspection), '--', str(asset)],
+                                 capture_output=True, text=True, timeout=90)
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+
     def test_unit_scale_converts_dimensions_and_export_without_mutating_source(self):
         self.cli('new', 'scaled', '--project', 'test')
         asset = self.root / 'projects/test/assets/scaled'

@@ -1,0 +1,97 @@
+{
+  "request": "Una pequeña exhibición nocturna con ejemplos separados de luz cálida puntual, foco dirigido, letrero NEON formado por tiras tubulares con iluminación local, motas de polvo y destellos flotantes.",
+  "category": "scene",
+  "purpose": "Demostrar visualmente las diferencias entre emisión aparente, iluminación local real de Roblox y partículas, y producir el sidecar Luau del pipeline.",
+  "dimensions_m": [
+    3.36,
+    1.764,
+    1.414
+  ],
+  "silhouette": "Plataforma oscura rectangular con cuatro estaciones independientes y rótulos legibles, encuadrada desde una vista frontal ligeramente elevada.",
+  "components": [
+    {
+      "id": "stage",
+      "role": "plataforma y fondo oscuro de inspección"
+    },
+    {
+      "id": "warm-lamp",
+      "role": "bombilla ámbar con PointLight de alcance corto"
+    },
+    {
+      "id": "spotlight-demo",
+      "role": "lámpara dirigida con SpotLight que baña el suelo"
+    },
+    {
+      "id": "neon-demo",
+      "role": "letras NEON construidas con tubos luminosos cian, subrayado magenta y PointLight para mostrar brillo e iluminación real"
+    },
+    {
+      "id": "dust-demo",
+      "role": "emisor de polvo y partículas visibles en render de comparación"
+    }
+  ],
+  "materials": [
+    {
+      "role": "stage",
+      "description": "metal azul noche mate"
+    },
+    {
+      "role": "lamp",
+      "description": "cuerpo carbón con bombilla cálida emisiva"
+    },
+    {
+      "role": "neon",
+      "description": "tubo cian y magenta separados del panel oscuro"
+    },
+    {
+      "role": "dust",
+      "description": "partículas crema tenues de pequeño tamaño"
+    }
+  ],
+  "detail_level": "low",
+  "target": "roblox",
+  "strategy": "freeform",
+  "functional_requirements": [
+    "Los cuatro efectos se mantienen identificables y separados en el Scene Graph.",
+    "PointLight y SpotLight producen iluminación visible en el render de Blender y salen como instancias Roblox en el sidecar Luau.",
+    "Neon muestra la apariencia emisiva y tiene una luz local separada para iluminar el entorno.",
+    "Las letras del letrero están formadas por mallas tubulares de neón, no por texto sólido.",
+    "Polvo y destellos generan emisores ParticleEmitter y sus aproximaciones de partículas solo existen en el render de showcase.",
+    "El FBX/GLB contiene geometría y no incluye las luces de previsualización de Blender."
+  ],
+  "acceptance_criteria": [
+    "quality pasa con Roblox target y genera GLB, FBX, JSON y módulo Luau de efectos.",
+    "El contacto visual permite comparar lámpara puntual, foco, neón, polvo y destellos.",
+    "Los materiales y luces son locales y no requieren texturas ni publicaciones externas."
+  ],
+  "schema_version": 1,
+  "id": "light-showcase",
+  "project": "lighting-vfx-demo",
+  "style": {
+    "id": "nocturnal-vfx-demo",
+    "palette": {
+      "primary": "#273348",
+      "secondary": "#9BB7C9",
+      "accent": "#FFC36A",
+      "dark": "#101827",
+      "light": "#F2E7CB",
+      "neon_cyan": "#35E7FF",
+      "neon_magenta": "#FF4BCB",
+      "dust": "#D9D1BC"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "scene",
+    "budget": {
+      "max_triangles": 100000,
+      "max_vertices": 70000,
+      "max_objects": 512
+    }
+  },
+  "generator_candidates": [],
+  "status": "design-ready"
+}
