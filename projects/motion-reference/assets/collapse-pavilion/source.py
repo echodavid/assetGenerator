@@ -1,6 +1,7 @@
 """Editable modular pavilion with a hand-authored collapse preview."""
 import bpy
 import math
+from roblox_effects import add_roblox_particles
 
 UNIT = 1 / .28
 mat = bpy.data.materials.new('Weathered limestone')
@@ -40,8 +41,13 @@ for row in range(2):
             piece(name, center, (1.76, .22, .96), fall, angle, 8 + row * 7 + col * 3)
 for col in range(3):
     x = (col - 1) * 1.8
-    piece('roof_{}'.format(col), (x, 0, 2.5), (1.76, 4.55, .22),
-          (x * .12, .25 * (col - 1), -1.8), (.12 * (col - 1), .12, .08 * col), 22 + col * 3)
+    roof = piece('roof_{}'.format(col), (x, 0, 2.5), (1.76, 4.55, .22),
+                 (x * .12, .25 * (col - 1), -1.8), (.12 * (col - 1), .12, .08 * col), 22 + col * 3)
+    roof['assetgenerator_id'] = 'collapse-pavilion-roof-{}'.format(col)
+    add_roblox_particles(roof, 'collapse-dust-{}'.format(col), preset='dust',
+                         location=(0, 0, 0), color='#CDBFA8', rate=0,
+                         lifetime=(1.8, 3.2), speed=(1.2, 3.8),
+                         size=(.35, .9), spread_degrees=65, enabled=False)
 bpy.context.scene.frame_start = 1
 bpy.context.scene.frame_end = 90
 bpy.context.scene.render.fps = 24

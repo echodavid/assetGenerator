@@ -196,7 +196,7 @@ function Runtime.bind(model, config)
     assert(model and model:IsA("Model") and model:IsDescendantOf(workspace), "model must be in Workspace")
     assert(type(config) == "table" and type(config.fragments) == "table" and
         #config.fragments > 0 and #config.fragments <= 32, "physical fragment budget is 1..32")
-    local parts, seen = {}, {}
+    local parts, seen, burstItems = {}, {}, {}
     for _, entry in ipairs(config.fragments) do
         assert(type(entry) == "table", "invalid fragment")
         local part = resolve(model, entry.path)
@@ -208,7 +208,31 @@ function Runtime.bind(model, config)
             canTouch = part.CanTouch, canQuery = part.CanQuery, massless = part.Massless,
             collisionGroup = part.CollisionGroup})
     end
+    assert(type(config.bursts or {}) == "table" and #(config.bursts or {}) <= 16,
+        "particle burst budget is 0..16")
+    local seenEmitters, burstTotal = {}, 0
+    for _, burst in ipairs(config.bursts or {}) do
+        assert(type(burst) == "table" and type(burst.id) == "string" and
+            type(burst.count) == "number" and burst.count % 1 == 0 and
+            burst.count >= 1 and burst.count <= 1000, "invalid particle burst")
+        burstTotal = burstTotal + burst.count
+        assert(burstTotal <= 2048, "particle burst total exceeds 2048")
+        local found
+        for _, item in ipairs(model:GetDescendants()) do
+            if item:IsA("ParticleEmitter") and item:GetAttribute("AssetGeneratorEffect") == burst.id then
+                assert(not found, "duplicate particle effect id: " .. burst.id)
+                found = item
+            end
+        end
+        assert(found and found:IsDescendantOf(model), "missing particle effect: " .. burst.id)
+        assert(not found.Enabled and found.Rate == 0, "burst emitter must be disabled with Rate 0")
+        assert(not seenEmitters[found] and not owners[found], "particle emitter already bound")
+        seenEmitters[found] = true
+        table.insert(burstItems, {emitter = found, id = burst.id, count = burst.count,
+            enabled = found.Enabled})
+    end
     for _, item in ipairs(parts) do owners[item.part] = true end
+    for _, item in ipairs(burstItems) do owners[item.emitter] = true end
     local state, destroyed, settleConnection, stableElapsed = "intact", false, nil, 0
     local controller = {}
     function controller:Release()
@@ -217,13 +241,19 @@ function Runtime.bind(model, config)
             assert(item.part:IsDescendantOf(model) and item.part.Anchored and
                 #item.part:GetConnectedParts(true) == 0, "fragment changed since bind")
         end
+        for _, item in ipairs(burstItems) do
+            assert(item.emitter:IsDescendantOf(model) and not item.emitter.Enabled and
+                item.emitter.Rate == 0, "particle emitter changed since bind: " .. item.id)
+        end
         local ok, err = pcall(function()
             for _, item in ipairs(parts) do
                 item.part.Anchored = false
                 item.part:SetNetworkOwner(nil)
             end
+            for _, item in ipairs(burstItems) do item.emitter:Emit(item.count) end
         end)
         if not ok then
+            for _, item in ipairs(burstItems) do pcall(function() item.emitter:Clear() end) end
             local restored = pcall(function()
                 for _, item in ipairs(parts) do item.part.Anchored = true end
                 for _, item in ipairs(parts) do
@@ -271,6 +301,7 @@ function Runtime.bind(model, config)
     function controller:Reset()
         assert(not destroyed, "controller destroyed")
         if settleConnection then settleConnection:Disconnect(); settleConnection = nil end
+        for _, item in ipairs(burstItems) do item.emitter:Clear() end
         for _, item in ipairs(parts) do item.part.Anchored = true end
         for _, item in ipairs(parts) do
             item.part.CFrame = item.origin
@@ -283,6 +314,7 @@ function Runtime.bind(model, config)
             item.part.CollisionGroup = item.collisionGroup
             item.part.Anchored = true
         end
+        for _, item in ipairs(burstItems) do item.emitter.Enabled = item.enabled end
         state = "intact"
     end
     function controller:GetState() return state end
@@ -290,6 +322,7 @@ function Runtime.bind(model, config)
         if destroyed then return end
         self:Reset()
         for _, item in ipairs(parts) do owners[item.part] = nil end
+        for _, item in ipairs(burstItems) do owners[item.emitter] = nil end
         destroyed = true
     end
     return controller
@@ -301,10 +334,11 @@ return Runtime
     path.write_text(source, encoding='utf-8')
 
 
-def validate_physical_release_spec(spec, exported_mesh_names, kinematic_spec=None):
-    """Check independent fragment paths and prevent conflicting controllers."""
-    if not isinstance(spec, dict) or set(spec) != {'fragments'}:
-        raise ValueError('physical release requires fragments')
+def validate_physical_release_spec(spec, exported_mesh_names, kinematic_spec=None,
+                                   exported_effects=None):
+    """Check fragment ownership and bind optional bounded particle bursts."""
+    if not isinstance(spec, dict) or set(spec) - {'fragments', 'bursts'} or 'fragments' not in spec:
+        raise ValueError('physical release requires fragments and optional bursts')
     fragments = spec['fragments']
     if not isinstance(fragments, list) or not 1 <= len(fragments) <= 32:
         raise ValueError('physical release requires 1..32 fragments')
@@ -322,6 +356,26 @@ def validate_physical_release_spec(spec, exported_mesh_names, kinematic_spec=Non
         if node in used or node in kinematic or names.count(node) != 1:
             raise ValueError('physical fragment is ambiguous or owned by another controller: ' + node)
         used.add(node)
+    bursts = spec.get('bursts', [])
+    if not isinstance(bursts, list) or len(bursts) > 16:
+        raise ValueError('physical release bursts must be a list of at most 16 records')
+    effects_by_id = {record.get('id'): record for record in (exported_effects or [])
+                     if isinstance(record, dict) and isinstance(record.get('id'), str)}
+    seen_bursts, burst_total = set(), 0
+    for burst in bursts:
+        if (not isinstance(burst, dict) or set(burst) != {'id', 'count'} or
+                not isinstance(burst.get('id'), str) or not burst['id'] or
+                burst['id'] in seen_bursts or isinstance(burst.get('count'), bool) or
+                not isinstance(burst.get('count'), int) or not 1 <= burst['count'] <= 1000):
+            raise ValueError('particle bursts require unique id and count in 1..1000')
+        burst_total += burst['count']
+        if burst_total > 2048:
+            raise ValueError('particle burst total must not exceed 2048')
+        record = effects_by_id.get(burst['id'])
+        if (record is None or record.get('kind') != 'particles' or
+                record.get('enabled') is not False or record.get('rate') != 0):
+            raise ValueError('burst id must target a disabled zero-rate particle effect: ' + burst['id'])
+        seen_bursts.add(burst['id'])
     return spec
 
 

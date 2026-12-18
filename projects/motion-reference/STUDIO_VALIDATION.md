@@ -25,8 +25,8 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 
 ## Pabellón híbrido
 
-- Confirma pose intacta y `Anchored` al importar. Ejecuta `hybrid-destruction.luau`: activa secuencia, comprueba liberación física de techo y trayectoria cinemática de paneles.
-- Revisa suelo/colisiones, reposo de piezas, no duplicación al repetir, `Reset()` y `Destroy()` idempotentes; comprueba que no queden Heartbeat/conexiones activos.
+- Aplica `roblox-effects.luau` antes de vincular `hybrid-destruction.luau`. Confirma pose intacta y `Anchored` al importar; al iniciar, comprueba los tres bursts de polvo en los techos junto con la trayectoria cinemática de paneles.
+- Revisa suelo/colisiones, reposo de piezas, no duplicación al repetir, `Reset()` (incluida limpieza inmediata de partículas) y `Destroy()` idempotentes; comprueba que no queden Heartbeat/conexiones activos.
 
 ## Registro
 

@@ -741,6 +741,20 @@
           "roof_2"
         ]
       }
+    ],
+    "bursts": [
+      {
+        "id": "collapse-pavilion-roof-0::collapse-dust-0",
+        "count": 36
+      },
+      {
+        "id": "collapse-pavilion-roof-1::collapse-dust-1",
+        "count": 36
+      },
+      {
+        "id": "collapse-pavilion-roof-2::collapse-dust-2",
+        "count": 36
+      }
     ]
   },
   "unit_scale_m": 0.28,

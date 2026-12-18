@@ -1332,6 +1332,41 @@
         ]
       }
     },
+    "physical_release": {
+      "type": "object",
+      "required": ["fragments"],
+      "properties": {
+        "fragments": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "required": ["path"],
+            "properties": {
+              "path": {"type": "array", "minItems": 1, "maxItems": 32,
+                "items": {"type": "string", "minLength": 1}}
+            },
+            "additionalProperties": false
+          }
+        },
+        "bursts": {
+          "type": "array",
+          "maxItems": 16,
+          "description": "Bursts ParticleEmitter desactivados; el runtime limita la suma a 2048 partículas.",
+          "items": {
+            "type": "object",
+            "required": ["id", "count"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "count": {"type": "integer", "minimum": 1, "maximum": 1000}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "lighting_preview": {
       "type": "boolean",
       "description": "Genera PNG adicionales de emisor, estado encendido/apagado y cobertura dinámica en render."

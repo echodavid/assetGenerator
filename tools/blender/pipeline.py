@@ -4006,7 +4006,10 @@ elif command == 'export':
     if physical_release is not None:
         mesh_names = [mesh['node'] or node_names_by_index.get(mesh['node_index'])
                       for mesh in glb_report['meshes']]
-        validate_physical_release_spec(physical_release, mesh_names, destruction)
+        effects_payload = json.loads((output / 'roblox-effects.json').read_text())
+        validate_physical_release_spec(
+            physical_release, mesh_names, destruction,
+            exported_effects=effects_payload.get('effects', []))
         generate_physical_release_runtime(output / 'physical-release.luau')
         (output / 'physical-release.json').write_text(json.dumps(
             physical_release, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
