@@ -1,0 +1,32 @@
+# Roblox Studio validation — pendiente con Luna
+
+Los gates de Blender y los round-trips FBX no certifican importación ni ejecución Roblox. Usa los modelos y módulos de `exports/` de cada asset; registra versión de Studio, resultado y cualquier diferencia visual/runtime. No asignes IDs inventados: publica cada FBX cuando se necesite y completa el ID real en `animations/animation-player.luau` con `setId`.
+
+## Orden común
+
+1. Importa el modelo usando `roblox-import-manifest.json` y conserva nombres/atributos `AssetGeneratorJointId`, `AssetGeneratorEffectId` y `AssetGeneratorHostId`.
+2. Reproduce los controladores desde el servidor cuando cambien estado, joints o colisiones de gameplay. Comprueba que el runtime y `Animator` no escriban el mismo joint.
+3. Ejecuta las comprobaciones por asset y guarda captura/log; marca cada resultado `pass`, `fail` o `not_run`.
+
+## Puerta industrial
+
+- Ejecuta `roblox-assembly.luau` antes de vincular `motion-runtime.luau`; aplica `roblox-effects.luau` antes de `Runtime.bind`.
+- Carga `motion-runtime.json`, enlaza el Motor6D `door-hinge` y la luz `ag-3ad5cbcec127af811baa0282::door_warning`.
+- Reproduce `open` → `close` al menos dos veces; invierte `open` a mitad de recorrido con `close` y confirma que continúa desde el ángulo actual.
+- Alterna `SetMasterEnabled(false/true)` mientras la luz está solicitada ON y mientras está OFF. Al restaurar el master, conserva la solicitud lógica previa.
+- Comprueba alineación del pivote, no intersección con el marco, estados finales, `Reset()` y `Destroy()` sin conexiones/propiedades residuales.
+
+## Bípedo
+
+- Sube y mapea los FBX `walk`, `run`, `idle` usando los `logical_id` de `exports/animations/manifest.json`.
+- Reproduce los tres con `Animator`; confirma locomoción/contactos, cambio de clip sin salto inesperado, y que `idle` deje las piernas inmóviles.
+- Repite el import con la variante visual de 8 studs si el flujo de retarget está disponible; confirma proporciones y root delta.
+
+## Pabellón híbrido
+
+- Confirma pose intacta y `Anchored` al importar. Ejecuta `hybrid-destruction.luau`: activa secuencia, comprueba liberación física de techo y trayectoria cinemática de paneles.
+- Revisa suelo/colisiones, reposo de piezas, no duplicación al repetir, `Reset()` y `Destroy()` idempotentes; comprueba que no queden Heartbeat/conexiones activos.
+
+## Registro
+
+Por cada asset registra `pass/fail/not_run`, build de Studio, evidencia PNG/video y defectos. La evidencia Blender existente está en `assets/<asset>/evidence/`; no la etiquetes como captura Roblox. No declares el runtime aceptado hasta completar estos pasos dentro de Studio.

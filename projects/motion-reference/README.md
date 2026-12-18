@@ -4,6 +4,8 @@ Tres rutas reproducibles de animación V4. Usa Blender 5.2.2 y el perfil Roblox 
 
 Vista comparativa de las seis muestras visuales disponibles: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png).
 
+Procedimiento único para la siguiente sesión de Studio/Luna: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). Ninguna ejecución Roblox se declara aprobada todavía.
+
 ## Puerta
 
 ```bash
