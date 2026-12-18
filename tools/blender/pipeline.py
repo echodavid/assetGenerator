@@ -4450,7 +4450,17 @@ elif command == 'export':
                     not set(observed_animated).issubset(set(expected_animated))):
                 raise RuntimeError('El clip FBX contiene acciones extra o no conserva el inventario de objetos animados: ' +
                     '{}; esperado={}, inspeccionado={}, observado={}'.format(
-                        clip['name'], expected_animated, inspected_expected, observed_animated))
+                        clip['name'], expected_animated, inspected_expected, observed_animated) +
+                    '; acciones fuente={}, jerarquía raíz={}'.format(
+                        clip_records_by_name[clip['name']].get('rigid_animated'),
+                        [name for name in expected_animated
+                         if object_parents.get(name) is None]) +
+                    '; declaración recibida por inspector={}'.format(
+                        fbx_clip_inspections.get(clip['name'], {}).get(
+                            'declared_animated_objects')) +
+                    '; padres fuente inspector={}'.format(
+                        fbx_clip_inspections.get(clip['name'], {}).get(
+                            'source_hierarchy_parents')))
             if clip['root_motion'] == 'in_place' and not (
                     inspected.get('rigid_in_place') or
                     any(rig.get('in_place') is not None for rig in inspected.get('rigs', []))):

@@ -43,10 +43,10 @@ for clip in request['clips']:
         raise RuntimeError('FBX {} no conserva FPS: esperado {:.9g}, reimportado {:.9g}'.format(
             clip['name'], expected_fps, imported_fps))
     rigs = {obj.name: obj for obj in scene.objects if obj.type == 'ARMATURE'}
-    expected_animated_objects = {
-        source['name'] for source in clip.get('rigs', request['rigs'])
-        if source.get('animated')
-    } | set(clip.get('rigid_animated', request.get('rigid_animated', [])))
+    declared_rigid_animated = list(clip.get('rigid_animated', request.get('rigid_animated', [])))
+    declared_rig_animated = [source['name'] for source in clip.get('rigs', request['rigs'])
+                             if source.get('animated')]
+    expected_animated_objects = set(declared_rig_animated) | set(declared_rigid_animated)
     # FBX bake writes evaluated transforms for descendants of animated
     # objects so the imported hierarchy preserves world-space motion. Accept
     # that bake only inside the source hierarchy declared in the request.
@@ -620,6 +620,9 @@ for clip in request['clips']:
                     'fps_expected': expected_fps,
                     'fps_tolerance': fps_tolerance,
                     'fps_evidence': 'reimported_scene_fps_from_fbx_global_settings',
+                    'declared_animated_objects': sorted(set(declared_rig_animated) |
+                                                         set(declared_rigid_animated)),
+                    'source_hierarchy_parents': hierarchy,
                     'expected_animated_objects': sorted(expected_animated_objects),
                     'observed_animated_objects': sorted(moving_action_objects),
                     'imported_action_objects': sorted(imported_action_objects),
