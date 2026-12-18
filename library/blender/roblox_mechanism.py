@@ -59,7 +59,6 @@ function Runtime.bind(model, config, options)
         for _, joint in pairs(joints) do assert(joint ~= found, "duplicate joint binding") end
         joints[target], initial[target], values[target] = found, found.Transform, 0
     end
-    for _, joint in pairs(joints) do owners[joint] = true end
     local masterEnabled = options.masterEnabled ~= false and
         model:GetAttribute("AssetGeneratorMasterEnabled") ~= false
     for target, spec in pairs(config.effects) do
@@ -67,6 +66,9 @@ function Runtime.bind(model, config, options)
             (spec.kind == "light" or spec.kind == "neon"), "invalid effect binding")
         local effect = resolveEffect(model, spec)
         assert(not owners[effect], "effect already controlled")
+        for _, resolved in pairs(effects) do
+            assert(resolved ~= effect, "duplicate effect binding")
+        end
         effects[target] = effect
         local initialEnabled = effect:IsA("Light") and effect.Enabled or
             (effect:IsA("BasePart") and effect.Transparency < 1)
@@ -74,10 +76,15 @@ function Runtime.bind(model, config, options)
             brightness = effect:IsA("Light") and effect.Brightness or nil,
             transparency = effect:IsA("BasePart") and effect.Transparency or nil}
         effectRequested[target] = initialEnabled
+    end
+    -- Resolve and validate every binding before claiming any instance or
+    -- changing a property. A failed bind must leave the model reusable.
+    for _, joint in pairs(joints) do owners[joint] = true end
+    for target, effect in pairs(effects) do
+        owners[effect] = true
         if not masterEnabled then
             if effect:IsA("Light") then effect.Enabled = false else effect.Transparency = 1 end
         end
-        owners[effect] = true
     end
     local active, connection, destroyed, state = nil, nil, false, nil
     local eventFired = {}
@@ -155,7 +162,6 @@ function Runtime.bind(model, config, options)
         end
         stop()
         eventFired = {}
-        effectRequested = {}
         state = nil
         local elapsed = 0
         active = name

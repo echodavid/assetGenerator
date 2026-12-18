@@ -89,6 +89,11 @@ class MotionSpecTest(unittest.TestCase):
             mechanism_source.index('effectRequested[target] = initialEnabled'))
         self.assertIn('masterEnabled and requested', mechanism_source)
         self.assertIn('masterEnabled and enabled and', mechanism_source)
+        self.assertLess(mechanism_source.index('effectRequested[target] = initialEnabled'),
+                        mechanism_source.index('function controller:Play'))
+        self.assertLess(mechanism_source.index('for _, joint in pairs(joints) do owners[joint] = true end'),
+                        mechanism_source.index('function controller:Play'))
+        self.assertNotIn('effectRequested = {}\n        state = nil', mechanism_source)
         self.assertIn('state = "interrupted"', mechanism_source)
         self.assertIn('GetAttributeChangedSignal("AssetGeneratorMasterEnabled")', mechanism_source)
         self.assertIn('GetAttribute("AssetGeneratorEffect")', mechanism_source)
