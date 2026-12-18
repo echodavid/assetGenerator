@@ -62,6 +62,9 @@ water = make_material('Louvre_Courtyard_Fountain_Water', (0.10, 0.31, 0.38), .2,
 interior_stone = make_material('Louvre_Interior_Honey_Limestone', (0.64, 0.53, 0.39), .84)
 interior_floor = make_material('Louvre_Interior_Parquet_Stone', (0.46, 0.36, 0.25), .72)
 art_gold = make_material('Louvre_Art_Gilt_Frames', (0.62, 0.39, 0.12), .3, .62)
+art_canvas = make_material('Louvre_Art_Painted_Canvas', (0.10, 0.17, 0.20), .82)
+art_pigment = make_material('Louvre_Art_Pigment_Teal', (0.20, 0.38, 0.37), .78)
+art_highlight = make_material('Louvre_Art_Pigment_Ochre', (0.66, 0.35, 0.12), .78)
 vase_ceramic = make_material('Louvre_Art_Blue_Ceramic', (0.06, 0.22, 0.30), .22, .08)
 visitor_cloth = make_material('Louvre_Visitor_Clothing', (0.19, 0.24, 0.30), .88)
 visitor_skin = make_material('Louvre_Visitor_Skin', (0.63, 0.43, 0.31), .82)
@@ -396,10 +399,12 @@ for y in (-57,57):
     interior.box((0,y,-9.0),(9,40,.65))
 for x in (-80,80):
     for y in (-4.8,4.8):
-        interior.box((x,y,-6.55),(55,.42,4.7))
+        interior.box((x,y,-7.65),(55,.42,2.2))
+    interior.box((x,0,-6.4),(55,9.0,.42))
 for y in (-57,57):
     for x in (-4.8,4.8):
-        interior.box((x,y,-6.55),(.42,40,4.7))
+        interior.box((x,y,-7.65),(.42,40,2.2))
+    interior.box((0,y,-6.4),(9.0,40,.42))
 # Room bays on every level retain generous openings to the gallery spine.
 for level,z in floor_z.items():
     wall_z=z+2.35
@@ -440,13 +445,44 @@ register(vertical)
 # Decorative galleries: framed paintings, pedestals and two-handled ceramic vases.
 art = batch('Louvre_Interior_Artworks_and_Vases', art_gold,
             'gallery paintings with gilt frames, freestanding sculptures and ceramic vessels')
+canvases = batch('Louvre_Interior_Painted_Canvases', art_canvas,
+                 'dark painted canvas in framed gallery artworks')
+pigments = batch('Louvre_Interior_Painting_Pigments', art_pigment,
+                 'teal landscape shapes painted within gallery canvases')
+highlights = batch('Louvre_Interior_Painting_Highlights', art_highlight,
+                   'ochre highlights within procedural gallery paintings')
 ceramics = batch('Louvre_Interior_Ceramic_Vases', vase_ceramic,
                  'decorative blue ceramic amphorae on stone pedestals')
+
+
+def add_painted_scene(center, axis, direction):
+    """Add inset canvas and abstract color masses inside one gilt frame."""
+    x,y,z = center
+    if axis == 'x':
+        canvases.box((x,y,z), (2.75,.12,1.68))
+        face_y = y + direction*.075
+        pigments.box((x,face_y,z-.38), (2.36,.035,.20))
+        pigments.box((x-.56,face_y,z+.10), (.72,.035,.68))
+        pigments.box((x+.55,face_y,z+.03), (.88,.035,.44))
+        highlights.box((x,face_y+direction*.025,z+.39), (1.05,.035,.14))
+        highlights.box((x+.67,face_y+direction*.025,z-.22), (.68,.035,.12))
+    else:
+        canvases.box((x,y,z), (.12,2.75,1.68))
+        face_x = x + direction*.075
+        pigments.box((face_x,y,z-.38), (.035,2.36,.20))
+        pigments.box((face_x,y-.56,z+.10), (.035,.72,.68))
+        pigments.box((face_x,y+.55,z+.03), (.035,.88,.44))
+        highlights.box((face_x+direction*.025,y,z+.39), (.035,1.05,.14))
+        highlights.box((face_x+direction*.025,y+.67,z-.22), (.035,.68,.12))
+
+
 for level, z in floor_z.items():
     for wing_y in (-60, 60):
         for x in (-84,-54,-24,24,54,84):
-            art.box((x, wing_y + (-11.8 if wing_y<0 else 11.8), z+2.9), (3.2,.22,2.1))
-            art.box((x, wing_y + (-11.65 if wing_y<0 else 11.65), z+2.9), (2.75,.12,1.68))
+            frame_y = wing_y + (-11.8 if wing_y<0 else 11.8)
+            art.box((x, frame_y, z+2.9), (3.2,.22,2.1))
+            add_painted_scene((x, wing_y + (-11.65 if wing_y<0 else 11.65), z+2.9),
+                              'x', 1 if wing_y<0 else -1)
         for x in (-45,45):
             ceramics.box((x,wing_y,z+.13),(.58,.58,.26))
             ceramics.sphere((x,wing_y,z+.66),.40,12,8)
@@ -454,9 +490,14 @@ for level, z in floor_z.items():
             ceramics.box((x,wing_y,z+1.28),(.52,.52,.12))
     for wing_x in (-95,95):
         for y in (-18,0,18):
-            art.box((wing_x+(-11.8 if wing_x<0 else 11.8),y,z+2.9), (.22,3.2,2.1))
-            art.box((wing_x+(-11.65 if wing_x<0 else 11.65),y,z+2.9), (.12,2.75,1.68))
+            frame_x = wing_x+(-11.8 if wing_x<0 else 11.8)
+            art.box((frame_x,y,z+2.9), (.22,3.2,2.1))
+            add_painted_scene((wing_x+(-11.65 if wing_x<0 else 11.65),y,z+2.9),
+                              'y', 1 if wing_x<0 else -1)
 register(art)
+register(canvases)
+register(pigments)
+register(highlights)
 register(ceramics)
 
 # Human-scale museum visitors with phones/cameras, 1.72 m tall, staged per level.
@@ -468,14 +509,15 @@ visitor_spots = [(-45,-60),(-23,-58),(18,-61),(52,-60),(92,-8),(92,12),(-92,8),(
                  (-42,60),(20,61),(62,59),(0,0)]
 for idx,(x,y) in enumerate(visitor_spots):
     level = (-2,-1,0,1,2)[idx%5]
-    z = floor_z.get(level,0.0)+.35
-    visitors.box((x,y,z+.48),(.46,.34,.92))
+    # Floor plates are centered at the level elevation; stand clear of their top face.
+    z = floor_z.get(level,0.0)+.275
+    visitors.box((x,y,z+.93),(.46,.34,.92))
     for side in (-1,1):
-        visitors.box((x+side*.14,y,z-.08),(.15,.22,.55))
-        visitors.box((x+side*.32,y,z+.48),(.12,.16,.58))
-    heads.sphere((x,y,z+1.12),.19,10,6)
+        visitors.box((x+side*.14,y,z+.27),(.15,.22,.54))
+        visitors.box((x+side*.32,y,z+.91),(.12,.16,.58))
+    heads.sphere((x,y,z+1.50),.19,10,6)
     # Camera rectangle in front of torso; enough contrast at sheet scale.
-    cameras.box((x+.36,y-.10,z+.78),(.20,.12,.14))
+    cameras.box((x+.36,y-.10,z+1.04),(.20,.12,.14))
 register(visitors)
 register(heads)
 register(cameras)
@@ -553,8 +595,7 @@ for side in range(4):
     glass.triangle(inv_top[side], inv_top[(side+1)%4], inv_apex)
     frame.beam(inv_top[side], inv_top[(side+1)%4], .32)
     frame.beam(inv_top[side], inv_apex, .28)
-for x, y in ((-43, -25), (43, -25), (0, 29)):
-    add_pyramid(x, y, 7.5, 6.4, 5, False)
+# The Louvre courtyard has fountains around the main pyramid, not extra glass pyramids.
 register(glass)
 register(glass_alt)
 register(frame)
@@ -578,6 +619,8 @@ trunks = batch('Louvre_Garden_Tree_Trunks', trunk, 'tree trunks and lower branch
 for i in range(GARDEN_TREES):
     t = i / max(1, GARDEN_TREES - 1)
     x = -105 + 210 * t
+    if abs(x) < 17.0:
+        continue  # keep the central approach and entrance portico unobstructed
     y = -88
     trunks.box((x,y,2.4),(1.8,1.8,4.2))
     trees.sphere((x,y,4.5),3.3,10,6)

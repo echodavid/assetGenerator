@@ -6,8 +6,8 @@
       "elevation_m": -9.0,
       "regions": {
         "south_gallery": {
-          "walkable_cells": 1050,
-          "reachable_cells": 1050,
+          "walkable_cells": 1051,
+          "reachable_cells": 1051,
           "reachable_fraction": 1.0
         },
         "north_gallery": {
@@ -32,8 +32,8 @@
       "elevation_m": -4.5,
       "regions": {
         "south_gallery": {
-          "walkable_cells": 1050,
-          "reachable_cells": 1050,
+          "walkable_cells": 1051,
+          "reachable_cells": 1051,
           "reachable_fraction": 1.0
         },
         "north_gallery": {

@@ -18,8 +18,17 @@ Fuentes: [plano oficial del Louvre, diciembre de 2026](https://api-www.louvre.fr
 
 ## Evidencia
 
-Las siete vistas reproducibles están en `renders/details/`; cámara y parámetros en `renders/details/views.json`. La hoja de cuatro vistas está en `evidence/louvre-20261218/louvre-vistas-estudio.png`. El corte del vestíbulo es esquemático; la escena es un blockout procedural a escala aproximada, no una réplica arquitectónica verificable sala por sala. Los visitantes son utilería estática.
+Las siete vistas reproducibles están en `renders/details/`; cámara y parámetros en `renders/details/views.json`. La hoja de evidencia contiene seis vistas en `evidence/louvre-20261218/louvre-vistas-estudio.png`. El corte del vestíbulo es esquemático; la escena es un blockout procedural a escala aproximada, no una réplica arquitectónica verificable sala por sala. Los visitantes son utilería estática y las pinturas son composiciones geométricas de color, no reproducciones de obras reales.
 
 Para reproducir: primero ejecutar `quality` para regenerar `model.blend`, después abrir ese archivo en Blender y lanzar `check_walkability.py` o `render_details.py`.
 
 La lámina de evidencia se regeneró el 18 de diciembre de 2026; contiene vistas exteriores y un corte conceptual del interior, no una certificación visual de arquitectura terminada.
+
+## Correcciones visuales recientes
+
+- Se retiraron las pirámides pequeñas que estaban sobre las fuentes; quedan la pirámide principal y la invertida esquemática del acceso Carrousel.
+- El eje del pórtico queda libre de árboles. Los visitantes de evidencia ahora apoyan los pies sobre la superficie de cada piso.
+- Los túneles inferiores tienen techo a escala humana y las vistas aisladas muestran un solo nivel para que las losas no parezcan flotantes.
+- Las obras ahora tienen marcos, lienzos y pigmentos diferenciados. La hoja `evidence/louvre-20261218/louvre-vistas-estudio.png` reúne vista general, pirámide, planta abierta del patio, pórtico, túnel y detalle de galería.
+
+La comprobación Blender de caminabilidad vuelve a pasar en cinco cotas; la simulación de colisiones y subida de escaleras en Roblox Studio sigue pendiente.

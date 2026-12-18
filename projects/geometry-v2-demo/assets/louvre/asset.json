@@ -278,6 +278,33 @@
       "topology_validation": {
         "surface_policy": "solid"
       }
+    },
+    {
+      "id": "Louvre_Interior_Painted_Canvases",
+      "parent": "LouvreRoot",
+      "role": "recessed dark canvas within gilt gallery frames",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Interior_Painting_Pigments",
+      "parent": "LouvreRoot",
+      "role": "teal abstract landscape pigment shapes",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Interior_Painting_Highlights",
+      "parent": "LouvreRoot",
+      "role": "ochre painted highlights within gallery artworks",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [
