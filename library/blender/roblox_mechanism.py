@@ -16,10 +16,7 @@ end
 local function resolveEffect(model, spec)
     local found
     for _, item in ipairs(model:GetDescendants()) do
-        local matches = spec.kind == "light" and
-            (item:GetAttribute("AssetGeneratorEffect") == spec.id or
-             item:GetAttribute("AssetGeneratorEffectId") == spec.id) or
-            spec.kind == "particles" and
+        local matches = spec.kind ~= "neon" and
             (item:GetAttribute("AssetGeneratorEffect") == spec.id or
              item:GetAttribute("AssetGeneratorEffectId") == spec.id) or
             spec.kind == "neon" and item:GetAttribute("AssetGeneratorHostId") == spec.id
@@ -36,6 +33,10 @@ local function resolveEffect(model, spec)
             "effect is not an AssetGenerator Neon part")
     elseif spec.kind == "particles" then
         assert(found:IsA("ParticleEmitter"), "effect is not a ParticleEmitter")
+    elseif spec.kind == "beam" then
+        assert(found:IsA("Beam"), "effect is not a Beam")
+    elseif spec.kind == "trail" then
+        assert(found:IsA("Trail"), "effect is not a Trail")
     else error("unsupported effect kind") end
     return found
 end
@@ -68,7 +69,8 @@ function Runtime.bind(model, config, options)
         model:GetAttribute("AssetGeneratorMasterEnabled") ~= false
     for target, spec in pairs(config.effects) do
         assert(type(target) == "string" and type(spec) == "table" and type(spec.id) == "string" and
-            (spec.kind == "light" or spec.kind == "neon" or spec.kind == "particles"),
+            (spec.kind == "light" or spec.kind == "neon" or spec.kind == "particles" or
+             spec.kind == "beam" or spec.kind == "trail"),
             "invalid effect binding")
         local effect = resolveEffect(model, spec)
         assert(not owners[effect], "effect already controlled")
@@ -77,7 +79,7 @@ function Runtime.bind(model, config, options)
         end
         effects[target] = effect
         local actualEnabled
-        if effect:IsA("Light") or effect:IsA("ParticleEmitter") then
+        if not effect:IsA("BasePart") then
             actualEnabled = effect.Enabled
         end
         local intendedAttributeName = effect:IsA("BasePart") and
@@ -86,7 +88,7 @@ function Runtime.bind(model, config, options)
         local initialEnabled
         if type(intendedAttribute) == "boolean" then
             initialEnabled = intendedAttribute
-        elseif effect:IsA("Light") or effect:IsA("ParticleEmitter") then
+        elseif not effect:IsA("BasePart") then
             initialEnabled = actualEnabled
         elseif effect:IsA("BasePart") then
             initialEnabled = effect.Transparency < 1
@@ -105,7 +107,7 @@ function Runtime.bind(model, config, options)
     for target, effect in pairs(effects) do
         owners[effect] = true
         if not masterEnabled then
-            if effect:IsA("Light") or effect:IsA("ParticleEmitter") then
+            if not effect:IsA("BasePart") then
                 effect.Enabled = false
             else effect.Transparency = 1 end
         end
@@ -138,6 +140,8 @@ function Runtime.bind(model, config, options)
             effect.Brightness = enabled and (effectInitial[target].brightness or 1) or 0
         elseif effect:IsA("ParticleEmitter") then
             effect.Enabled = masterEnabled and enabled
+        elseif effect:IsA("Beam") or effect:IsA("Trail") then
+            effect.Enabled = masterEnabled and enabled
         else
             effect.Transparency = masterEnabled and enabled and (effectInitial[target].transparency or 0) or 1
         end
@@ -147,7 +151,7 @@ function Runtime.bind(model, config, options)
         for target, spec in pairs(config.effects) do
             local requested = effectRequested[target]
             if requested == nil then requested = effectInitial[target].enabled end
-            if spec.kind == "light" or spec.kind == "particles" then
+            if spec.kind ~= "neon" then
                 effects[target].Enabled = masterEnabled and requested
             else
                 effects[target].Transparency = masterEnabled and requested and
@@ -246,6 +250,8 @@ function Runtime.bind(model, config, options)
                 effect.Enabled = original.actualEnabled
                 effect.Brightness = original.brightness
             elseif effect:IsA("ParticleEmitter") then
+                effect.Enabled = original.actualEnabled
+            elseif effect:IsA("Beam") or effect:IsA("Trail") then
                 effect.Enabled = original.actualEnabled
             else
                 effect.Transparency = original.transparency

@@ -1395,3 +1395,5 @@
 - V4 Fase 3: el coordinador híbrido ahora propaga `interrupted`, `reset_failed` y errores de subcontrolador; conserva actualizándose los estados transitorios `kinematic_settled`/`physical_settled` hasta que ambos terminen, y reporta `destroyed` tras cleanup completo. El checklist añade interrupción/recovery. No ejecuté pruebas Luau/Studio, reservadas para Luna.
 
 - V4 efectos: amplié `effect_state` de mecanismos a bindings `particles` además de Light/Neon. El export valida que el `kind` corresponda al registro real del `roblox-effects.json`; Luau resuelve el ParticleEmitter por ID, mantiene atributos `IntendedEnabled` alineados con el master switch y restaura valores/atributos originales en Reset/Destroy. El mismo cleanup corrige la restauración previa de neón en `Destroy`. Schema y docs actualizados. No probé el backend, reservado para Luna.
+
+- V4 efectos: extendí `effect_state` a `Beam` y `Trail` además de Light/Neon/ParticleEmitter; validación de tipo, binding por ID, master switch y restauración de `Enabled`/atributos usan el mismo runtime. Sin pruebas de compilación ni Roblox, reservadas para Luna.

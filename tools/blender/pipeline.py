@@ -3964,7 +3964,7 @@ elif command == 'export':
         for target, binding in mechanism.get('effects', {}).items():
             if (not isinstance(target, str) or not target or not isinstance(binding, dict) or
                     binding.get('id') not in effect_ids or
-                    binding.get('kind') not in ('light', 'neon', 'particles') or
+                    binding.get('kind') not in ('light', 'neon', 'particles', 'beam', 'trail') or
                     effect_kinds.get(binding.get('id')) != binding.get('kind')):
                 raise ValueError('mechanism_motion contiene binding de efecto inválido: ' + str(target))
         if not (mechanism.get('joints') or mechanism.get('effects')) or not mechanism.get('clips'):
