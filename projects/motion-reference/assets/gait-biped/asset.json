@@ -148,7 +148,12 @@
       79,
       85,
       91,
-      97
+      97,
+      99,
+      106,
+      113,
+      120,
+      127
     ],
     "expected_rotation": 0.03,
     "require_all_joints_move": true
@@ -565,6 +570,19 @@
       ],
       "action": {
         "neck": "neckAction"
+      }
+    },
+    {
+      "name": "look-at",
+      "start": 99,
+      "end": 127,
+      "root_motion": "preserve",
+      "loop": false,
+      "active_joints": [
+        "neck"
+      ],
+      "action": {
+        "neck": "biped_lookAtAction"
       }
     }
   ],

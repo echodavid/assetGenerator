@@ -1,7 +1,7 @@
 """Parametric rigid biped demonstrating existing planted-foot IK gait."""
 import math
 import bpy
-from articulated import rigid_chain, apply_rigid_gait_spec
+from articulated import rigid_chain, apply_rigid_gait_spec, create_look_at_action
 from assembly import parent_keep_world
 from motion import retarget_rigid_gait
 
@@ -114,8 +114,11 @@ neck.keyframe_insert(data_path='rotation_euler', index=1, frame=71)
 for frame, angle in ((73, 0.0), (79, .34), (85, .68), (91, .34), (97, 0.0)):
     neck.rotation_euler[2] = angle
     neck.keyframe_insert(data_path='rotation_euler', index=2, frame=frame)
+# A separate one-shot aims the head at a world-space point and holds the pose.
+create_look_at_action(neck, (1.6*scale, -8.0*scale, 5.45*scale),
+                      99, 127, 'biped_lookAtAction')
 root['gait_max_ik_error'] = max(report['max_ik_error'], run_report['max_ik_error'])
 bpy.context.scene.frame_start = 1
-bpy.context.scene.frame_end = 97
+bpy.context.scene.frame_end = 127
 bpy.context.scene.render.fps = 24
 bpy.context.scene.frame_set(1)

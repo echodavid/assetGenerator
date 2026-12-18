@@ -6,6 +6,129 @@ from assembly import parent_keep_world
 from rigging import _action_fcurves
 
 
+def create_look_at_action(joint, target_world, start_frame, end_frame,
+                          action_name, weight=1.0, return_to_rest=False):
+    """Bake a bounded local aim transition on a rigid joint object.
+
+    The joint's local -Y axis is treated as forward and local +Z as up. The
+    target is a world-space point sampled against the parent's current pose.
+    The helper creates an isolated Action and restores the object's prior
+    animation assignment and transform after authoring the keys.
+    """
+    target_world = Vector(target_world)
+    if (joint is None or not isinstance(action_name, str) or not action_name or
+            action_name in bpy.data.actions):
+        raise ValueError('joint y action_name únicos son obligatorios')
+    if (isinstance(start_frame, bool) or not isinstance(start_frame, int) or
+            isinstance(end_frame, bool) or not isinstance(end_frame, int) or
+            end_frame - start_frame < 4):
+        raise ValueError('el rango de aim debe contener al menos cinco frames')
+    if (len(target_world) != 3 or
+            any(not math.isfinite(value) or abs(value) > 1e6 for value in target_world)):
+        raise ValueError('target_world debe ser un punto finito')
+    if (isinstance(weight, bool) or not isinstance(weight, (int, float)) or
+            not math.isfinite(weight) or not 0 < weight <= 1 or
+            not isinstance(return_to_rest, bool)):
+        raise ValueError('weight debe estar en (0, 1] y return_to_rest debe ser booleano')
+
+    scene = bpy.context.scene
+    original_frame = (scene.frame_current, scene.frame_subframe)
+    original_mode = joint.rotation_mode
+    original_euler = joint.rotation_euler.copy()
+    original_quaternion = joint.rotation_quaternion.copy()
+    original_axis_angle = tuple(joint.rotation_axis_angle)
+    original_animation = joint.animation_data
+    original_action = original_animation.action if original_animation else None
+    original_slot = (getattr(original_animation, 'action_slot', None)
+                     if original_animation else None)
+    original_use_nla = original_animation.use_nla if original_animation else False
+    original_location = joint.location.copy()
+    original_scale = joint.scale.copy()
+    action = bpy.data.actions.new(action_name)
+    action.use_fake_user = True
+    try:
+        scene.frame_set(start_frame)
+        bpy.context.view_layer.update()
+        rest_euler = joint.rotation_euler.copy()
+        rest_quaternion = joint.rotation_quaternion.copy()
+        rest_axis_angle = tuple(joint.rotation_axis_angle)
+        joint_origin = joint.matrix_world.translation.copy()
+        parent_matrix = (joint.parent.matrix_world @ joint.matrix_parent_inverse
+                         if joint.parent else joint.matrix_parent_inverse.copy())
+        parent_basis = parent_matrix.to_3x3()
+        if abs(parent_basis.determinant()) <= 1e-10:
+            raise ValueError('el parent de {} tiene transform singular'.format(joint.name))
+        direction = parent_basis.inverted() @ (target_world - joint_origin)
+        if direction.length <= 1e-6:
+            raise ValueError('el target coincide con la articulación {}'.format(joint.name))
+        aim = direction.normalized().to_track_quat('-Y', 'Z')
+        if original_mode == 'QUATERNION':
+            rest = rest_quaternion.normalized()
+        elif original_mode == 'AXIS_ANGLE':
+            rest_axis = Vector(rest_axis_angle[1:])
+            rest = (Quaternion(rest_axis.normalized(), rest_axis_angle[0])
+                    if rest_axis.length > 1e-8 else Quaternion())
+        else:
+            rest = rest_euler.to_quaternion()
+        aimed = rest.slerp(aim, float(weight)).normalized()
+
+        joint.animation_data_create()
+        animation = joint.animation_data
+        if getattr(action, 'slots', None) is not None:
+            slot = action.slots.new(id_type='OBJECT', name=joint.name)
+            animation.action = action
+            animation.action_slot = slot
+        else:
+            animation.action = action
+        animation.use_nla = False
+
+        approach = start_frame + max(1, round((end_frame - start_frame) * 0.3))
+        hold = start_frame + max(2, round((end_frame - start_frame) * 0.72))
+        quaternions = [(start_frame, rest), (approach, aimed), (hold, aimed),
+                       (end_frame, rest if return_to_rest else aimed)]
+        previous_euler = rest_euler.copy()
+        for frame, quaternion in quaternions:
+            if original_mode == 'QUATERNION':
+                joint.rotation_quaternion = quaternion
+                joint.keyframe_insert(data_path='rotation_quaternion', frame=frame,
+                                      group=action_name)
+            elif original_mode == 'AXIS_ANGLE':
+                axis, angle = quaternion.to_axis_angle()
+                joint.rotation_axis_angle = (angle, *tuple(axis))
+                joint.keyframe_insert(data_path='rotation_axis_angle', frame=frame,
+                                      group=action_name)
+            else:
+                euler = quaternion.to_euler(original_mode, previous_euler)
+                joint.rotation_euler = euler
+                joint.keyframe_insert(data_path='rotation_euler', frame=frame,
+                                      group=action_name)
+                previous_euler = euler.copy()
+        for curve in _action_fcurves(action, animation):
+            for point in curve.keyframe_points:
+                point.interpolation = 'BEZIER'
+                point.handle_left_type = 'AUTO_CLAMPED'
+                point.handle_right_type = 'AUTO_CLAMPED'
+        return action
+    except Exception:
+        bpy.data.actions.remove(action, do_unlink=True)
+        raise
+    finally:
+        animation = joint.animation_data
+        if animation:
+            animation.action = original_action
+            if hasattr(animation, 'action_slot'):
+                animation.action_slot = original_slot
+            animation.use_nla = original_use_nla
+        joint.rotation_mode = original_mode
+        joint.rotation_euler = original_euler
+        joint.rotation_quaternion = original_quaternion
+        joint.rotation_axis_angle = original_axis_angle
+        joint.location = original_location
+        joint.scale = original_scale
+        scene.frame_set(*original_frame)
+        bpy.context.view_layer.update()
+
+
 def solve_two_bone_ik(root, target, upper_length, lower_length, pole=(0, -1, 0),
                       tolerance=1e-5):
     """Solve a two-segment chain in world space with an explicit pole direction.

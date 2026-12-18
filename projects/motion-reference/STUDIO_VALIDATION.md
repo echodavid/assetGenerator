@@ -18,8 +18,9 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 
 ## Bípedo
 
-- Sube y mapea los FBX `walk`, `run`, `idle`, `look` usando los `logical_id` de `exports/animations/manifest.json`.
-- Reproduce los cuatro con `Animator`; confirma locomoción/contactos, cambio de clip sin salto inesperado, `idle` con piernas quietas y `look` con giro lateral del cuello y retorno.
+- Sube y mapea los FBX `walk`, `run`, `idle`, `look` y `look-at` usando los `logical_id` de `exports/animations/manifest.json`.
+- Reproduce los cinco con `Animator`; confirma locomoción/contactos, cambio de clip sin salto inesperado, `idle` con piernas quietas, `look` con giro lateral y retorno, y `look-at` apuntando al objetivo declarado sin girarse en el eje equivocado.
+- El round-trip FBX y la dirección visual de `look-at` aún no tienen validación Blender; confirma esos gates antes de publicarlo en Studio.
 - Repite el import con la variante visual de 8 studs si el flujo de retarget está disponible; confirma proporciones y root delta.
 
 ## Pabellón híbrido

@@ -8,8 +8,9 @@ Parametric rigid biped demonstrating planted-foot IK gait and reusable FBX clips
 - `run`: 0.75 s loop, 24 fps, same planted-foot constraints with 128 FABRIK iterations.
 - `idle`: 1.0 s loop, 24 fps; only shoulders and neck are active, while leg joints remain still.
 - `look`: 1.0 s one-shot side glance with soft return; only the neck joint is active.
+- `look-at`: 1.17 s one-shot that aims the neck joint toward a declared world-space target and holds the pose.
 
-The export contract now supports optional per-clip `active_joints`; omitted values retain the legacy requirement that every declared Motor6D has verified transform bindings. FBX inspection, round-trip, joint bindings, frame ranges and FPS pass in Blender 5.2.2.
+The export contract now supports optional per-clip `active_joints`; omitted values retain the legacy requirement that every declared Motor6D has verified transform bindings. The original four clips passed FBX inspection, round-trip, joint bindings, frame ranges and FPS in Blender 5.2.2; `look-at` has not yet gone through that pipeline.
 
 ## Regenerate
 
@@ -17,8 +18,8 @@ The export contract now supports optional per-clip `active_joints`; omitted valu
 python3 tools/studio.py quality gait-biped --project motion-reference --target roblox --force-target
 ```
 
-Both 6-stud and 8-stud variants passed full Blender quality/export; the asset is restored to 6 studs. See [`evidence/`](evidence/) for [`gait-retarget-comparison.png`](evidence/gait-retarget-comparison.png), the pose sheets, and sampled GIF/MP4. These videos cycle sampled renders; they are not continuous Roblox playback.
+Both 6-stud and 8-stud variants passed full Blender quality/export before `look-at` was added; the asset is restored to 6 studs. Existing evidence in [`evidence/`](evidence/) covers the original four clips, including [`gait-retarget-comparison.png`](evidence/gait-retarget-comparison.png), pose sheets, and sampled GIF/MP4. These videos cycle sampled renders; they are not continuous Roblox playback.
 
 ## Pending
 
-Studio upload and playback are not verified. Full-body turn, target-directed gaze, interaction, and naturalistic human motion remain outside this fixture.
+The new `look-at` clip and its FBX round-trip are pending the Luna validation pass. Studio upload/playback are also pending. Full-body turn, interaction, and naturalistic human motion remain outside this fixture.
