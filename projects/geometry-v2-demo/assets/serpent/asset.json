@@ -7,7 +7,40 @@
   "dimensions_m": null,
   "seed": 0,
   "parameters": {},
-  "parts": [],
+  "parts": [
+    {
+      "id": "serpent_body",
+      "role": "skinned closed sweep body",
+      "strategy": "sweep",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "head",
+      "role": "rigidly bone-bound head",
+      "strategy": "sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "eye_0",
+      "role": "bone-bound eye",
+      "strategy": "sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "eye_1",
+      "role": "bone-bound eye",
+      "strategy": "sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    }
+  ],
   "tags": [
     "serpent",
     "sweep",
