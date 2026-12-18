@@ -110,8 +110,12 @@ for frame in range(47, 72, 3):
     neck.keyframe_insert(data_path='rotation_euler', index=1, frame=frame)
 neck.rotation_euler[1] = 0.0
 neck.keyframe_insert(data_path='rotation_euler', index=1, frame=71)
+# A one-shot side glance with a brief hold and smooth return to neutral.
+for frame, angle in ((73, 0.0), (79, .34), (85, .68), (91, .34), (97, 0.0)):
+    neck.rotation_euler[2] = angle
+    neck.keyframe_insert(data_path='rotation_euler', index=2, frame=frame)
 root['gait_max_ik_error'] = max(report['max_ik_error'], run_report['max_ik_error'])
 bpy.context.scene.frame_start = 1
-bpy.context.scene.frame_end = 71
+bpy.context.scene.frame_end = 97
 bpy.context.scene.render.fps = 24
 bpy.context.scene.frame_set(1)

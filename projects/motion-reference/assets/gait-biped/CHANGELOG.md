@@ -7,3 +7,5 @@
 - Added exact active-joint round-trip gates; all three clips passed Blender 5.2.2 export and FBX reimport.
 - Refreshed 6-stud and 8-stud pose sheets, sampled GIF/MP4, and comparison image. Both scales passed full quality; asset restored to 6 studs.
 - Roblox Studio playback remains pending.
+
+- Added a one-shot `look` FBX clip: a local vertical-axis side glance with a smooth neutral return; neck is the only active Motor6D. All four clips pass Blender round-trip at 6 and 8 studs.

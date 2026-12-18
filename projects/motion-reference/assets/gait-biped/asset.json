@@ -143,7 +143,12 @@
       53,
       59,
       65,
-      71
+      71,
+      73,
+      79,
+      85,
+      91,
+      97
     ],
     "expected_rotation": 0.03,
     "require_all_joints_move": true
@@ -548,6 +553,19 @@
         "right_shoulder",
         "neck"
       ]
+    },
+    {
+      "name": "look",
+      "start": 73,
+      "end": 97,
+      "root_motion": "preserve",
+      "loop": false,
+      "active_joints": [
+        "neck"
+      ],
+      "action": {
+        "neck": "neckAction"
+      }
     }
   ],
   "unit_scale_m": 0.28,

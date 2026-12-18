@@ -21,7 +21,7 @@ Produce `open`/`close`, preview Blender, FBX con round-trip y controlador Motor6
 python3 tools/studio.py quality gait-biped --project motion-reference --target roblox --force-target
 ```
 
-Gait IK con brazos, cuello `Motor6D` y retarget de 6 a 8 studs usando el mismo source. `walk` (1.0 s), `run` (0.75 s) e `idle` (1.0 s) pasan export y round-trip FBX; idle limita joints activos a hombros/cuello. Contactos y export pasan en Blender 5.2.2 en ambas escalas. Es un blockout: turn, mirada dirigida y playback Studio siguen pendientes.
+Gait IK con brazos, cuello `Motor6D` y retarget de 6 a 8 studs usando el mismo source. `walk` (1.0 s), `run` (0.75 s), `idle` (1.0 s) y `look` (1.0 s) pasan export y round-trip FBX; `active_joints` limita idle a hombros/cuello y look al cuello. Contactos y export pasan en Blender 5.2.2 en ambas escalas. Es un blockout: giro de cuerpo completo, mirada dirigida a un objetivo y playback Studio siguen pendientes.
 
 ## Derrumbe híbrido
 
