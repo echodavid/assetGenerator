@@ -3529,11 +3529,12 @@ def repository_worktree_fingerprint():
         process = subprocess.Popen(
             ['git', 'diff', '--binary', 'HEAD'], cwd=str(ROOT),
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        while True:
-            chunk = process.stdout.read(1024 * 1024)
-            if not chunk:
-                break
-            digest.update(chunk)
+        with process.stdout:
+            while True:
+                chunk = process.stdout.read(1024 * 1024)
+                if not chunk:
+                    break
+                digest.update(chunk)
         if process.wait(timeout=30) != 0:
             return None
         listing = subprocess.run(
