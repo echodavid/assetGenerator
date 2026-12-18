@@ -1391,3 +1391,5 @@
 - V4 Fase 2: reutilicé el aim en el root para un clip `turn` independiente de 180° que transforma la jerarquía completa, y amplié `active_joints` con los siete joints movidos por herencia. El manifest/checklist ahora contienen seis clips. No ejecuté build, FBX inspection ni Studio; turn queda explícitamente sin verificar con Luna.
 
 - V4 Fase 3: añadí bursts de polvo ParticleEmitter al release físico híbrido. Los bindings se validan contra IDs reales de `roblox-effects.json`, exigen emisores desactivados/Rate 0 y limitan número de bursts y partículas; el runtime emite al liberar y `Reset()` llama `Clear()`. El pabellón configura tres bursts de 36 partículas alojados en los techos. No ejecuté Blender ni Studio; emisión, visibilidad y reset quedan pendientes con Luna.
+
+- V4 Fase 3: el coordinador híbrido ahora propaga `interrupted`, `reset_failed` y errores de subcontrolador; conserva actualizándose los estados transitorios `kinematic_settled`/`physical_settled` hasta que ambos terminen, y reporta `destroyed` tras cleanup completo. El checklist añade interrupción/recovery. No ejecuté pruebas Luau/Studio, reservadas para Luna.

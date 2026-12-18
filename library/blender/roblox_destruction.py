@@ -417,11 +417,24 @@ function Runtime.bind(model, kinematicModule, kinematicConfig, physicalModule, p
     end
     function controller:GetState()
         if state == "playing" then
-            local animationState = animated:GetState()
-            local physicalState = physical:GetState()
-            if animationState == "settled" and physicalState == "settled" then return "settled" end
-            if animationState == "settled" then return "kinematic_settled" end
-            if physicalState == "settled" then return "physical_settled" end
+            local animationOk, animationState = pcall(function() return animated:GetState() end)
+            local physicalOk, physicalState = pcall(function() return physical:GetState() end)
+            if not animationOk or not physicalOk or type(animationState) ~= "string" or
+                type(physicalState) ~= "string" then
+                state = "controller_error"
+            elseif animationState == "reset_failed" or physicalState == "reset_failed" then
+                state = "reset_failed"
+            elseif animationState == "interrupted" or physicalState == "interrupted" then
+                state = "interrupted"
+            elseif animationState == "settled" and physicalState == "settled" then
+                state = "settled"
+            elseif animationState == "settled" and physicalState == "released" then
+                return "kinematic_settled"
+            elseif animationState == "playing" and physicalState == "settled" then
+                return "physical_settled"
+            elseif animationState ~= "playing" or physicalState ~= "released" then
+                state = "controller_error"
+            end
         end
         return state
     end
@@ -430,6 +443,7 @@ function Runtime.bind(model, kinematicModule, kinematicConfig, physicalModule, p
         local a, ae = pcall(function() animated:Destroy() end)
         local b, be = pcall(function() physical:Destroy() end)
         destroyed = a and b
+        state = destroyed and "destroyed" or "destroy_failed"
         if not destroyed then error("hybrid destroy failed: " .. tostring(ae) .. ", " .. tostring(be)) end
     end
     return controller
