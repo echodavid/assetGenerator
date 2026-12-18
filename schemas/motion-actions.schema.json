@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:asset-generator:motion-actions:1",
+  "title": "Procedural Motion Actions specification",
+  "type": "object",
+  "required": [
+    "version",
+    "mode",
+    "root",
+    "bones",
+    "clips"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "mode": {
+      "enum": [
+        "skinned",
+        "rigid",
+        "hybrid"
+      ]
+    },
+    "root": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bones": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/bone"
+      }
+    },
+    "clips": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/clip"
+      }
+    }
+  },
+  "$defs": {
+    "vector3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "bone": {
+      "type": "object",
+      "required": [
+        "name",
+        "head",
+        "tail",
+        "deform"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "head": {
+          "$ref": "#/$defs/vector3"
+        },
+        "tail": {
+          "$ref": "#/$defs/vector3"
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deform": {
+          "type": "boolean"
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roll": {
+          "type": "number"
+        },
+        "limits": {
+          "type": "object",
+          "required": [
+            "min_radians",
+            "max_radians"
+          ],
+          "properties": {
+            "axis": {
+              "enum": [
+                "x",
+                "y",
+                "z"
+              ]
+            },
+            "min_radians": {
+              "type": "number"
+            },
+            "max_radians": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "type",
+        "bones",
+        "axis",
+        "amplitude"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "bend",
+            "flutter",
+            "open_close",
+            "idle",
+            "coil",
+            "hover"
+          ]
+        },
+        "bones": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "axis": {
+          "enum": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        "amplitude": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Radians for rotation actions, Blender armature units for hover."
+        },
+        "cycles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "phase_radians": {
+          "type": "number"
+        },
+        "phase_step_radians": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "hover"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "amplitude": {
+                "maximum": 1000
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "amplitude": {
+                "maximum": 6.283185307179586
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "open_close"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "cycles": {
+                "const": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "clip": {
+      "type": "object",
+      "required": [
+        "name",
+        "start",
+        "end",
+        "fps",
+        "loop",
+        "root_motion",
+        "sample_count",
+        "actions"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "fps": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 120
+        },
+        "loop": {
+          "type": "boolean"
+        },
+        "root_motion": {
+          "enum": [
+            "preserve",
+            "in_place"
+          ]
+        },
+        "sample_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 256
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "skinned"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "bones": {
+            "contains": {
+              "properties": {
+                "deform": {
+                  "const": true
+                }
+              },
+              "required": [
+                "deform"
+              ]
+            },
+            "minContains": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "rigid"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "bones": {
+            "items": {
+              "properties": {
+                "deform": {
+                  "const": false
+                }
+              },
+              "required": [
+                "deform"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "hybrid"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "bones": {
+            "contains": {
+              "properties": {
+                "deform": {
+                  "const": true
+                }
+              },
+              "required": [
+                "deform"
+              ]
+            },
+            "minContains": 1
+          }
+        }
+      }
+    }
+  ]
+}

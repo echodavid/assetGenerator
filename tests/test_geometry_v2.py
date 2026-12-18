@@ -143,6 +143,76 @@ for invalid in (
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
+    def test_motion_action_compiler_builds_complete_editable_rig_clips(self):
+        script = '''
+import sys
+from pathlib import Path
+root=Path(sys.argv[sys.argv.index('--')+1])
+sys.path.insert(0,str(root/'library'/'blender'))
+import bpy
+from rigging import compile_motion_actions, build_rig_motion
+bones=[
+ {'name':'root','head':(0,0,0),'tail':(0,0,.1),'deform':False},
+ {'name':'body','head':(0,0,0),'tail':(0,0,1),'parent':'root','deform':True},
+ {'name':'tail_1','head':(0,0,1),'tail':(0,0,2),'parent':'body','deform':True},
+ {'name':'tail_2','head':(0,0,2),'tail':(0,0,3),'parent':'tail_1','deform':True},
+ {'name':'wing','head':(0,0,1),'tail':(1,0,1),'parent':'body','deform':False},
+ {'name':'jaw','head':(0,0,1),'tail':(0,1,1),'parent':'body','deform':False},
+]
+spec={'version':1,'mode':'hybrid','root':'root','bones':bones,'clips':[
+ {'name':'walk','start':1,'end':25,'fps':24,'loop':True,'root_motion':'in_place','sample_count':9,
+  'actions':[{'type':'bend','bones':['tail_1','tail_2'],'axis':'y','amplitude':.3,'cycles':1,'phase_step_radians':.7},
+             {'type':'flutter','bones':['wing'],'axis':'x','amplitude':.4,'cycles':2}]},
+ {'name':'open-jaw','start':30,'end':38,'fps':24,'loop':False,'root_motion':'in_place','sample_count':9,
+  'actions':[{'type':'open_close','bones':['jaw'],'axis':'x','amplitude':.6}]},
+ {'name':'hover','start':40,'end':48,'fps':24,'loop':True,'root_motion':'preserve','sample_count':9,
+  'actions':[{'type':'hover','bones':['root'],'axis':'z','amplitude':.2}]},
+]}
+compiled=compile_motion_actions(spec)
+assert [clip['name'] for clip in compiled['clips']]==['walk','open-jaw','hover']
+assert all(len(clip['tracks'])==len(bones) for clip in compiled['clips'])
+assert all(track['keys'][0]['frame']==clip['start'] and track['keys'][-1]['frame']==clip['end']
+           for clip in compiled['clips'] for track in clip['tracks'])
+walk={track['bone']:track for track in compiled['clips'][0]['tracks']}
+assert abs(walk['tail_1']['keys'][2]['rotation'][1]-.3)<1e-6
+assert abs(walk['tail_2']['keys'][2]['rotation'][1]-.3*__import__('math').sin(__import__('math').pi/2+.7))<1e-6
+assert abs(walk['wing']['keys'][1]['rotation'][0]-.4)<1e-6
+assert compiled['clips'][1]['tracks'][-1]['keys'][4]['rotation'][0]>.59
+assert abs(compiled['clips'][2]['tracks'][0]['keys'][2]['translation'][2]-.2)<1e-6
+before=set(bpy.data.objects.keys())
+for bad in (
+ dict(spec, clips=[dict(spec['clips'][0], actions=[{'type':'teleport','bones':['root'],'axis':'x','amplitude':1}])]),
+ dict(spec, clips=[dict(spec['clips'][0], actions=[{'type':'bend','bones':['missing'],'axis':'x','amplitude':1}])]),
+ dict(spec, clips=[dict(spec['clips'][0], actions=[{'type':'hover','bones':['root'],'axis':'z','amplitude':1}])]),
+):
+ try: compile_motion_actions(bad); raise AssertionError('invalid action spec accepted')
+ except ValueError: pass
+assert set(bpy.data.objects.keys())==before
+built=build_rig_motion(compiled, armature_name='compiled_motion_rig')
+rig=built['armature']
+scene=bpy.context.scene
+scene.frame_set(7)
+assert abs(rig.pose.bones['tail_1'].rotation_euler.y)>.29
+scene.frame_set(4)
+assert abs(rig.pose.bones['wing'].rotation_euler.x)>.39
+rig.animation_data.action=built['clips'][1]['action']
+scene.frame_set(34)
+assert rig.pose.bones['jaw'].rotation_euler.x>.59
+rig.animation_data.action=built['clips'][2]['action']
+scene.frame_set(42)
+assert rig.pose.bones['root'].location.z>.19
+assert len(built['clips'])==3 and all(item['tracks']==len(bones) for item in built['clips'])
+'''
+        with tempfile.TemporaryDirectory(prefix='assetgen-motion-actions-') as temporary:
+            script_path=Path(temporary)/'motion_actions_check.py'
+            script_path.write_text(script)
+            env=os.environ.copy()
+            env['BLENDER_USER_CONFIG']=str(Path(temporary)/'config')
+            result=subprocess.run([BLENDER,'--background','--factory-startup','--python-exit-code','1',
+                                   '--python',str(script_path),'--',str(ROOT)],capture_output=True,text=True,
+                                  timeout=120,env=env)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+
     def test_rigged_pose_validator_samples_stretch_collapse_and_restores_frame(self):
         script = '''
 import sys

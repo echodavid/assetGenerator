@@ -216,6 +216,146 @@ def create_armature(name, bones):
     return armature
 
 
+def compile_motion_actions(spec):
+    """Compile deterministic semantic actions to the existing RigMotionSpec format.
+
+    Rotational amplitudes are radians. Hover amplitude is in Blender armature units.
+    This pure compiler creates no Blender objects; pass its result to build_rig_motion.
+    """
+    top_fields = {'version', 'mode', 'root', 'bones', 'clips'}
+    if (not isinstance(spec, dict) or set(spec) != top_fields or
+            spec.get('version') != 1 or isinstance(spec.get('version'), bool)):
+        raise ValueError('MotionActionsSpec requiere version 1 y campos exactos')
+
+    bones = spec['bones']
+    clips = spec['clips']
+    root = spec['root']
+    if (not isinstance(bones, list) or not 2 <= len(bones) <= 256 or
+            not isinstance(clips, list) or not 1 <= len(clips) <= 32):
+        raise ValueError('MotionActionsSpec requiere 2..256 huesos y 1..32 clips')
+    if not isinstance(root, str) or not root:
+        raise ValueError('root debe ser texto no vacío')
+
+    names = []
+    for bone in bones:
+        if not isinstance(bone, dict) or not isinstance(bone.get('name'), str) or not bone['name']:
+            raise ValueError('cada bone requiere name')
+        names.append(bone['name'])
+    if len(names) != len(set(names)) or root not in names:
+        raise ValueError('bones debe tener nombres únicos e incluir root')
+
+    mode = spec['mode']
+    if not isinstance(mode, str) or mode not in ('skinned', 'rigid', 'hybrid'):
+        raise ValueError('mode debe ser skinned, rigid o hybrid')
+    deform_bones = [bone for bone in bones if bone.get('deform', True)]
+    if mode == 'skinned' and not deform_bones:
+        raise ValueError('mode skinned requiere huesos deformables')
+    if mode == 'rigid' and deform_bones:
+        raise ValueError('mode rigid no admite huesos deformables')
+    if mode == 'hybrid' and not deform_bones:
+        raise ValueError('mode hybrid requiere huesos deformables')
+
+    clip_fields = {'name', 'start', 'end', 'fps', 'loop', 'root_motion',
+                   'sample_count', 'actions'}
+    action_fields = {'type', 'bones', 'axis', 'amplitude', 'cycles',
+                     'phase_radians', 'phase_step_radians'}
+    supported_actions = {'bend', 'flutter', 'open_close', 'idle', 'coil', 'hover'}
+    compiled = []
+    clip_names = set()
+    for clip in clips:
+        if not isinstance(clip, dict) or set(clip) != clip_fields:
+            raise ValueError('cada clip requiere campos exactos de MotionActionsSpec')
+        name = clip['name']
+        start_frame, end_frame = clip['start'], clip['end']
+        if (not isinstance(name, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', name) or
+                name in clip_names):
+            raise ValueError('nombres de clip seguros y únicos requeridos')
+        clip_names.add(name)
+        if (isinstance(start_frame, bool) or not isinstance(start_frame, int) or
+                isinstance(end_frame, bool) or not isinstance(end_frame, int) or
+                end_frame <= start_frame):
+            raise ValueError('rango de frames inválido en ' + name)
+        sample_count = clip['sample_count']
+        if (isinstance(sample_count, bool) or not isinstance(sample_count, int) or
+                not 2 <= sample_count <= 256 or sample_count > end_frame - start_frame + 1):
+            raise ValueError('sample_count debe ser 2..256 y caber en el rango del clip')
+        fps = clip['fps']
+        if (not _is_finite_number(fps) or not 0 < fps <= 120 or
+                not isinstance(clip['loop'], bool) or
+                clip['root_motion'] not in ('preserve', 'in_place')):
+            raise ValueError('FPS, loop o root_motion inválido en ' + name)
+        actions = clip['actions']
+        if not isinstance(actions, list) or not 1 <= len(actions) <= 128:
+            raise ValueError('actions requiere entre 1 y 128 elementos')
+
+        normalized_actions = []
+        for action in actions:
+            if (not isinstance(action, dict) or set(action) - action_fields or
+                    not {'type', 'bones', 'axis', 'amplitude'}.issubset(action)):
+                raise ValueError('action requiere type, bones, axis y amplitude; sin campos extra')
+            kind = action['type']
+            targets = action['bones']
+            axis = action['axis']
+            amplitude = action['amplitude']
+            if not isinstance(kind, str) or kind not in supported_actions:
+                raise ValueError('acción no soportada: ' + str(kind))
+            if not isinstance(axis, str) or axis not in ('x', 'y', 'z'):
+                raise ValueError('action axis debe ser x, y o z')
+            if (not isinstance(targets, list) or not 1 <= len(targets) <= len(names) or
+                    any(not isinstance(target, str) or target not in names for target in targets) or
+                    len(targets) != len(set(targets))):
+                raise ValueError('action bones debe referir huesos únicos existentes')
+            amplitude_limit = 1000.0 if kind == 'hover' else 2 * math.pi
+            if not _is_finite_number(amplitude) or not 0 <= amplitude <= amplitude_limit:
+                raise ValueError('action amplitude fuera de rango o no finita')
+            cycles = action.get('cycles', 1)
+            phase = action.get('phase_radians', 0.0)
+            phase_step = action.get('phase_step_radians', 0.0)
+            if (isinstance(cycles, bool) or not isinstance(cycles, int) or not 1 <= cycles <= 32 or
+                    not _is_finite_number(phase) or not _is_finite_number(phase_step) or
+                    abs(phase) > 1e6 or abs(phase_step) > 2 * math.pi):
+                raise ValueError('cycles o fase inválidos')
+            if kind == 'hover' and (targets != [root] or clip['root_motion'] != 'preserve'):
+                raise ValueError('hover requiere solo el root y root_motion preserve')
+            if kind == 'open_close' and cycles != 1:
+                raise ValueError('open_close solo admite un ciclo suave por clip')
+            normalized_actions.append({
+                'type': kind, 'bones': targets, 'axis': axis, 'amplitude': float(amplitude),
+                'cycles': cycles, 'phase_radians': float(phase),
+                'phase_step_radians': float(phase_step),
+            })
+
+        tracks = []
+        for bone_name in names:
+            keys = []
+            for sample in range(sample_count):
+                t = sample / (sample_count - 1)
+                frame = round(start_frame + t * (end_frame - start_frame))
+                rotation = [0.0, 0.0, 0.0]
+                translation = [0.0, 0.0, 0.0]
+                for action in normalized_actions:
+                    if bone_name not in action['bones']:
+                        continue
+                    index = action['bones'].index(bone_name)
+                    angle = (2 * math.pi * action['cycles'] * t + action['phase_radians'] +
+                             index * action['phase_step_radians'])
+                    value = action['amplitude'] * math.sin(angle)
+                    if action['type'] == 'open_close':
+                        value = action['amplitude'] * math.sin(math.pi * t) ** 2
+                    axis_index = {'x': 0, 'y': 1, 'z': 2}[action['axis']]
+                    if action['type'] == 'hover':
+                        translation[axis_index] += value
+                    else:
+                        rotation[axis_index] += value
+                keys.append({'frame': frame, 'rotation': rotation, 'translation': translation})
+            tracks.append({'bone': bone_name, 'keys': keys})
+        compiled.append({
+            'name': name, 'start': start_frame, 'end': end_frame, 'fps': float(fps),
+            'loop': clip['loop'], 'root_motion': clip['root_motion'], 'tracks': tracks,
+        })
+    return {'version': 1, 'mode': mode, 'root': root, 'bones': bones, 'clips': compiled}
+
+
 def build_rig_motion(spec, armature_name=None, coordinate_space='local'):
     """Build a Blender armature and deterministic keyframes from a small rig-motion spec."""
     if (not isinstance(spec, dict) or isinstance(spec.get('version'), bool) or

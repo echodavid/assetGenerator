@@ -5,11 +5,21 @@
     "category": "optimization",
     "kind": "utility",
     "description": "Genera una caja collider cerrada y editable que sigue el transform de una malla rígida",
-    "tags": ["collision", "collider", "physics", "roblox", "rigid", "aabb"],
+    "tags": [
+      "collision",
+      "collider",
+      "physics",
+      "roblox",
+      "rigid",
+      "aabb"
+    ],
     "path": "library/blender/collision.py",
     "symbol": "box_collider_from_mesh",
     "approval": "draft",
-    "provenance": {"origin": "project", "license": null}
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
   },
   {
     "id": "mesh-lod",
@@ -1163,11 +1173,21 @@
     "category": "animation",
     "kind": "utility",
     "description": "Asigna fases de marcha equiespaciadas a grupos explícitos de extremidades sin presuponer cantidad ni nombres",
-    "tags": ["gait", "phase-schedule", "tripod", "tetrapod", "locomotion", "limb-groups"],
+    "tags": [
+      "gait",
+      "phase-schedule",
+      "tripod",
+      "tetrapod",
+      "locomotion",
+      "limb-groups"
+    ],
     "path": "library/blender/articulated.py",
     "symbol": "gait_phases_from_groups",
     "approval": "draft",
-    "provenance": {"origin": "project", "license": null}
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
   },
   {
     "id": "articulated-rigid-gait-ik",
@@ -1529,11 +1549,21 @@
     "category": "lighting",
     "kind": "utility",
     "description": "Crea texto extruido configurable, lo convierte a Mesh para exportación y conserva emisión y estado Neon ON/OFF",
-    "tags": ["lighting", "neon", "text", "sign", "roblox", "emission"],
+    "tags": [
+      "lighting",
+      "neon",
+      "text",
+      "sign",
+      "roblox",
+      "emission"
+    ],
     "path": "library/blender/lighting.py",
     "symbol": "neon_text",
     "approval": "draft",
-    "provenance": {"origin": "project", "license": null}
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
   },
   {
     "id": "roblox-beam",
@@ -1651,6 +1681,27 @@
     "symbols": [
       "repair_closed_shell_winding"
     ],
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "motion-actions-compiler",
+    "name": "Procedural motion actions compiler",
+    "category": "rigging",
+    "kind": "utility",
+    "description": "Compila acciones bend/flutter/open_close/idle/coil/hover por hueso en RigMotionSpec y clips Blender editables",
+    "tags": [
+      "motion",
+      "animation",
+      "clips",
+      "rig",
+      "procedural"
+    ],
+    "path": "library/blender/rigging.py",
+    "symbol": "compile_motion_actions",
     "approval": "draft",
     "provenance": {
       "origin": "project",
