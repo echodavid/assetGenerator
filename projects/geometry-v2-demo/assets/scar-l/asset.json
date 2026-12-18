@@ -1,0 +1,146 @@
+{
+  "id": "scar-l",
+  "project": "geometry-v2-demo",
+  "category": "prop",
+  "description": "SCAR-L estilizada para videojuego, con silueta modular, componentes diferenciados y Tool de Roblox con fuego automático, daño de servidor, cargador y recarga automática.",
+  "strategy": "procedural-assembly",
+  "dimensions_m": [
+    1.0,
+    0.13,
+    0.34
+  ],
+  "seed": 4242,
+  "parameters": {
+    "style": "fde",
+    "valid_styles": [
+      "fde",
+      "black"
+    ],
+    "units": "studs"
+  },
+  "parts": [
+    {
+      "id": "SCAR_UpperReceiver",
+      "role": "upper receiver and ejection-port detail"
+    },
+    {
+      "id": "SCAR_LowerReceiver",
+      "parent": "SCAR_UpperReceiver",
+      "role": "lower receiver and magazine well"
+    },
+    {
+      "id": "SCAR_Handguard",
+      "parent": "SCAR_UpperReceiver",
+      "role": "ventilated fore-end and side rails"
+    },
+    {
+      "id": "SCAR_TopRail",
+      "parent": "SCAR_UpperReceiver",
+      "role": "continuous toothed optic rail"
+    },
+    {
+      "id": "SCAR_Barrel",
+      "parent": "SCAR_UpperReceiver",
+      "role": "long barrel and gas block"
+    },
+    {
+      "id": "SCAR_Muzzle",
+      "parent": "SCAR_Barrel",
+      "role": "flash hider and muzzle crown"
+    },
+    {
+      "id": "SCAR_Stock",
+      "parent": "SCAR_UpperReceiver",
+      "role": "folding skeletal stock and cheek riser"
+    },
+    {
+      "id": "SCAR_Grip",
+      "parent": "SCAR_LowerReceiver",
+      "role": "angled pistol grip"
+    },
+    {
+      "id": "SCAR_Magazine",
+      "parent": "SCAR_LowerReceiver",
+      "role": "detachable box magazine"
+    },
+    {
+      "id": "SCAR_Trigger",
+      "parent": "SCAR_LowerReceiver",
+      "role": "open trigger guard and trigger"
+    },
+    {
+      "id": "SCAR_Sights",
+      "parent": "SCAR_TopRail",
+      "role": "folded backup sights"
+    },
+    {
+      "id": "SCAR_Optic",
+      "parent": "SCAR_TopRail",
+      "role": "compact optic and tinted lenses"
+    },
+    {
+      "id": "SCAR_Controls",
+      "parent": "SCAR_LowerReceiver",
+      "role": "charging handle and selector levers"
+    },
+    {
+      "id": "SCAR_Details",
+      "parent": "SCAR_LowerReceiver",
+      "role": "pins, bolt release, magazine release and plate"
+    }
+  ],
+  "tags": [
+    "scar-l",
+    "rifle",
+    "game-prop",
+    "roblox-tool",
+    "stylized",
+    "firearm"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "original procedural stylized game prop inspired by the SCAR-L silhouette",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 12000,
+    "max_vertices": 9000,
+    "max_objects": 32,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "design_reference": "designs/scar-l.json",
+  "design_id": "scar-l",
+  "design_dimensions_m": [
+    1.0,
+    0.13,
+    0.34
+  ],
+  "dependencies": [
+    "designs/scar-l.json",
+    "assets/scar-l/roblox/ServerScript.server.luau",
+    "assets/scar-l/roblox/ClientScript.client.luau",
+    "assets/scar-l/roblox/install_template.luau"
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 12000,
+  "max_vertices": 9000,
+  "max_objects": 32,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

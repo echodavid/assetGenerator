@@ -52,8 +52,19 @@ class MeshBatch:
     def __init__(self, name, mat):
         self.name, self.mat = name, mat
         self.vertices, self.faces = [], []
+        self.batches = []
+
+    def flush(self):
+        if self.faces:
+            self.batches.append((self.vertices, self.faces))
+            self.vertices, self.faces = [], []
+
+    def reserve(self, triangle_count):
+        if len(self.faces) + triangle_count > 9996:
+            self.flush()
 
     def box(self, center, axis_x, axis_y, width, depth, height):
+        self.reserve(12)
         c, x, y = Vector(center), Vector(axis_x).normalized(), Vector(axis_y).normalized()
         z = Vector((0, 0, 1))
         base = len(self.vertices)
@@ -69,6 +80,7 @@ class MeshBatch:
         center, tangent, outward = Vector(center), Vector(tangent), Vector(outward)
         zaxis = Vector((0, 0, 1))
         for index in range(segments):
+            self.reserve(12)
             a0 = math.pi * index / segments
             a1 = math.pi * (index + 1) / segments
             outer0 = (radius * math.cos(a0), spring_z + radius * math.sin(a0))
@@ -85,22 +97,30 @@ class MeshBatch:
                 (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)))
 
     def make(self):
-        mesh = bpy.data.meshes.new(self.name + '_Mesh')
-        mesh.from_pydata(self.vertices, [], self.faces)
-        mesh.update(calc_edges=True)
-        bm = bmesh.new()
-        bm.from_mesh(mesh)
-        if bm.faces:
-            bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-        bm.to_mesh(mesh)
-        bm.free()
-        mesh.update()
-        obj = bpy.data.objects.new(self.name, mesh)
-        bpy.context.collection.objects.link(obj)
-        obj.data.materials.append(self.mat)
-        obj['component_role'] = self.name.lower().replace('colosseum_', '').replace('_', ' ')
-        obj['generated_primitives'] = len(self.faces) // 6
-        return obj
+        self.flush()
+        objects = []
+        for index, (vertices, faces) in enumerate(self.batches):
+            suffix = '' if index == 0 else '_{:02d}'.format(index + 1)
+            name = self.name + suffix
+            mesh = bpy.data.meshes.new(name + '_Mesh')
+            mesh.from_pydata(vertices, [], faces)
+            mesh.update(calc_edges=True)
+            bm = bmesh.new()
+            bm.from_mesh(mesh)
+            if bm.faces:
+                bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+            bm.to_mesh(mesh)
+            bm.free()
+            mesh.update()
+            obj = bpy.data.objects.new(name, mesh)
+            bpy.context.collection.objects.link(obj)
+            obj.data.materials.append(self.mat)
+            obj['component_role'] = self.name.lower().replace('colosseum_', '').replace('_', ' ')
+            obj['generated_primitives'] = len(faces) // 6
+            objects.append(obj)
+        if len(objects) > 1:
+            objects[0]['mesh_batch_count'] = len(objects)
+        return objects[0]
 
 
 def ellipse_point(rx, ry, angle):
@@ -453,9 +473,21 @@ part_roles = {
 }
 manifest_parts = []
 for obj in parts:
-    parent_keep_world(obj, root)
-    manifest_parts.append({'id': obj.name, 'parent': root.name,
-                           'role': part_roles[obj.name], 'strategy': 'procedural-mesh'})
+    batch_count = int(obj.get('mesh_batch_count', 1))
+    batch_objects = [obj] + [bpy.data.objects.get(obj.name + '_{:02d}'.format(i))
+                             for i in range(2, batch_count + 1)]
+    for batch_obj in batch_objects:
+        if batch_obj is None:
+            raise RuntimeError('Falta segmento de malla declarada para ' + obj.name)
+        parent_keep_world(batch_obj, root)
+        manifest_parts.append({'id': batch_obj.name, 'parent': root.name,
+                               'role': part_roles[obj.name], 'strategy': 'procedural-mesh',
+                               'topology_validation': {'surface_policy': 'solid'}})
+ASSET_GENERATED_MANIFEST_PARTS = manifest_parts
+for part in manifest_parts:
+    if part['id'] in ('Colosseum_Arena', 'Colosseum_Arena_Rings',
+                      'Colosseum_Flames_Orange', 'Colosseum_Flames_Gold'):
+        part['topology_validation']['surface_policy'] = 'open'
 
 bpy.context.scene['roman_colosseum_seat_count'] = seat_count
 bpy.context.scene['roman_colosseum_rows'] = ROWS - 2

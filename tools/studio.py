@@ -20,23 +20,75 @@ import tempfile
 import time
 import unicodedata
 import uuid
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
+EXPORT_TOOL_PATHS = ('tools/glb_inspect.py', 'tools/blender/fbx_static_inspect.py',
+                     'tools/blender/fbx_clip_inspect.py', 'library/blender/roblox_assembly.py',
+                     'library/blender/roblox_animation.py',
+                     'schemas/roblox-import-manifest.schema.json',
+                     'schemas/environment.schema.json',
+                     'schemas/animation-manifest.schema.json',
+                     'schemas/texture-bake-manifest.schema.json',
+                     'tools/blender/surface_policy.py',
+                     'tools/studio.py')
 OUTPUTS = {
     'validate': ['validation.json'],
-    'render': ['renders/preview.png', 'renders/front.png', 'renders/back.png', 'renders/side.png', 'renders/opposite-side.png', 'renders/top.png', 'renders/contact-sheet.png', 'renders/thumbnail.png'],
+    'render': ['renders/preview.png', 'renders/front.png', 'renders/back.png', 'renders/side.png', 'renders/opposite-side.png', 'renders/top.png', 'renders/contact-sheet.png', 'renders/thumbnail.png', 'renders/render-report.json'],
     'export': ['exports/model.glb', 'exports/model.fbx',
-               'exports/roblox-effects.json', 'exports/roblox-effects.luau'],
+               'exports/validation.json',
+               'exports/roblox-effects.json', 'exports/roblox-effects.luau',
+               'exports/glb-inspection.json', 'exports/fbx-inspection.json',
+               'exports/roblox-import-manifest.json',
+               'exports/environment.json',
+               'exports/animations/manifest.json',
+               'exports/animations/animation-player.luau'],
 }
 
 def operation_outputs(directory, operation):
     if operation == 'render':
         outputs = list(OUTPUTS['render'])
         metadata_path = directory / 'asset.json'
-        if metadata_path.is_file() and json.loads(metadata_path.read_text()).get('lighting_preview'):
+        metadata = json.loads(metadata_path.read_text()) if metadata_path.is_file() else {}
+        motion_check = metadata.get('motion_check')
+        skinning_check = metadata.get('skinning_check')
+        deformation_check = metadata.get('deformation_check')
+        has_motion_frames = (
+            bool(metadata.get('fbx_clips')) or
+            isinstance(motion_check, dict) and bool(motion_check.get('frames')) or
+            isinstance(skinning_check, dict) and
+            isinstance(skinning_check.get('pose_check'), dict) and
+            bool(skinning_check['pose_check'].get('frames')) or
+            isinstance(deformation_check, dict) and
+            all(key in deformation_check for key in ('start', 'end', 'samples')))
+        if has_motion_frames:
+            outputs.extend(('renders/motion-sheet.png', 'renders/motion-sheet.json'))
+        if metadata.get('lighting_preview'):
             outputs.extend(['renders/lighting-on.png', 'renders/lighting-off.png',
                             'renders/lighting-emitter.png', 'renders/lighting-coverage.png',
                             'renders/lighting-diagnostics.json'])
+        return outputs
+    if operation == 'export':
+        outputs = list(OUTPUTS['export'])
+        metadata_path = directory / 'asset.json'
+        metadata = json.loads(metadata_path.read_text()) if metadata_path.is_file() else {}
+        clips = metadata.get('fbx_clips', [])
+        has_roblox_root = any(isinstance(part, dict) and part.get('role') == 'root'
+                              for part in metadata.get('parts', []))
+        if metadata.get('roblox_joints') or has_roblox_root or metadata.get('collision_meshes'):
+            outputs.append('exports/roblox-assembly.luau')
+        if clips:
+            outputs.append('exports/animations/inspection.json')
+            outputs.extend('exports/animations/{}.fbx'.format(name(clip['name'])) for clip in clips)
+        bake = metadata.get('texture_bake')
+        if bake:
+            if (not isinstance(bake, dict) or not isinstance(bake.get('objects'), list) or
+                    not isinstance(bake.get('maps'), list)):
+                raise ValueError('texture_bake requiere arrays objects y maps')
+            outputs.append('exports/textures/manifest.json')
+            for index, _object_name in enumerate(bake['objects'], 1):
+                outputs.extend('exports/textures/mesh-{:03d}-{}.png'.format(index, map_name)
+                               for map_name in bake['maps'])
         return outputs
     if operation != 'lod':
         return OUTPUTS[operation]
@@ -72,7 +124,8 @@ def asset_dir(project, asset):
     return ROOT / 'projects' / name(project) / 'assets' / name(asset)
 
 def run_blender(script, extra):
-    command = [blender(), '--background', '--factory-startup', '--python-exit-code', '1', '--python', str(script), '--'] + extra
+    blender_path = blender()
+    command = [blender_path, '--background', '--factory-startup', '--python-exit-code', '1', '--python', str(script), '--'] + extra
     operation = 'build' if script.name == 'build.py' else extra[0]
     directory = Path(extra[-1])
     logs = directory / 'logs'
@@ -94,7 +147,18 @@ def run_blender(script, extra):
             archived_summary.write_text(json.dumps(previous, ensure_ascii=False, indent=2) + '\n')
     summary = {'operation': operation, 'started_utc': datetime.now(timezone.utc).isoformat(),
                'status': 'failed', 'exit_code': None, 'timeout_seconds': 180,
-               'log': str(log.relative_to(directory))}
+               'log': str(log.relative_to(directory)),
+               'environment': {'blender_executable': blender_path,
+                               'platform': platform.platform(),
+                               'python': sys.version.split()[0]}}
+    try:
+        version_result = subprocess.run([blender_path, '--version'], capture_output=True,
+                                        text=True, check=True, timeout=20)
+        summary['environment']['blender_version'] = (
+            version_result.stdout.splitlines()[0] if version_result.stdout.splitlines() else None)
+    except (OSError, subprocess.SubprocessError) as exc:
+        summary['environment']['blender_version_error'] = '{}: {}'.format(
+            type(exc).__name__, str(exc)[:300])
     start = time.monotonic()
     try:
         with log.open('w', encoding='utf-8') as stream:
@@ -108,6 +172,43 @@ def run_blender(script, extra):
         raise
     finally:
         summary['duration_seconds'] = round(time.monotonic() - start, 3)
+        if operation == 'render' and summary['status'] in ('failed', 'timeout') and log.is_file():
+            try:
+                log_text = log.read_text(encoding='utf-8', errors='replace').lower()
+                device_markers = ('failed to create device', 'no device available',
+                                  'failed to initialize gpu', 'egl', 'glx', 'cuda error',
+                                  'metal device', 'gpu context', 'headless',
+                                  'failed to create gpu context', 'no compatible device found',
+                                  'failed to initialize eevee', 'failed to create render context')
+                shader_markers = ('failed to compile shader', 'shader compilation failed',
+                                  'shader compile error', 'shader linking failed',
+                                  'error compiling shader')
+                geometry_markers = ('límites no finitos', 'no hay mallas',
+                                    'no hay geometría triangulable', 'triángulos degenerados')
+                matched_markers = {
+                    'device_or_headless': [marker for marker in device_markers if marker in log_text],
+                    'shader': [marker for marker in shader_markers if marker in log_text],
+                    'scene_geometry': [marker for marker in geometry_markers if marker in log_text],
+                }
+                summary['failure_evidence'] = {
+                    'matched_log_markers': matched_markers,
+                    'log_sha256': file_hash(log),
+                    'classification_scope': 'heuristic_hint;inspect_full_log_for_root_cause',
+                }
+                if summary['status'] == 'timeout':
+                    summary['failure_category'] = 'render_timeout'
+                elif matched_markers['device_or_headless']:
+                    summary['failure_category'] = 'device_or_headless_suspected'
+                elif matched_markers['scene_geometry']:
+                    summary['failure_category'] = 'scene_geometry'
+                elif matched_markers['shader']:
+                    summary['failure_category'] = 'shader_failure_suspected'
+                else:
+                    summary['failure_category'] = 'render_execution_unclassified'
+                summary['failure_category_is_heuristic'] = True
+            except OSError as exc:
+                summary['failure_category'] = 'diagnostic_unavailable'
+                summary['failure_category_error'] = '{}: {}'.format(type(exc).__name__, str(exc)[:300])
         summary_path.write_text(json.dumps(summary, indent=2) + '\n')
         if not os.environ.get('STUDIO_QUIET'):
             print(json.dumps({'event': 'blender', **summary}, ensure_ascii=False))
@@ -124,6 +225,9 @@ def build_inputs(directory):
     inspector = ROOT / 'tools' / 'glb_inspect.py'
     if inspector.is_file():
         paths.append(inspector)
+    clip_inspector = ROOT / 'tools' / 'blender' / 'fbx_clip_inspect.py'
+    if clip_inspector.is_file():
+        paths.append(clip_inspector)
     paths += sorted((ROOT / 'library' / 'blender').rglob('*.py'))
     paths += sorted((ROOT / 'schemas').glob('*.schema.json'))
     style_path = directory.parent.parent / 'style.json'
@@ -222,6 +326,11 @@ def validate_design_brief(data):
             any(isinstance(value, bool) or not isinstance(value, (int, float)) or
                 not math.isfinite(value) or value <= 0 for value in dimensions)):
         raise ValueError('dimensions_m debe contener tres dimensiones positivas y finitas')
+    dimension_tolerance = data.get('dimension_tolerance', 0.05)
+    if (isinstance(dimension_tolerance, bool) or
+            not isinstance(dimension_tolerance, (int, float)) or
+            not math.isfinite(dimension_tolerance) or not 0 <= dimension_tolerance <= 0.5):
+        raise ValueError('dimension_tolerance debe estar entre 0 y 0.5')
     components = data['components']
     if (not isinstance(components, list) or not components or
             any(not isinstance(item, dict) or not isinstance(item.get('id'), str) or
@@ -230,6 +339,187 @@ def validate_design_brief(data):
         raise ValueError('components debe contener objetos con id y role')
     if len({item['id'] for item in components}) != len(components):
         raise ValueError('components no puede repetir id')
+    for component in components:
+        if not re.fullmatch(r'[a-z0-9]+(?:[_-][a-z0-9]+)*', component['id']):
+            raise ValueError('components.id debe ser un identificador estable en minúsculas: ' +
+                             component['id'])
+    component_ids = {item['id'] for item in components}
+    dependency_graph = {item['id']: item.get('depends_on', []) for item in components}
+    for component in components:
+        identifier = component['id']
+        if not isinstance(component.get('required', True), bool):
+            raise ValueError('{}.required debe ser booleano'.format(identifier))
+        dependencies = component.get('depends_on', [])
+        if (not isinstance(dependencies, list) or
+                any(not isinstance(value, str) or not value for value in dependencies) or
+                len(set(dependencies)) != len(dependencies)):
+            raise ValueError('{}.depends_on debe ser una lista de IDs únicos'.format(identifier))
+        if identifier in component.get('depends_on', []):
+            raise ValueError('Un componente no puede depender de sí mismo: ' + identifier)
+        missing_dependencies = set(component.get('depends_on', [])) - component_ids
+        if missing_dependencies:
+            raise ValueError('Dependencias de {} no declaradas: {}'.format(
+                identifier, ', '.join(sorted(missing_dependencies))))
+        transform = component.get('transform', {})
+        if not isinstance(transform, dict):
+            raise ValueError('{}.transform debe ser un objeto'.format(identifier))
+        for tolerance, expected in (
+                ('position_tolerance_m', 'position_m'),
+                ('rotation_tolerance_degrees', 'rotation_euler_degrees'),
+                ('scale_tolerance_ratio', 'scale')):
+            if tolerance in transform and expected not in transform:
+                raise ValueError('{}.transform.{} requiere {}'.format(
+                    identifier, tolerance, expected))
+            if tolerance in transform:
+                value = transform[tolerance]
+                maximum = 180 if tolerance == 'rotation_tolerance_degrees' else (
+                    1 if tolerance == 'scale_tolerance_ratio' else None)
+                if (isinstance(value, bool) or not isinstance(value, (int, float)) or
+                        not math.isfinite(value) or value < 0 or
+                        (maximum is not None and value > maximum)):
+                    raise ValueError('{}.transform.{} fuera de rango'.format(
+                        identifier, tolerance))
+        for field in ('position_m', 'rotation_euler_degrees', 'scale'):
+            values = transform.get(field, [])
+            if field in transform and (not isinstance(values, list) or len(values) != 3):
+                raise ValueError('{}.transform.{} debe tener tres componentes'.format(
+                    identifier, field))
+            if any(isinstance(value, bool) or not isinstance(value, (int, float)) or
+                   not math.isfinite(value) or (field == 'scale' and value <= 0)
+                   for value in values):
+                raise ValueError('{}.transform.{} debe contener números finitos{}'.format(
+                    identifier, field, ' positivos' if field == 'scale' else ''))
+    dependency_state = {}
+
+    def visit_dependency(identifier):
+        state = dependency_state.get(identifier, 0)
+        if state == 1:
+            raise ValueError('Ciclo en dependencias de componentes: ' + identifier)
+        if state == 2:
+            return
+        dependency_state[identifier] = 1
+        for dependency in dependency_graph[identifier]:
+            visit_dependency(dependency)
+        dependency_state[identifier] = 2
+
+    for identifier in component_ids:
+        visit_dependency(identifier)
+    relation_keys = set()
+    for relation in data.get('relations', []):
+        if not isinstance(relation, dict):
+            raise ValueError('Cada relation debe ser un objeto')
+        relation_type = relation.get('type')
+        allowed_relation_types = {'attach', 'follow_deformation', 'align', 'contact',
+                                  'symmetry', 'separation', 'support', 'containment',
+                                  'hinge', 'slide', 'rotate', 'socket'}
+        if relation_type not in allowed_relation_types:
+            raise ValueError('Tipo de relation no soportado: ' + str(relation_type))
+        if not isinstance(relation.get('from'), str) or not isinstance(relation.get('to'), str):
+            raise ValueError('relations requiere endpoints de texto')
+        required_relation = relation.get('required', False)
+        if not isinstance(required_relation, bool):
+            raise ValueError('relations.required debe ser booleano')
+        relation_key = (relation.get('type'), relation.get('from'), relation.get('to'))
+        if relation_key in relation_keys:
+            raise ValueError('relations no puede repetir tipo y endpoints: {} -> {}'.format(
+                relation.get('from'), relation.get('to')))
+        relation_keys.add(relation_key)
+        if relation.get('from') == relation.get('to'):
+            raise ValueError('Una relación no puede conectar un endpoint consigo mismo: ' +
+                             str(relation.get('from')))
+        for endpoint in ('from', 'to'):
+            reference = relation[endpoint]
+            if not re.fullmatch(
+                    r'[a-z0-9]+(?:[_-][a-z0-9]+)*(?:\.[a-z0-9]+(?:[_-][a-z0-9]+)*)*',
+                    reference):
+                raise ValueError('relations.{} debe ser component_id o una ruta estable component_id.socket: {}'.format(
+                    endpoint, reference))
+            component_id = reference.split('.', 1)[0]
+            if component_id not in component_ids:
+                raise ValueError('relations.{} refiere componente ausente: {}'.format(
+                    endpoint, reference))
+        tolerance = relation.get('tolerance_m')
+        if (tolerance is not None and
+                (isinstance(tolerance, bool) or not isinstance(tolerance, (int, float)) or
+                 not math.isfinite(tolerance) or tolerance < 0)):
+            raise ValueError('relations.tolerance_m debe ser finito y no negativo')
+        parameters = relation.get('parameters', {})
+        if not isinstance(parameters, dict):
+            raise ValueError('relations.parameters debe ser un objeto')
+        for field in ('anchor_from', 'anchor_to'):
+            if field in parameters and (not isinstance(parameters[field], str) or
+                                        not parameters[field].strip()):
+                raise ValueError('relations.parameters.{} debe ser texto no vacío'.format(field))
+        if ('anchor_from' in parameters) != ('anchor_to' in parameters):
+            raise ValueError('relations.parameters requiere anchor_from y anchor_to juntos')
+        has_anchors = 'anchor_from' in parameters
+        anchor_options = {'anchor_from', 'anchor_to', 'position_tolerance',
+                          'orientation_tolerance_degrees'}
+        if anchor_options.intersection(parameters) and relation_type not in (
+                'attach', 'align', 'socket', 'hinge', 'slide', 'rotate'):
+            raise ValueError('Los parámetros de anclaje no aplican a ' + relation_type)
+        if (anchor_options.intersection(parameters) - {'anchor_from', 'anchor_to'} and
+                not has_anchors):
+            raise ValueError('Las tolerancias requieren anchor_from y anchor_to')
+        deformation_options = {'min_displacement', 'max_vertices'}
+        if deformation_options.intersection(parameters) and relation['type'] != 'follow_deformation':
+            raise ValueError('min_displacement y max_vertices solo aplican a follow_deformation')
+        position_tolerance = parameters.get('position_tolerance', 0.001)
+        if (isinstance(position_tolerance, bool) or
+                not isinstance(position_tolerance, (int, float)) or
+                not math.isfinite(position_tolerance) or position_tolerance < 0):
+            raise ValueError('relations.parameters.position_tolerance debe ser finita y no negativa')
+        orientation_tolerance = parameters.get('orientation_tolerance_degrees', 1.0)
+        if (isinstance(orientation_tolerance, bool) or
+                not isinstance(orientation_tolerance, (int, float)) or
+                not math.isfinite(orientation_tolerance) or
+                not 0 <= orientation_tolerance <= 180):
+            raise ValueError('relations.parameters.orientation_tolerance_degrees debe estar entre 0 y 180')
+        if relation_type in ('attach', 'align', 'socket') and relation.get('required', False) and not has_anchors:
+            raise ValueError('{} requerida debe declarar anchor_from y anchor_to'.format(relation_type))
+        if relation_type in ('hinge', 'slide', 'rotate'):
+            axis = parameters.get('axis')
+            if axis is not None and (not isinstance(axis, list) or len(axis) != 3 or
+                    any(isinstance(value, bool) or not isinstance(value, (int, float)) or
+                        not math.isfinite(value) for value in axis) or
+                    math.sqrt(sum(value * value for value in axis)) <= 1e-12):
+                raise ValueError('relations.parameters.axis debe ser un vector 3D finito no nulo')
+            for field in ('min_motion', 'max_motion'):
+                value = parameters.get(field)
+                if value is not None and (isinstance(value, bool) or
+                        not isinstance(value, (int, float)) or not math.isfinite(value)):
+                    raise ValueError('relations.parameters.{} debe ser finito'.format(field))
+            if ('min_motion' in parameters and 'max_motion' in parameters and
+                    parameters['min_motion'] > parameters['max_motion']):
+                raise ValueError('relations.parameters.min_motion no puede exceder max_motion')
+        frames = parameters.get('frames')
+        if frames is not None and relation['type'] not in ('attach', 'align', 'follow_deformation'):
+            raise ValueError('relations.parameters.frames solo aplica a attach, align o follow_deformation')
+        if frames is not None and relation['type'] == 'attach' and not has_anchors:
+            raise ValueError('relations.parameters.frames en attach requiere los dos anclajes')
+        if (relation['type'] == 'follow_deformation' and required_relation and
+                frames is None):
+            raise ValueError('follow_deformation requerida debe declarar parameters.frames')
+        if (relation['type'] in ('attach', 'align') and required_relation and
+                not has_anchors):
+            raise ValueError('{} requerida debe declarar anchor_from y anchor_to'.format(
+                relation['type']))
+        if relation['type'] == 'attach' and required_relation and frames is None:
+            raise ValueError('attach requerida debe declarar parameters.frames')
+        if frames is not None and (
+                not isinstance(frames, list) or len(frames) < 2 or len(frames) > 101 or
+                any(isinstance(frame, bool) or not isinstance(frame, int) for frame in frames) or
+                len(set(frames)) != len(frames)):
+            raise ValueError('relations.parameters.frames requiere 2–101 frames enteros únicos')
+        min_displacement = parameters.get('min_displacement', 1e-4)
+        if (isinstance(min_displacement, bool) or
+                not isinstance(min_displacement, (int, float)) or
+                not math.isfinite(min_displacement) or min_displacement <= 0):
+            raise ValueError('relations.parameters.min_displacement debe ser positivo y finito')
+        max_vertices = parameters.get('max_vertices', 1024)
+        if (isinstance(max_vertices, bool) or not isinstance(max_vertices, int) or
+                not 1 <= max_vertices <= 4096):
+            raise ValueError('relations.parameters.max_vertices debe estar entre 1 y 4096')
     materials = data['materials']
     if (not isinstance(materials, list) or not materials or
             any(not isinstance(item, dict) or not isinstance(item.get('role'), str) or
@@ -249,6 +539,27 @@ def validate_design_brief(data):
                 any(not isinstance(value, str) or not value.strip() for value in values)):
             raise ValueError(field + ' debe contener textos no vacíos')
     return data
+
+def design_plan_snapshot(design_id, brief):
+    """Stable plan payload exposed to source.py from a validated design brief."""
+    return {
+        'schema_version': brief.get('schema_version', 1),
+        'id': design_id,
+        'category': brief['category'],
+        'purpose': brief['purpose'],
+        'dimensions_m': brief['dimensions_m'],
+        'dimension_tolerance': brief.get('dimension_tolerance', 0.05),
+        'silhouette': brief['silhouette'],
+        'strategy': brief['strategy'],
+        'detail_level': brief['detail_level'],
+        'components': brief['components'],
+        'relations': brief.get('relations', []),
+        'materials': brief['materials'],
+        'style': brief.get('style', {}),
+        'target': brief['target'],
+        'functional_requirements': brief['functional_requirements'],
+        'acceptance_criteria': brief['acceptance_criteria'],
+    }
 
 def design_recommendations(brief, entries, limit=5):
     """Rank registered generators as hints; never auto-select one."""
@@ -359,6 +670,67 @@ def validate_schema(instance, filename, label):
         error = min(errors, key=lambda item: tuple(str(part) for part in item.absolute_path))
         location = '.'.join(str(part) for part in error.absolute_path) or '$'
         raise ValueError('{} no cumple {} en {}: {}'.format(label, filename, location, error.message))
+
+def validate_baked_texture_binding(object_record, map_record, packaged_map,
+                                  expected_filename, expected_slot):
+    """Cross-check the atlas UV set against the texture binding in the GLB."""
+    if not isinstance(object_record, dict):
+        raise RuntimeError('Registro de atlas inválido para ' + str(expected_filename))
+    if not isinstance(map_record, dict):
+        raise RuntimeError('Registro de mapa inválido para ' + str(expected_filename))
+    uv_index = object_record.get('uv_texcoord_index')
+    binding = map_record.get('glb_binding')
+    if (isinstance(uv_index, bool) or not isinstance(uv_index, int) or uv_index < 0 or
+            map_record.get('file') != expected_filename or not isinstance(packaged_map, dict) or
+            map_record.get('sha256') != packaged_map.get('sha256') or
+            not isinstance(binding, dict) or binding.get('texcoord') != uv_index or
+            binding.get('slot') != expected_slot or
+            binding.get('channel') != map_record.get('gltf_channel')):
+        raise RuntimeError('Mapa baked no coincide con UV/GLB/inventario: {} / {}'.format(
+            object_record.get('object'), expected_filename))
+
+def validate_animation_verification(animation):
+    """Reject upload records whose channel counts contradict inspection status."""
+    verification = animation.get('verification') if isinstance(animation, dict) else None
+    if not isinstance(verification, dict):
+        raise RuntimeError('Registro de animación sin verificación estructurada')
+    bindings = verification.get('bindings')
+    if (not isinstance(bindings, list) or verification.get('binding_count') != len(bindings) or
+            isinstance(verification.get('binding_count'), bool) or
+            not isinstance(verification.get('verified_binding_count'), int) or
+            isinstance(verification.get('verified_binding_count'), bool)):
+        raise RuntimeError('Conteo de bindings de animación contradictorio')
+    verified_statuses = {'verified_in_glb', 'verified_in_fbx_round_trip'}
+    verified_count = sum(isinstance(binding, dict) and
+                         binding.get('round_trip_status') in verified_statuses
+                         for binding in bindings)
+    if verification['verified_binding_count'] != verified_count:
+        raise RuntimeError('El conteo de bindings verificados no coincide con sus estados')
+    if animation.get('format') == 'glb':
+        if (animation.get('channels') != len(bindings) or
+                verification.get('round_trip_status') != 'verified_in_glb' or
+                verified_count != len(bindings) or
+                any(binding.get('round_trip_status') != 'verified_in_glb'
+                    for binding in bindings if isinstance(binding, dict))):
+            raise RuntimeError('La verificación GLB no conserva todos sus canales inspeccionados')
+        time_range = animation.get('time_range_seconds')
+        time_origin = animation.get('time_origin_seconds')
+        duration = animation.get('duration_seconds')
+        if (not isinstance(time_range, list) or len(time_range) != 2 or
+                any(isinstance(value, bool) or not isinstance(value, (int, float)) or
+                    not math.isfinite(value) for value in time_range) or
+                isinstance(time_origin, bool) or not isinstance(time_origin, (int, float)) or
+                not math.isfinite(time_origin) or
+                abs(time_origin - time_range[0]) > 1e-6 or
+                isinstance(duration, bool) or not isinstance(duration, (int, float)) or
+                not math.isfinite(duration) or abs(duration - (time_range[1] - time_range[0])) > 1e-5):
+            raise RuntimeError('El rango de tiempo GLB contradice su origen o duración')
+    elif animation.get('format') == 'fbx':
+        expected = ('pass' if bindings and verified_count == len(bindings) else 'partial')
+        if verification.get('round_trip_status') != expected:
+            raise RuntimeError('El estado FBX no coincide con sus bindings reimportados')
+    else:
+        raise RuntimeError('Formato de animación sin política de verificación')
 
 def write_scaffold_records(directory, metadata, derived_from=None):
     """Guarda procedencia sin inferir fuentes, atribución o licencia."""
@@ -500,6 +872,7 @@ def describe_generator(identifier):
 def generated_source(module, symbol):
     return '''"""Fuente editable generada desde la biblioteca local; amplíala para diseños propios."""
 import bpy
+import bmesh
 import json
 from importlib import import_module
 from inspect import Parameter, signature
@@ -529,6 +902,41 @@ if (isinstance(_GENERATOR_RESULT, tuple) and len(_GENERATOR_RESULT) == 2 and
         isinstance(_GENERATOR_RESULT[0], bpy.types.Object) and
         isinstance(_GENERATOR_RESULT[1], (list, tuple))):
     _root, _components = _GENERATOR_RESULT
+    if isinstance(DESIGN_PLAN, dict):
+        _semantic_groups = {
+            'head': {'head', 'neck', 'muzzle', 'nose', 'eye', 'ear'},
+            'legs': {'leg', 'paw'},
+            'tail': {'tail', 'tail_base', 'tail_mid', 'tail_tip'},
+        }
+        _new_anchors = []
+        for _design_component in DESIGN_PLAN.get('components', []):
+            _component_id = _design_component.get('id') if isinstance(_design_component, dict) else None
+            if not isinstance(_component_id, str) or not _component_id:
+                continue
+            _accepted_tags = _semantic_groups.get(_component_id, {_component_id})
+            _group = [obj for obj in _components
+                      if isinstance(obj, bpy.types.Object) and
+                      obj.get('component') in _accepted_tags]
+            if not _group:
+                if (_root.type == 'EMPTY' and
+                        _component_id in {'shell', 'assembly', 'root', 'structure', 'building'}):
+                    _root['design_component_id'] = _component_id
+                continue
+            _anchor_name = '{}__design_component__{}'.format(_root.name, _component_id)
+            if bpy.data.objects.get(_anchor_name) is not None:
+                raise ValueError('Ya existe el Empty semántico ' + _anchor_name)
+            _anchor = bpy.data.objects.new(_anchor_name, None)
+            bpy.context.collection.objects.link(_anchor)
+            _anchor.parent = _root
+            bpy.context.view_layer.update()
+            _anchor.matrix_world = _root.matrix_world.copy()
+            _anchor['design_component_id'] = _component_id
+            for _member in _group:
+                _world = _member.matrix_world.copy()
+                _member.parent = _anchor
+                _member.matrix_world = _world
+            _new_anchors.append(_anchor)
+        _components.extend(_new_anchors)
     _objects = [_root] + [obj for obj in _components
                           if isinstance(obj, bpy.types.Object) and obj != _root]
     _rows = [{'id': _root.name, 'role': 'root'}]
@@ -536,6 +944,15 @@ if (isinstance(_GENERATOR_RESULT, tuple) and len(_GENERATOR_RESULT) == 2 and
         _row = {'id': _obj.name}
         if _obj.parent in _objects:
             _row['parent'] = _obj.parent.name
+        if _obj.type == 'MESH':
+            _bm = bmesh.new()
+            try:
+                _bm.from_mesh(_obj.data)
+                if (_bm.faces and all(edge.is_manifold for edge in _bm.edges) and
+                        _bm.calc_volume(signed=True) > 1e-12):
+                    _row['topology_validation'] = {'surface_policy': 'solid'}
+            finally:
+                _bm.free()
         _rows.append(_row)
     bpy.context.scene['asset_generated_parts'] = json.dumps(_rows)
 '''.replace('__MODULE__', repr(module)).replace('__SYMBOL__', repr(symbol))
@@ -581,6 +998,7 @@ def create_generated_asset(project, asset, generator_id, parameters, seed=0,
             raise ValueError('target contradice el destino del brief')
         category = design_data['category']
         target = design_data['target']
+        resolved_category = category
         design_reference = 'designs/' + design_id + '.json'
         dependencies.append(design_reference)
     registry_provenance = entry.get('provenance', {})
@@ -599,6 +1017,10 @@ def create_generated_asset(project, asset, generator_id, parameters, seed=0,
         metadata['design_reference'] = design_reference
         metadata['design_id'] = design_id
         metadata['design_dimensions_m'] = design_data['dimensions_m']
+        metadata['dimensions_m'] = design_data['dimensions_m']
+        metadata['dimension_tolerance'] = design_data.get('dimension_tolerance', 0.05)
+        metadata['require_dimensions_match'] = True
+        metadata['design_plan'] = design_plan_snapshot(design_id, design_data)
         metadata['dependencies'] = dependencies
     preflight_generated_asset(project, asset, module, symbol, metadata, style, target)
     directory.mkdir(parents=True, exist_ok=False)
@@ -639,6 +1061,11 @@ def preflight_generated_asset(project, asset, module, symbol, metadata, style, t
                     raise FileNotFoundError('Falta dependencia de diseño: ' + str(original))
                 copied.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(original, copied)
+                if dependency == scratch_metadata.get('design_reference'):
+                    scratch_brief = json.loads(copied.read_text())
+                    scratch_brief['project'] = 'generate-preflight'
+                    copied.write_text(json.dumps(scratch_brief, ensure_ascii=False,
+                                                 indent=2, allow_nan=False) + '\n')
             check_metadata(directory)
             build(directory)
             execute_operation(directory, 'validate')
@@ -676,7 +1103,11 @@ def target_profile(target, category=None):
     profile = json.loads(path.read_text())
     if not isinstance(profile, dict) or profile.get('id') != target:
         raise ValueError('Perfil de destino inválido: ' + target)
-    allowed = ('unit_scale_m', 'export_scale', 'max_triangles', 'max_vertices', 'max_objects',
+    allowed = ('unit_scale_m', 'export_scale', 'max_triangles', 'max_vertices',
+               'max_texture_decoded_bytes', 'max_objects',
+               'max_mesh_parts', 'max_bones',
+               'max_roblox_lights', 'max_roblox_effects', 'max_neon_parts',
+               'max_triangles_per_mesh',
                'fbx_apply_scale', 'fbx_bake_animation', 'fbx_path_mode',
                'fbx_embed_textures', 'fbx_axis_forward', 'fbx_axis_up')
     result = {key: profile.get(key) for key in allowed}
@@ -684,10 +1115,29 @@ def target_profile(target, category=None):
     if budgets:
         if not isinstance(budgets, dict):
             raise ValueError('budgets debe ser un objeto')
-        category_budgets = budgets.get(category, budgets.get('default', {}))
-        if not isinstance(category_budgets, dict):
+        # Subprofiles are optional and inherit the selected category preset.
+        category_key, separator, subprofile = str(category or '').partition(':')
+        if separator:
+            category = category_key
+        else:
+            subprofile = None
+        default_budgets = budgets.get('default', {})
+        selected_category_budgets = budgets.get(category, {})
+        if not isinstance(default_budgets, dict) or not isinstance(selected_category_budgets, dict):
             raise ValueError('Presupuesto de categoría inválido: ' + str(category))
-        for key in ('max_triangles', 'max_vertices', 'max_objects'):
+        category_budgets = dict(default_budgets)
+        category_budgets.update(selected_category_budgets)
+        if subprofile:
+            profile_budgets = profile.get('subprofiles', {})
+            if not isinstance(profile_budgets, dict) or subprofile not in profile_budgets:
+                raise ValueError('Subperfil inválido: ' + subprofile)
+            selected = profile_budgets[subprofile]
+            if not isinstance(selected, dict):
+                raise ValueError('Subperfil inválido: ' + subprofile)
+            category_budgets.update(selected)
+        for key in ('max_triangles', 'max_vertices', 'max_texture_decoded_bytes', 'max_objects', 'max_mesh_parts', 'max_bones',
+                    'max_roblox_lights', 'max_roblox_effects', 'max_neon_parts',
+                    'max_triangles_per_mesh'):
             if key in category_budgets:
                 result[key] = category_budgets[key]
     return result
@@ -698,45 +1148,188 @@ def apply_target(directory, target, force=False):
     profile_path = ROOT / 'config' / 'targets' / (name(target) + '.json')
     profile_hash = file_hash(profile_path)
     previous_target = metadata.get('target')
-    previous_profile = target_profile(previous_target, metadata.get('category')) if previous_target else None
+    previous_category = metadata.get('category')
+    previous_subprofile = metadata.get('subprofile')
+    previous_key = ('{}:{}'.format(previous_category, previous_subprofile)
+                    if previous_category and previous_subprofile else previous_category)
+    previous_profile = target_profile(previous_target, previous_key) if previous_target else None
     previous_values = metadata.get('target_profile_values')
     previous_hash = metadata.get('target_profile_sha256')
+    category = metadata.get('category')
+    subprofile = metadata.get('subprofile')
+    selected_profile_key = ('{}:{}'.format(category, subprofile)
+                            if category and subprofile else category)
+    profile = target_profile(target, selected_profile_key)
     if previous_target and previous_profile and not isinstance(previous_values, dict):
         # Migración de assets antiguos, que no registraban los valores del preset.
         previous_values = {key: metadata[key] for key, value in previous_profile.items() if value is not None and key in metadata}
     conflicts = []
-    if previous_values and previous_hash == file_hash(ROOT / 'config' / 'targets' / (name(previous_target) + '.json')):
+    budget_keys = {'max_triangles', 'max_vertices', 'max_texture_decoded_bytes', 'max_objects',
+                   'max_mesh_parts', 'max_bones', 'max_roblox_lights',
+                   'max_roblox_effects', 'max_neon_parts', 'max_triangles_per_mesh'}
+    stored_profile_key = metadata.get('target_profile_key')
+    if isinstance(previous_values, dict):
         conflicts = [key for key, applied in previous_values.items()
                      if key in metadata and metadata[key] != applied]
+    reason = metadata.get('budget_override_reason')
+    has_override_reason = isinstance(reason, str) and len(reason.strip()) >= 12
+    preserve_budget_overrides = {}
+    changed_budget_overrides = {}
+    if previous_target == target == 'roblox' and isinstance(previous_values, dict):
+        changed_budget_overrides = {
+            key: metadata[key] for key in budget_keys
+            if key in previous_values and key in metadata and
+            metadata[key] != previous_values[key]}
+        if changed_budget_overrides and not force:
+            if has_override_reason:
+                preserve_budget_overrides = dict(changed_budget_overrides)
+                conflicts = [key for key in conflicts if key not in budget_keys]
+            else:
+                conflicts = sorted(set(conflicts).union(changed_budget_overrides))
     if conflicts and not force:
         raise ValueError('Conflicto con valores manuales del perfil {}: {}. Repite con --force-target para reemplazarlos.'.format(previous_target, ', '.join(conflicts)))
     if previous_profile:
         for key in previous_profile:
             metadata.pop(key, None)
-    profile = target_profile(target, metadata.get('category'))
     metadata['target'] = target
     for key, value in profile.items():
         if value is None:
             metadata.pop(key, None)
         else:
             metadata[key] = value
+    metadata.update(preserve_budget_overrides)
     metadata['target_profile_values'] = {key: value for key, value in profile.items() if value is not None}
     metadata['target_profile_sha256'] = profile_hash
+    metadata['target_profile_key'] = selected_profile_key
+    if (previous_target == target == 'roblox' and previous_hash and
+            (previous_hash != profile_hash or previous_key != selected_profile_key)):
+        history = metadata.get('target_profile_history', [])
+        if not isinstance(history, list):
+            history = []
+        history.append({
+            'from_sha256': previous_hash,
+            'to_sha256': profile_hash,
+            'from_profile_key': previous_key,
+            'to_profile_key': selected_profile_key,
+            'preserved_budget_overrides': sorted(preserve_budget_overrides),
+            'reset_budget_overrides': sorted(
+                set(changed_budget_overrides) - set(preserve_budget_overrides)),
+            'override_reason': reason if preserve_budget_overrides else None,
+            'applied_utc': datetime.now(timezone.utc).isoformat(),
+        })
+        metadata['target_profile_history'] = history[-20:]
     metadata['target_budget_basis'] = ('project_starter_presets_not_platform_limits'
                                        if target == 'roblox' and profile.get('max_triangles') else 'custom_or_unlimited')
-    path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + '\n')
+    if force or not preserve_budget_overrides:
+        metadata.pop('budget_override_reason', None)
+    serialized = json.dumps(metadata, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix='.asset.json.target-', suffix='.tmp', dir=str(directory))
+    try:
+        with os.fdopen(descriptor, 'w', encoding='utf-8') as temporary_file:
+            temporary_file.write(serialized)
+            temporary_file.flush()
+            os.fsync(temporary_file.fileno())
+        os.replace(temporary_name, path)
+    except Exception:
+        try:
+            os.close(descriptor)
+        except OSError:
+            pass
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+        raise
 
 def apply_requested_target(directory, target, force=False):
     if target is not None:
-        check_metadata(directory)
+        check_metadata(directory, allow_unjustified_budget_override=force,
+                       allow_profile_refresh=True)
         apply_target(directory, target, force=force)
 
-def check_metadata(directory):
+def check_metadata(directory, allow_unjustified_budget_override=False,
+                   allow_profile_refresh=False):
     """Valida JSON Schema y las invariantes semánticas operativas del asset."""
     data = json.loads((directory / 'asset.json').read_text())
     if not isinstance(data, dict):
         raise ValueError('asset.json debe contener un objeto')
     validate_schema(data, 'asset.schema.json', 'asset.json')
+    gltf_animation_mode = data.get('gltf_animation_mode', 'ACTIONS')
+    if gltf_animation_mode not in ('ACTIONS', 'NLA_TRACKS', 'SCENE'):
+        raise ValueError('gltf_animation_mode debe ser ACTIONS, NLA_TRACKS o SCENE')
+    rig_mode = data.get('rig_mode')
+    if rig_mode in ('skinned', 'hybrid') and not data.get('skinning_check'):
+        raise ValueError('rig_mode {} requiere skinning_check'.format(rig_mode))
+    if rig_mode in ('rigid', 'hybrid') and not data.get('roblox_joints'):
+        raise ValueError('rig_mode {} requiere roblox_joints explícitos'.format(rig_mode))
+    if rig_mode in ('rigid', 'hybrid'):
+        motion = data.get('motion_check')
+        if not isinstance(motion, dict):
+            raise ValueError('rig_mode {} requiere motion_check de articulaciones'.format(rig_mode))
+        has_linear_excursion = motion.get('expected_motion', 0) > 0
+        has_angular_excursion = motion.get('expected_rotation', 0) > 0
+        if not (has_linear_excursion or has_angular_excursion):
+            raise ValueError('motion_check de un rig articulado requiere expected_motion o expected_rotation > 0')
+        if motion.get('require_all_joints_move') is not True:
+            raise ValueError('motion_check de un rig articulado requiere require_all_joints_move=true')
+        checked_joints = set(motion.get('joints', []))
+        motor_joints = [joint for joint in data.get('roblox_joints', [])
+                        if joint.get('class') == 'Motor6D']
+        missing_animation_nodes = [joint['id'] for joint in motor_joints
+                                   if not joint.get('animation_node')]
+        if missing_animation_nodes:
+            raise ValueError('Cada Motor6D de rig_mode rigid/hybrid requiere animation_node: ' +
+                             ', '.join(sorted(missing_animation_nodes)))
+        animated_nodes = {joint['animation_node'] for joint in motor_joints}
+        unchecked_endpoints = sorted(animated_nodes - checked_joints)
+        if unchecked_endpoints:
+            raise ValueError('motion_check.joints debe cubrir todos los animation_node Motor6D: ' +
+                             ', '.join(unchecked_endpoints))
+        required_channels = data.get('glb_required_channels', [])
+        animated_channel_nodes = {item['node'] for item in required_channels
+                                  if item['path'] in ('translation', 'rotation', 'scale')}
+        undeclared_channels = sorted(animated_nodes - animated_channel_nodes)
+        if undeclared_channels:
+            raise ValueError('glb_required_channels debe incluir un canal transform de cada animation_node Motor6D: ' +
+                             ', '.join(undeclared_channels))
+    if data.get('target') == 'roblox' and not allow_unjustified_budget_override:
+        if (not isinstance(data.get('target_profile_values'), dict) or
+                not isinstance(data.get('target_profile_sha256'), str)):
+            if not allow_profile_refresh:
+                raise ValueError('Este asset Roblox no registra la versión y valores del preset; '
+                                 'reaplícalo con `quality --target roblox` antes de validarlo')
+        current_profile_hash = file_hash(ROOT / 'config' / 'targets' / 'roblox.json')
+        stored_profile_hash = data.get('target_profile_sha256')
+        if stored_profile_hash != current_profile_hash and not allow_profile_refresh:
+            raise ValueError('El perfil Roblox cambió desde que se aplicó a este asset; '
+                             'reaplícalo con `quality --target roblox` y revisa los presupuestos resultantes')
+        if stored_profile_hash == current_profile_hash and isinstance(data.get('target_profile_values'), dict):
+            category = data.get('category')
+            subprofile = data.get('subprofile')
+            profile_key = ('{}:{}'.format(category, subprofile)
+                           if category and subprofile else category)
+            baseline = target_profile('roblox', profile_key)
+            applied_values = data['target_profile_values']
+            budget_keys = ('max_triangles', 'max_vertices', 'max_texture_decoded_bytes', 'max_objects',
+                           'max_mesh_parts', 'max_bones', 'max_roblox_lights',
+                           'max_roblox_effects', 'max_neon_parts', 'max_triangles_per_mesh')
+            snapshot_matches_profile = all(
+                applied_values.get(key) == baseline[key]
+                for key in budget_keys if baseline.get(key) is not None)
+            stored_profile_key = data.get('target_profile_key')
+            profile_key_changed = (stored_profile_key is not None and
+                                   stored_profile_key != profile_key)
+            if (profile_key_changed or not snapshot_matches_profile) and not allow_profile_refresh:
+                raise ValueError('Cambió la categoría/subperfil del preset Roblox; reaplícalo con '
+                                 '`quality --target roblox` antes de validar el asset')
+            overrides = ([key for key in budget_keys
+                          if key in baseline and baseline[key] is not None and
+                          data.get(key) != baseline[key]] if snapshot_matches_profile else [])
+            reason = data.get('budget_override_reason')
+            if overrides and (not isinstance(reason, str) or len(reason.strip()) < 12):
+                raise ValueError('Overrides de presupuesto Roblox requieren budget_override_reason '
+                                 '(al menos 12 caracteres): ' + ', '.join(overrides))
     if not isinstance(data.get('lighting_preview', False), bool):
         raise ValueError('lighting_preview debe ser booleano')
     dependencies = data.get('dependencies', [])
@@ -755,6 +1348,32 @@ def check_metadata(directory):
             raise ValueError('Ruta dependency fuera del proyecto: ' + dependency)
         if not resolved.is_file():
             raise ValueError('No existe dependency: ' + dependency)
+    design_reference = data.get('design_reference')
+    design_plan = data.get('design_plan')
+    if design_reference is not None or design_plan is not None:
+        if (not isinstance(design_reference, str) or not design_reference or
+                design_reference not in dependencies):
+            raise ValueError('design_reference debe existir y estar incluido en dependencies')
+        design_path = (project_root / Path(*PurePosixPath(design_reference).parts)).resolve()
+        if not design_path.is_relative_to(project_root) or not design_path.is_file():
+            raise ValueError('design_reference debe resolver a un archivo dentro del proyecto')
+        if design_plan is not None:
+            brief = json.loads(design_path.read_text())
+            validate_design_brief(brief)
+            if brief.get('project') != data.get('project'):
+                raise ValueError('El brief de diseño pertenece a otro proyecto')
+            expected_plan = design_plan_snapshot(design_path.stem, brief)
+            legacy_plan = dict(expected_plan)
+            legacy_plan.pop('detail_level', None)
+            if design_plan not in (expected_plan, legacy_plan):
+                raise ValueError('design_plan no coincide con el brief referenciado')
+            if (data.get('design_id') != design_path.stem or
+                    data.get('category') != brief['category'] or
+                    data.get('target') != brief['target'] or
+                    data.get('dimensions_m') != brief['dimensions_m'] or
+                    data.get('dimension_tolerance') != brief.get('dimension_tolerance', 0.05) or
+                    data.get('require_dimensions_match') is not True):
+                raise ValueError('asset.json no conserva categoría, destino y dimensiones del design_plan')
     provenance_path = directory / 'provenance.json'
     if provenance_path.is_file():
         validate_schema(json.loads(provenance_path.read_text()),
@@ -775,6 +1394,8 @@ def check_metadata(directory):
             raise ValueError('lod_ratios debe contener entre 1 y 3 ratios finitos entre 0 y 1')
         if any(first <= second for first, second in zip(ratios, ratios[1:])):
             raise ValueError('lod_ratios debe estar estrictamente en orden descendente')
+        if data.get('rig_mode') in ('skinned', 'rigid', 'hybrid') and not data.get('lod_deformation_check'):
+            raise ValueError('LOD de un rig requiere lod_deformation_check con frames y tolerancia')
     dims = data.get('dimensions_m')
     if dims is not None and (not isinstance(dims, list) or len(dims) != 3 or
             any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x <= 0 for x in dims)):
@@ -783,6 +1404,16 @@ def check_metadata(directory):
         raise ValueError('fbx_apply_scale no es un valor válido de Blender')
     if not isinstance(data.get('fbx_bake_animation', False), bool):
         raise ValueError('fbx_bake_animation debe ser booleano')
+    clips = data.get('fbx_clips', [])
+    rest_pose_frame = data.get('rest_pose_frame', 1)
+    if (isinstance(rest_pose_frame, bool) or not isinstance(rest_pose_frame, int) or
+            not -100000 <= rest_pose_frame <= 100000):
+        raise ValueError('rest_pose_frame debe ser un frame entero entre -100000 y 100000')
+    clip_names = [clip['name'] for clip in clips]
+    if len(clip_names) != len(set(clip_names)):
+        raise ValueError('fbx_clips contiene nombres duplicados')
+    if any(clip['end'] <= clip['start'] or clip['end'] - clip['start'] > 10000 for clip in clips):
+        raise ValueError('Cada clip FBX requiere un rango creciente de hasta 10000 frames')
     if data.get('fbx_path_mode', 'AUTO') not in ('AUTO', 'ABSOLUTE', 'RELATIVE', 'MATCH', 'STRIP', 'COPY'):
         raise ValueError('fbx_path_mode no es válido')
     if not isinstance(data.get('fbx_embed_textures', False), bool):
@@ -798,10 +1429,15 @@ def check_metadata(directory):
         scale = data.get(key, 1.0)
         if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not math.isfinite(scale) or scale <= 0:
             raise ValueError('{} debe ser un número positivo y finito'.format(key))
-    for key in ('max_triangles', 'max_vertices', 'max_objects'):
+    for key in ('max_triangles', 'max_vertices', 'max_texture_decoded_bytes',
+                'max_objects', 'max_mesh_parts', 'max_bones'):
         budget = data.get(key)
         if budget is not None and (isinstance(budget, bool) or not isinstance(budget, int) or budget <= 0):
             raise ValueError('{} debe ser un entero positivo'.format(key))
+    for key in ('max_roblox_lights', 'max_roblox_effects', 'max_neon_parts'):
+        budget = data.get(key)
+        if budget is not None and (isinstance(budget, bool) or not isinstance(budget, int) or budget < 0):
+            raise ValueError('{} debe ser un entero no negativo'.format(key))
     tags = data.get('tags', [])
     if not isinstance(tags, list) or any(not isinstance(tag, str) or not tag for tag in tags):
         raise ValueError('tags debe ser una lista de textos no vacíos')
@@ -819,14 +1455,25 @@ def check_metadata(directory):
         if 'parent' in part and (not isinstance(part['parent'], str) or not part['parent']):
             raise ValueError('parent debe ser texto no vacío')
         parents[part['id']] = part.get('parent')
-        for field in ('role', 'attachment', 'joint', 'pivot', 'strategy'):
+        for field in ('role', 'attachment', 'joint', 'pivot', 'strategy', 'root_container'):
             if field in part and (not isinstance(part[field], str) or not part[field]):
                 raise ValueError('{}.{} debe ser texto no vacío'.format(part['id'], field))
+        if 'root_container' in part and (
+                part.get('role') != 'root' or 'parent' in part):
+            raise ValueError('{}.root_container sólo se permite en un root y sustituye parent'.format(
+                part['id']))
         capabilities = part.get('capabilities', [])
         if (not isinstance(capabilities, list) or
                 any(not isinstance(value, str) or not value for value in capabilities) or
                 len(capabilities) != len(set(capabilities))):
             raise ValueError('{}.capabilities debe contener textos únicos no vacíos'.format(part['id']))
+        topology_policy = part.get('topology_validation', {})
+        if topology_policy:
+            surface_policy = topology_policy.get('surface_policy')
+            if ('closed' in topology_policy and surface_policy is not None and
+                    topology_policy['closed'] != (surface_policy == 'solid')):
+                raise ValueError('{}.topology_validation.closed contradice surface_policy'.format(
+                    part['id']))
         connection_check = part.get('connection_validation')
         if connection_check is not None:
             if not isinstance(connection_check, dict):
@@ -917,6 +1564,71 @@ def check_metadata(directory):
         if key in seen_exclusions:
             raise ValueError('collision_exclusions contiene un par duplicado')
         seen_exclusions.add(key)
+    collision_meshes = data.get('collision_meshes', [])
+    if (not isinstance(collision_meshes, list) or
+            any(not isinstance(item, str) or not item.strip() for item in collision_meshes) or
+            len(collision_meshes) != len(set(collision_meshes))):
+        raise ValueError('collision_meshes debe ser una lista de nombres únicos no vacíos')
+    roblox_joints = data.get('roblox_joints', [])
+    if roblox_joints and data.get('target') != 'roblox':
+        raise ValueError('roblox_joints requiere target roblox')
+    attachment_by_id = {}
+    for attachment in data.get('attachments', []):
+        identifier = attachment['id']
+        if identifier in attachment_by_id:
+            raise ValueError('attachments contiene ids duplicados: ' + identifier)
+        attachment_by_id[identifier] = attachment
+        has_position = 'position_studs' in attachment
+        has_rotation = 'rotation_quaternion_xyzw' in attachment
+        if has_position != has_rotation:
+            raise ValueError('Attachment requiere position_studs y rotation_quaternion_xyzw juntos: ' + identifier)
+        source_anchor = attachment.get('blender_anchor')
+        if source_anchor is not None and (
+                not isinstance(source_anchor, str) or not source_anchor.strip()):
+            raise ValueError('blender_anchor debe ser un nombre Blender no vacío: ' + identifier)
+        blender_frame = attachment.get('blender_frame')
+        if blender_frame is not None and (
+                isinstance(blender_frame, bool) or not isinstance(blender_frame, int)):
+            raise ValueError('blender_frame debe ser entero: ' + identifier)
+        if blender_frame is not None and source_anchor is None:
+            raise ValueError('blender_frame requiere blender_anchor: ' + identifier)
+        if source_anchor is not None and has_position:
+            raise ValueError('Elige frames explícitos o blender_anchor, no ambos: ' + identifier)
+        for field in ('position_studs', 'rotation_quaternion_xyzw'):
+            values = attachment.get(field)
+            if values is not None and any(not math.isfinite(value) for value in values):
+                raise ValueError('Attachment contiene valores no finitos: {}.{}'.format(identifier, field))
+        if has_rotation and math.sqrt(sum(value * value for value in attachment['rotation_quaternion_xyzw'])) < 1e-8:
+            raise ValueError('Quaternion de attachment no puede ser cero: ' + identifier)
+    joint_ids = set()
+    motor_animation_nodes = set()
+    for joint in roblox_joints:
+        if joint['id'] in joint_ids:
+            raise ValueError('roblox_joints contiene ids duplicados: ' + joint['id'])
+        joint_ids.add(joint['id'])
+        if joint['part0'] == joint['part1']:
+            raise ValueError('roblox_joints requiere dos partes distintas: ' + joint['id'])
+        animation_node = joint.get('animation_node')
+        if animation_node is not None and (
+                not isinstance(animation_node, str) or not animation_node.strip()):
+            raise ValueError('animation_node debe ser texto no vacío: ' + joint['id'])
+        if joint['class'] == 'Motor6D' and animation_node is not None:
+            if animation_node in motor_animation_nodes:
+                raise ValueError('Motor6D comparte animation_node duplicado: ' + animation_node)
+            motor_animation_nodes.add(animation_node)
+        if joint['class'] == 'Motor6D':
+            for endpoint_field, attachment_field in (('part0', 'attachment0'),
+                                                     ('part1', 'attachment1')):
+                logical_attachment = attachment_by_id.get(joint[attachment_field])
+                if logical_attachment is None or logical_attachment['node'] != joint[endpoint_field]:
+                    raise ValueError('Motor6D {} requiere un attachment declarado bajo {}'.format(
+                        joint['id'], joint[endpoint_field]))
+                has_explicit_frame = ('position_studs' in logical_attachment and
+                                       'rotation_quaternion_xyzw' in logical_attachment)
+                has_blender_source = bool(logical_attachment.get('blender_anchor'))
+                if not (has_explicit_frame or has_blender_source):
+                    raise ValueError('Motor6D {} requiere frame local explícito o blender_anchor para {}'.format(
+                        joint['id'], joint[attachment_field]))
     regions = data.get('clearance_regions', [])
     if not isinstance(regions, list):
         raise ValueError('clearance_regions debe ser una lista')
@@ -978,7 +1690,7 @@ def build(directory):
             state['build']['previous_model'] = str(backup.relative_to(directory))
         temporary.replace(model)
         state['build'].update(status='success', model_sha256=file_hash(model))
-    except (OSError, RuntimeError, subprocess.SubprocessError):
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
         state['build']['status'] = 'failed'
         write_state(directory, state)
         raise
@@ -987,6 +1699,30 @@ def build(directory):
             temporary.unlink()
     write_state(directory, state)
     return 0
+
+def export_tree_snapshot(path):
+    """Snapshot an operation package without following links outside the asset."""
+    if path.is_symlink():
+        raise RuntimeError('El paquete de outputs debe ser un directorio real')
+    if not path.exists():
+        return None
+    if not path.is_dir():
+        raise RuntimeError('El paquete de outputs debe ser un directorio real')
+    result = {}
+    for base, directories, files in os.walk(path, followlinks=False):
+        for entry in directories + files:
+            child = Path(base) / entry
+            relative = child.relative_to(path).as_posix()
+            if child.is_symlink():
+                raise RuntimeError('Enlace simbólico no permitido en outputs: ' + relative)
+            if child.is_dir():
+                result[relative + '/'] = None
+            elif child.is_file():
+                result[relative] = file_hash(child)
+            else:
+                raise RuntimeError('Archivo especial no permitido en outputs: ' + relative)
+    return result
+
 
 def execute_operation(directory, operation):
     outputs_by_operation = supported_operations(directory)
@@ -997,30 +1733,1239 @@ def execute_operation(directory, operation):
         raise RuntimeError('Construcción sin registro; ejecuta build antes de continuar')
     state = json.loads(path.read_text())
     build_state = state.get('build', {})
+    metadata = json.loads((directory / 'asset.json').read_text()) if (directory / 'asset.json').is_file() else {}
+    design_validation_hash = None
+    export_validation_hash = None
+    render_report_is_current = False
     if build_state.get('status') != 'success':
         raise RuntimeError('La última construcción no terminó correctamente; ejecuta build')
+    if operation == 'export':
+        validation_report_path = directory / 'validation.json'
+        current_operations = inspect_status(directory)['operations']
+        render_report_is_current = current_operations.get('render') == 'current'
+        if (not validation_report_path.is_file() or
+                current_operations.get('validate') != 'current'):
+            raise RuntimeError('Export requiere `validate` vigente para la construcción actual')
+        validation_report = json.loads(validation_report_path.read_text())
+        if validation_report.get('status') != 'pass':
+            raise RuntimeError('Export requiere validation.json con status=pass')
+        export_validation_hash = file_hash(validation_report_path)
+        if metadata.get('design_plan'):
+            design_validation_hash = export_validation_hash
+            design_check = validation_report.get('design_plan_check')
+            if validation_report.get('status') != 'pass' or design_check is None:
+                raise RuntimeError('design_plan no tiene una validación vigente aprobada')
+            if (design_check.get('required_components_status') == 'fail' or
+                    design_check.get('required_component_failures')):
+                raise RuntimeError('El design_plan contiene componentes requeridos sin mapping Blender')
+            if (design_check.get('required_relations_status') == 'fail' or
+                    design_check.get('required_relation_failures')):
+                raise RuntimeError('El design_plan contiene relaciones requeridas sin aprobar')
+        required_material_specs = [spec for spec in metadata.get('material_specs', [])
+                                   if spec.get('required_maps') or spec.get('require_uv')]
+        if required_material_specs:
+            material_checks = {
+                item.get('material'): item
+                for item in validation_report.get('material_validation', [])
+                if isinstance(item, dict) and isinstance(item.get('material'), str)
+            }
+            for spec in required_material_specs:
+                check = material_checks.get(spec['name'])
+                if (not check or check.get('status') != 'pass' or
+                        check.get('required_maps') != spec.get('required_maps', []) or
+                        check.get('required_uv') is not spec.get('require_uv', False)):
+                    raise RuntimeError('Falta evidencia vigente para mapas/UV requeridos del material: ' +
+                                       spec['name'])
+        backups = sorted(directory.glob('.exports-backup-*'))
+        if backups:
+            raise RuntimeError('Hay backups de exportación que requieren recuperación: ' + ', '.join(p.name for p in backups))
+    if operation == 'render':
+        backups = sorted(directory.glob('.renders-backup-*'))
+        if backups:
+            raise RuntimeError('Hay backups de render que requieren recuperación: ' + ', '.join(p.name for p in backups))
     model = directory / 'model.blend'
     if build_inputs(directory) != build_state.get('inputs') or blender_identity() != build_state.get('blender') or not model.is_file() or file_hash(model) != build_state.get('model_sha256'):
         raise RuntimeError('La fuente, los metadatos, la biblioteca o el modelo cambiaron; ejecuta build')
     pipeline_hash = file_hash(ROOT / 'tools' / 'blender' / 'pipeline.py')
+    export_tool_hashes = ({relative: file_hash(ROOT / relative)
+                           for relative in EXPORT_TOOL_PATHS} if operation == 'export' else None)
+    import_manifest_schema = ROOT / 'schemas' / 'roblox-import-manifest.schema.json'
+    import_manifest_schema_hash = file_hash(import_manifest_schema) if operation == 'export' else None
+    asset_provenance_path = directory / 'provenance.json'
+    asset_provenance_hash = (file_hash(asset_provenance_path)
+                             if operation == 'export' and asset_provenance_path.is_file() else None)
+    compatibility_path = ROOT / 'config' / 'blender-compatibility.json'
+    compatibility_hash = file_hash(compatibility_path) if operation in ('render', 'export') else None
     operations = state.setdefault('operations', {})
+    previous_operation_record = operations.get(operation, {})
     operations[operation] = {'status': 'running'}
     write_state(directory, state)
+    stage = None
     try:
-        result = run_blender(ROOT / 'tools/blender/pipeline.py', [operation, str(directory)])
+        outputs = outputs_by_operation[operation]
+        package_name = {'export': 'exports', 'render': 'renders'}.get(operation)
+        package_dir = directory / package_name if package_name else None
+        transactional = package_name is not None
+        current_generated = ({Path(name).relative_to(package_name).as_posix()
+                              for name in outputs} if operation == 'export' else set())
+        preserved_package_files = {}
+        before = export_tree_snapshot(package_dir) if transactional else None
+        if transactional:
+            stage = Path(tempfile.mkdtemp(prefix='.' + package_name + '-stage-', dir=directory))
+        if transactional and operation == 'export' and package_dir.is_dir():
+            previous_generated = {
+                path[len('exports/'):]
+                for path in previous_operation_record.get('outputs', {})
+                if isinstance(path, str) and path.startswith('exports/')
+            }
+            previous_manifest_path = package_dir / 'roblox-import-manifest.json'
+            if previous_manifest_path.is_file():
+                try:
+                    previous_manifest = json.loads(previous_manifest_path.read_text())
+                    previous_generated.update(
+                        record['path'] for record in previous_manifest.get('files', [])
+                        if isinstance(record, dict) and isinstance(record.get('path'), str))
+                    previous_generated.add('roblox-import-manifest.json')
+                except (OSError, json.JSONDecodeError):
+                    # An unreadable legacy manifest is not trusted as an
+                    # inventory; retain files conservatively and let export
+                    # validation report conflicts instead of deleting data.
+                    pass
+            staged_before_preserve = export_tree_snapshot(stage)
+            for source_path in sorted(package_dir.rglob('*')):
+                relative = source_path.relative_to(package_dir).as_posix()
+                if source_path.is_dir():
+                    destination = stage / relative
+                    if not destination.exists():
+                        destination.mkdir(parents=True, exist_ok=True)
+                    continue
+                if (relative in previous_generated or relative in current_generated or
+                        relative in staged_before_preserve):
+                    continue
+                destination = stage / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source_path, destination)
+                preserved_package_files[relative] = file_hash(destination)
+        if transactional:
+            # Exports are a generated package: start clean so removed clips,
+            # texture maps, assemblies, or optional sidecars cannot leak from
+            # a prior manifest into the new inventory. Renders retain their
+            # non-output files while declared render outputs are replaced.
+            if before is not None and operation != 'export':
+                shutil.copytree(package_dir, stage, dirs_exist_ok=True)
+                if export_tree_snapshot(package_dir) != before:
+                    raise RuntimeError(package_name + ' cambió durante la preparación')
+            cleanup_outputs = list(outputs)
+            if operation == 'render':
+                cleanup_outputs.extend([
+                    'renders/lighting-on.png', 'renders/lighting-off.png',
+                    'renders/lighting-emitter.png', 'renders/lighting-coverage.png',
+                    'renders/lighting-diagnostics.json'])
+            for relative in cleanup_outputs:
+                staged_file = stage / Path(relative).relative_to(package_name)
+                if staged_file.is_file():
+                    staged_file.unlink()
+            args = [operation, str(stage), str(directory)]
+        else:
+            args = [operation, str(directory)]
+        result = run_blender(ROOT / 'tools/blender/pipeline.py', args)
         if result:
             raise RuntimeError('Falló la operación ' + operation)
-        outputs = outputs_by_operation[operation]
-        hashes = {name: file_hash(directory / name) for name in outputs}
-        if any((directory / name).stat().st_size == 0 for name in outputs):
+        output_paths = {name: (stage / Path(name).relative_to(package_name) if stage else directory / name)
+                        for name in outputs}
+        if operation == 'lod':
+            lod_path = output_paths['exports/lods/lods.json']
+            lod_manifest = json.loads(lod_path.read_text())
+            validate_schema(lod_manifest, 'lod-manifest.schema.json', 'exports/lods/lods.json')
+            expected_ratios = metadata.get('lod_ratios', [])
+            levels = lod_manifest.get('levels', [])
+            if (lod_manifest.get('asset_id') != metadata.get('id') or
+                    len(levels) != len(expected_ratios) or
+                    [level.get('ratio_requested') for level in levels] != expected_ratios or
+                    [level.get('level') for level in levels] != list(range(1, len(expected_ratios) + 1))):
+                raise RuntimeError('El manifest LOD no coincide con asset.json ni sus niveles ordenados')
+            expected_files = set()
+            for level in levels:
+                files = level.get('file_evidence', [])
+                if len(files) != 2 or set(record.get('path') for record in files) != set(level.get('files', [])):
+                    raise RuntimeError('El nivel LOD carece de evidencia para ambos formatos')
+                for record in files:
+                    relative = record['path']
+                    file_path = (directory / relative).resolve()
+                    try:
+                        file_path.relative_to(directory.resolve())
+                    except ValueError as exc:
+                        raise RuntimeError('Ruta LOD fuera del asset: ' + relative) from exc
+                    if (not file_path.is_file() or file_path.stat().st_size != record['bytes'] or
+                            file_hash(file_path) != record['sha256']):
+                        raise RuntimeError('Evidencia LOD no coincide con archivo: ' + relative)
+                    expected_files.add(relative)
+            if expected_files != set(name for name in outputs if name != 'exports/lods/lods.json'):
+                raise RuntimeError('El conjunto de archivos LOD no coincide con los outputs declarados')
+            lod_root = directory / 'exports' / 'lods'
+            expected_levels = {'lod-{}'.format(index)
+                               for index in range(1, len(expected_ratios) + 1)}
+            for child in lod_root.iterdir():
+                if (child.is_dir() and re.fullmatch(r'lod-[1-9][0-9]*', child.name) and
+                        child.name not in expected_levels):
+                    shutil.rmtree(child)
+        if operation == 'export':
+            manifest_path = output_paths['exports/roblox-import-manifest.json']
+            manifest = json.loads(manifest_path.read_text())
+            glb_inspection_path = stage / 'glb-inspection.json'
+            glb_inspection = json.loads(glb_inspection_path.read_text())
+            static_fbx_inspection = json.loads((stage / 'fbx-inspection.json').read_text())
+            declared_clips = metadata.get('fbx_clips', [])
+            expected_base_frame = metadata.get('rest_pose_frame', 1) if declared_clips else None
+            base_pose = manifest.get('base_pose')
+            expected_base_pose = {
+                'frame': expected_base_frame, 'file': 'model.fbx',
+                'glb_scene_frame': expected_base_frame,
+                'status': ('declared_pose_round_trip_pass' if declared_clips else 'not_applicable'),
+                'evidence_file': 'fbx-inspection.json'}
+            if (base_pose != expected_base_pose or
+                    static_fbx_inspection.get('status') != 'pass' or
+                    static_fbx_inspection.get('source_frame') != expected_base_frame):
+                raise RuntimeError('El FBX base no fue exportado/reimportado en el frame base declarado')
+            capability_rows = manifest.get('capability_matrix')
+            expected_capabilities = {
+                'static_mesh_geometry', 'skinned_deformation', 'morph_target_deformation',
+                'node_transform_animation', 'rigid_joint_runtime_setup',
+                'collider_collision_configuration', 'blender_constraints',
+                'blender_drivers', 'roblox_effect_runtime'}
+            if (not isinstance(capability_rows, list) or
+                    any(not isinstance(row, dict) for row in capability_rows)):
+                raise RuntimeError('El handoff carece de capability_matrix estructurada')
+            capabilities = {row.get('feature'): row for row in capability_rows}
+            if (len(capabilities) != len(capability_rows) or
+                    set(capabilities) != expected_capabilities):
+                raise RuntimeError('capability_matrix tiene filas duplicadas o incompletas')
+            glb_meshes = glb_inspection.get('meshes', [])
+            expected_morph_targets = sum(mesh.get('morph_targets', 0)
+                                         for mesh in glb_meshes)
+            expected_glb_channels = [channel
+                for animation in glb_inspection.get('animations', [])
+                for channel in animation.get('channels', [])]
+            expected_transform_channels = sum(
+                channel.get('path') in ('translation', 'rotation', 'scale')
+                for channel in expected_glb_channels)
+            effects_payload_path = stage / 'roblox-effects.json'
+            effects_payload = json.loads(effects_payload_path.read_text())
+            expected_evidence = {
+                'static_mesh_geometry': ('glb_mesh_nodes', len(glb_meshes)),
+                'skinned_deformation': ('skin_count', len(glb_inspection.get('skins', []))),
+                'morph_target_deformation': ('glb_morph_target_count', expected_morph_targets),
+                'node_transform_animation': ('glb_transform_channels', expected_transform_channels),
+                'rigid_joint_runtime_setup': ('joint_count', len(manifest.get('rigid_joints', []))),
+                'collider_collision_configuration': (
+                    'collider_nodes', [row.get('id') for row in manifest.get('colliders', [])]),
+                'roblox_effect_runtime': ('effect_records', len(effects_payload.get('effects', [])))
+            }
+            observed_capability_presence = {
+                'static_mesh_geometry': bool(glb_meshes),
+                'skinned_deformation': bool(glb_inspection.get('skins')) or
+                    metadata.get('rig_mode') in ('skinned', 'hybrid'),
+                'morph_target_deformation': bool(expected_morph_targets) or
+                    bool(capabilities['morph_target_deformation'].get(
+                        'source_evidence', {}).get('source_shape_key_count')),
+                'node_transform_animation': bool(expected_transform_channels or
+                    capabilities['node_transform_animation'].get(
+                        'source_evidence', {}).get('clip_count')),
+                'rigid_joint_runtime_setup': bool(manifest.get('rigid_joints')),
+                'collider_collision_configuration': bool(manifest.get('colliders')),
+                'roblox_effect_runtime': bool(effects_payload.get('effects') or
+                    effects_payload.get('neon_parts'))}
+            for feature, (evidence_key, observed) in expected_evidence.items():
+                row = capabilities[feature]
+                record = row.get('format_evidence') if feature in (
+                    'morph_target_deformation', 'node_transform_animation') else row.get('source_evidence')
+                if not isinstance(record, dict) or record.get(evidence_key) != observed:
+                    raise RuntimeError('capability_matrix no coincide con evidencia exportada: ' + feature)
+                if row.get('present') != observed_capability_presence[feature]:
+                    raise RuntimeError('La presencia de {} contradice la inspección del paquete'.format(feature))
+                if row.get('present') and row.get('roblox_status') != 'pending_studio_verification':
+                    raise RuntimeError('La capacidad {} no conserva estado de revisión Studio'.format(feature))
+                if not row.get('present') and (row.get('classification') != 'not_present' or
+                                               row.get('roblox_status') != 'not_applicable'):
+                    raise RuntimeError('La capacidad ausente {} tiene clasificación contradictoria'.format(feature))
+            expected_skin_count = len(glb_inspection.get('skins', []))
+            if capabilities['skinned_deformation'].get('source_evidence', {}).get('skin_count') != expected_skin_count:
+                raise RuntimeError('El inventario de skin difiere de la inspección GLB')
+            collider_capability = capabilities['collider_collision_configuration']
+            if manifest.get('colliders'):
+                expected_visual_nodes = [
+                    row.get('node') for row in manifest.get('meshes', [])
+                    if 'visual' in row.get('roblox_mapping', {}).get('roles', [])]
+                if (collider_capability.get('classification') != 'luau_reimplementation' or
+                        collider_capability.get('status') != 'generated_sidecar_pending_studio' or
+                        collider_capability.get('format_evidence', {}).get('can_collide_on_apply') is not True or
+                        collider_capability.get('format_evidence', {}).get('visual_nodes') != expected_visual_nodes or
+                        collider_capability.get('format_evidence', {}).get('visual_can_collide_on_apply') is not False or
+                        collider_capability.get('format_evidence', {}).get(
+                            'original_can_collide_restored_on_remove') is not True):
+                    raise RuntimeError('La política runtime de collider no coincide con roblox-assembly.luau')
+                if any(row.get('can_collide') is not True or
+                       row.get('status') != 'generated_collision_setup_pending_studio'
+                       for row in manifest.get('colliders', []) if isinstance(row, dict)):
+                    raise RuntimeError('Los registros de collider discrepan de la política runtime')
+            morph_source = capabilities['morph_target_deformation'].get('source_evidence', {})
+            if (morph_source.get('source_shape_key_count', 0) < 0 or
+                    capabilities['node_transform_animation'].get('source_evidence', {}).get(
+                        'clip_count') != len(manifest.get('animations', [])) or
+                    capabilities['roblox_effect_runtime'].get('source_evidence', {}).get(
+                        'neon_parts') != len(effects_payload.get('neon_parts', []))):
+                raise RuntimeError('La capability_matrix no conserva conteos fuente del handoff')
+            for feature in ('blender_constraints', 'blender_drivers'):
+                row = capabilities[feature]
+                source_objects = row.get('source_evidence', {}).get('objects')
+                if not isinstance(source_objects, list) or row.get('present') != bool(source_objects):
+                    raise RuntimeError('La detección fuente de {} está mal formada'.format(feature))
+                expected_classification = 'bake_required' if source_objects else 'not_present'
+                expected_status = ('source_controls_not_proven_baked' if source_objects
+                                   else 'not_present')
+                if (row.get('classification') != expected_classification or
+                        row.get('status') != expected_status):
+                    raise RuntimeError('{} se clasifica sin evidencia de bake'.format(feature))
+            glb_skins = glb_inspection.get('skins', [])
+            manifest_rigs = manifest.get('rigs', [])
+            if len(glb_skins) != len(manifest_rigs):
+                raise RuntimeError('La tabla de rigs del handoff no coincide con la inspección GLB')
+            for inspected_skin, rig_record in zip(glb_skins, manifest_rigs):
+                if (inspected_skin.get('index') != rig_record.get('index') or
+                        inspected_skin.get('root_influence_check') !=
+                        rig_record.get('root_influence_check')):
+                    raise RuntimeError('La evidencia root del handoff no coincide con la inspección GLB')
+                if (metadata.get('target') == 'roblox' and
+                        inspected_skin.get('root_influence_check', {}).get('status') != 'pass'):
+                    raise RuntimeError('El skin GLB no acredita un root sin influencias para Roblox')
+            declared_attachments = [
+                {'id': item['id'], 'source_node': item['node'],
+                 'kind': item.get('kind', 'generic'),
+                 'source_anchor': item.get('blender_anchor'),
+                 'blender_frame': item.get('blender_frame')}
+                for item in metadata.get('attachments', [])]
+            exported_attachments = [
+                {key: item.get(key) for key in
+                 ('id', 'source_node', 'kind', 'source_anchor', 'blender_frame')}
+                for item in manifest.get('attachments', [])]
+            if exported_attachments != declared_attachments:
+                raise RuntimeError('Los attachments del handoff no conservan la declaración de asset.json')
+            attachment_rows = manifest.get('attachments', [])
+            declared_attachment_by_id = {item['id']: item for item in declared_attachments}
+            exported_attachment_by_id = {
+                item.get('id'): item for item in attachment_rows
+                if isinstance(item, dict)}
+            for joint in metadata.get('roblox_joints', []):
+                if joint.get('class') != 'Motor6D':
+                    continue
+                for attachment_id in (joint.get('attachment0'), joint.get('attachment1')):
+                    source = declared_attachment_by_id.get(attachment_id)
+                    exported = exported_attachment_by_id.get(attachment_id)
+                    if source is None or exported is None:
+                        raise RuntimeError('Motor6D refiere attachment ausente en el paquete staged')
+                    if (exported.get('position_studs') is None or
+                            exported.get('rotation_quaternion_xyzw') is None or
+                            exported.get('transform_status') not in (
+                                'explicit_roblox_local_frame',
+                                'derived_from_blender_anchor_pending_studio')):
+                        raise RuntimeError('Motor6D carece de frame local exportable: ' + attachment_id)
+                    if source.get('blender_anchor') and exported.get('transform_status') != (
+                            'derived_from_blender_anchor_pending_studio'):
+                        raise RuntimeError('El estado del frame derivado no coincide: ' + attachment_id)
+                    if ('position_studs' in source and
+                            (exported.get('position_studs') != source.get('position_studs') or
+                             exported.get('rotation_quaternion_xyzw') !=
+                             source.get('rotation_quaternion_xyzw'))):
+                        raise RuntimeError('El frame explícito cambió durante el export: ' + attachment_id)
+            if metadata.get('rig_mode') in ('rigid', 'hybrid'):
+                assembly = manifest.get('rigid_assembly', {})
+                assembly_file = assembly.get('luau') if isinstance(assembly, dict) else None
+                if (not assembly_file or not (stage / assembly_file).is_file() or
+                        len(manifest.get('rigid_joints', [])) !=
+                        len(metadata.get('roblox_joints', []))):
+                    raise RuntimeError('El paquete staged no contiene el ensamblaje rígido completo')
+            declared_colliders = metadata.get('collision_meshes', [])
+            exported_colliders = [row.get('id') for row in manifest.get('colliders', [])
+                                  if isinstance(row, dict)]
+            if declared_colliders:
+                assembly = manifest.get('rigid_assembly', {})
+                assembly_file = assembly.get('luau') if isinstance(assembly, dict) else None
+                if (exported_colliders != declared_colliders or not assembly_file or
+                        not (stage / assembly_file).is_file() or
+                        any(row.get('can_collide') is not True or
+                            row.get('status') != 'generated_collision_setup_pending_studio'
+                            for row in manifest.get('colliders', []) if isinstance(row, dict))):
+                    raise RuntimeError('El paquete staged no configura todos los colliders declarados')
+            export_validation = manifest.get('export_validation')
+            if not isinstance(export_validation, dict):
+                raise RuntimeError('El import manifest carece de export_validation estructurado')
+            rig_contract = manifest.get('rig_contract')
+            if not isinstance(rig_contract, dict):
+                raise RuntimeError('El import manifest carece de rig_contract estructurado')
+            if (rig_contract.get('declared_mode') != metadata.get('rig_mode') or
+                    rig_contract.get('status') != ('pass' if metadata.get('rig_mode') else 'not_declared') or
+                    rig_contract.get('skinned_resources') != len(manifest.get('rigs', [])) or
+                    rig_contract.get('rigid_joints') != len(manifest.get('rigid_joints', []))):
+                raise RuntimeError('rig_contract no coincide con asset.json y el handoff exportado')
+            declared_joints = metadata.get('roblox_joints', [])
+            exported_joints = manifest.get('rigid_joints', [])
+            joint_fields = ('id', 'class', 'part0', 'part1', 'attachment0',
+                            'attachment1', 'animation_node')
+            expected_joints = [
+                {key: joint[key] for key in joint_fields if key in joint}
+                for joint in declared_joints]
+            observed_joints = [
+                {key: joint[key] for key in joint_fields if key in joint}
+                for joint in exported_joints if isinstance(joint, dict)]
+            if len(observed_joints) != len(exported_joints) or observed_joints != expected_joints:
+                raise RuntimeError('Los joints del handoff no conservan la declaración de asset.json')
+            regional_required = bool(metadata.get('skinning_check', {}).get(
+                'require_region_validation', False))
+            staged_validation = manifest.get('validation')
+            if not isinstance(staged_validation, dict):
+                staged_validation = {}
+            expected_regional_skinning = (
+                'not_required' if not regional_required else
+                'verified_in_blender_source' if isinstance(staged_validation.get('skinning_check'), dict) and
+                isinstance(staged_validation['skinning_check'].get('region_validation'), dict) and
+                staged_validation['skinning_check']['region_validation'].get('status') == 'pass'
+                else 'failed_in_blender_source' if isinstance(staged_validation.get('skinning_check'), dict) and
+                isinstance(staged_validation['skinning_check'].get('region_validation'), dict) and
+                staged_validation['skinning_check']['region_validation'].get('status') == 'fail'
+                else 'unavailable')
+            if (rig_contract.get('regional_skinning') != expected_regional_skinning or
+                    rig_contract.get('regional_skinning_scope') !=
+                    'blender_source_validation_only'):
+                raise RuntimeError('La evidencia regional del rig contradice validation.json/asset.json')
+            export_diagnostics = export_validation.get('diagnostics', [])
+            export_warnings = export_validation.get('warnings', [])
+            if not isinstance(export_warnings, list) or not isinstance(export_diagnostics, list):
+                raise RuntimeError('El import manifest tiene warnings de exportación mal formados')
+            validation_path = directory / 'validation.json'
+            validation_report = json.loads(validation_path.read_text()) if validation_path.is_file() else {}
+            expected_validation_hash = (file_hash(validation_path)
+                                        if validation_path.is_file() else None)
+            staged_validation_path = stage / 'validation.json'
+            if (not staged_validation_path.is_file() or
+                    file_hash(staged_validation_path) != expected_validation_hash or
+                    staged_validation.get('file') != 'validation.json'):
+                raise RuntimeError('El reporte de validación no se incluyó intacto en el paquete staged')
+            if (staged_validation.get('status') != validation_report.get('status', 'not_run') or
+                    staged_validation.get('skinning_check') != validation_report.get('skinning_check')):
+                raise RuntimeError('La evidencia de validación del manifest difiere de validation.json')
+            if (staged_validation.get('report_sha256') != expected_validation_hash or
+                    staged_validation.get('dimension_check') != validation_report.get('dimension_check') or
+                    staged_validation.get('material_validation') !=
+                    validation_report.get('material_validation', []) or
+                    staged_validation.get('mesh_topology') !=
+                    validation_report.get('mesh_topology', []) or
+                    staged_validation.get('geometry_generation_reports') !=
+                    validation_report.get('geometry_generation_reports', []) or
+                    staged_validation.get('diagnostics') != validation_report.get('diagnostics', []) or
+                    staged_validation.get('warnings') != validation_report.get('warnings', [])):
+                raise RuntimeError('El resumen de validación del manifest no coincide con validation.json')
+            topology_codes = {'MESH_BOUNDARY_EDGES', 'MESH_NONMANIFOLD_EDGES',
+                              'MESH_WIRE_EDGES', 'MESH_LOOSE_VERTICES',
+                              'MESH_INCONSISTENT_WINDING', 'MESH_DEGENERATE_TRIANGLES',
+                              'MESH_NONFINITE_TRIANGLES',
+                              'MESH_TOPOLOGY_THRESHOLD_EXCEEDED',
+                              'MESH_COMPONENTS_EXCEEDED',
+                              'MESH_SURFACE_POLICY_REQUIRED',
+                              'MESH_SHELL_INWARD', 'MESH_SHELL_ZERO_VOLUME',
+                              'MESH_SHELL_ORIENTATION_INDETERMINATE',
+                              'SWEEP_ADAPTIVE_TOLERANCE_CAPPED'}
+            expected_topology_warnings = [
+                {**item, 'source': 'validation.json'}
+                for item in validation_report.get('diagnostics', [])
+                if isinstance(item, dict) and item.get('code') in topology_codes and
+                item.get('severity') == 'warning']
+            expected_topology_errors = [
+                {**item, 'source': 'validation.json'}
+                for item in validation_report.get('diagnostics', [])
+                if isinstance(item, dict) and item.get('code') in topology_codes and
+                item.get('severity') == 'error']
+            observed_topology_warnings = [
+                item for item in export_warnings
+                if isinstance(item, dict) and item.get('source') == 'validation.json']
+            observed_topology_errors = [
+                item for item in export_diagnostics
+                if isinstance(item, dict) and item.get('source') == 'validation.json']
+            if (observed_topology_warnings != expected_topology_warnings or
+                    observed_topology_errors != expected_topology_errors):
+                raise RuntimeError('Los diagnósticos topológicos exportados no coinciden con validation.json')
+            evidence = manifest.get('evidence')
+            if (export_validation.get('status') != 'pass' or
+                    not isinstance(evidence, dict) or evidence.get('export_validation') != 'pass' or
+                    not isinstance(export_diagnostics, list) or
+                    any(item.get('severity') == 'error' for item in export_diagnostics
+                        if isinstance(item, dict))):
+                raise RuntimeError('El import manifest contiene una exportación fallida o evidencia inconsistente')
+            metrics = manifest.get('metrics', {})
+            mesh_rows = manifest.get('meshes', [])
+            if not isinstance(metrics, dict) or not isinstance(mesh_rows, list) or any(
+                    not isinstance(row, dict) for row in mesh_rows):
+                raise RuntimeError('El manifest tiene métricas o filas de mesh mal formadas')
+            node_triangle_counts = [row.get('triangles') for row in mesh_rows]
+            if any(not isinstance(count, int) or isinstance(count, bool) or count < 0
+                   for count in node_triangle_counts):
+                raise RuntimeError('Conteo de triángulos de nodo GLB inválido')
+            if (metrics.get('mesh_nodes') != len(mesh_rows) or
+                    metrics.get('triangles') != sum(node_triangle_counts)):
+                raise RuntimeError('Los totales GLB del manifest no coinciden con sus filas de nodo mesh')
+            inspected_nodes = glb_inspection.get('nodes', [])
+            inspected_meshes = glb_inspection.get('meshes', [])
+            nodes_by_index = {row.get('index'): row for row in inspected_nodes
+                              if isinstance(row, dict)}
+            if len(nodes_by_index) != len(inspected_nodes):
+                raise RuntimeError('La inspección GLB tiene índices de nodo ausentes o duplicados')
+            meshes_by_node = {}
+            for inspected_mesh in inspected_meshes:
+                node_index = inspected_mesh.get('node_index')
+                if (not isinstance(node_index, int) or isinstance(node_index, bool) or
+                        node_index in meshes_by_node):
+                    raise RuntimeError('La inspección GLB tiene node_index de mesh inválido o repetido')
+                meshes_by_node[node_index] = inspected_mesh
+            manifest_mesh_nodes = set()
+            for row in mesh_rows:
+                node_index = row.get('node_index')
+                mapping = row.get('roblox_mapping')
+                node = nodes_by_index.get(node_index)
+                inspected_mesh = meshes_by_node.get(node_index)
+                if (not isinstance(node_index, int) or isinstance(node_index, bool) or
+                        node_index in manifest_mesh_nodes or node is None or
+                        inspected_mesh is None or not isinstance(mapping, dict) or
+                        mapping.get('instance') != 'MeshPart' or
+                        mapping.get('node_index') != node_index or
+                        mapping.get('source_path') != node.get('identity_path') or
+                        row.get('node') != node.get('name') or
+                        row.get('mesh_resource_index') != inspected_mesh.get('mesh_index') or
+                        row.get('mesh') != inspected_mesh.get('mesh')):
+                    raise RuntimeError('La fila de malla/Mapping Roblox no coincide con su nodo GLB único')
+                manifest_mesh_nodes.add(node_index)
+            if manifest_mesh_nodes != set(meshes_by_node):
+                raise RuntimeError('El manifest omite o añade nodos mesh respecto a la inspección GLB')
+            bone_check = metrics.get('bone_budget_check')
+            configured_bones = metadata.get('max_bones')
+            inspected_bones = (glb_inspection.get('metrics', {}).get('unique_skin_joint_nodes')
+                               if isinstance(glb_inspection.get('metrics'), dict) else None)
+            if (not isinstance(bone_check, dict) or
+                    isinstance(inspected_bones, bool) or not isinstance(inspected_bones, int) or
+                    not isinstance(manifest.get('profile'), dict) or
+                    manifest['profile'].get('max_bones') != configured_bones or
+                    bone_check.get('configured_limit') != configured_bones or
+                    bone_check.get('observed_unique_glb_joint_nodes') != inspected_bones or
+                    metrics.get('unique_skin_joint_nodes') != inspected_bones or
+                    bone_check.get('count_basis') != 'unique_joint_node_indices_across_glb_skins' or
+                    bone_check.get('verification') != 'binary_glb_skin_joint_hierarchy'):
+                raise RuntimeError('La evidencia del presupuesto de huesos no coincide con la inspección binaria GLB')
+            expected_bone_status = (
+                'not_configured' if configured_bones is None else
+                'invalid_configuration' if isinstance(configured_bones, bool) or
+                not isinstance(configured_bones, int) or configured_bones <= 0 else
+                'exceeds_budget' if inspected_bones > configured_bones else 'within_budget')
+            if bone_check.get('status') != expected_bone_status:
+                raise RuntimeError('El estado de max_bones contradice el conteo de joints GLB')
+            bone_budget_diagnostics = [
+                item for item in export_diagnostics
+                if isinstance(item, dict) and item.get('code') == 'PROJECT_BONE_BUDGET_EXCEEDED']
+            if len(bone_budget_diagnostics) != (1 if expected_bone_status == 'exceeds_budget' else 0):
+                raise RuntimeError('Los diagnósticos de max_bones no concuerdan con el conteo de joints GLB')
+            if bone_budget_diagnostics and (
+                    bone_budget_diagnostics[0].get('observed') != inspected_bones or
+                    bone_budget_diagnostics[0].get('limit') != configured_bones or
+                    bone_budget_diagnostics[0].get('count_basis') !=
+                    'unique_joint_node_indices_across_glb_skins'):
+                raise RuntimeError('El diagnóstico max_bones no conserva la medición GLB')
+            triangle_check = metrics.get('total_triangle_budget_check', {})
+            if not isinstance(triangle_check, dict):
+                raise RuntimeError('La evidencia del presupuesto total GLB está mal formada')
+            if (triangle_check.get('observed') != metrics.get('triangles') or
+                    triangle_check.get('count_basis') != metrics.get('triangle_count_basis')):
+                raise RuntimeError('La evidencia del límite total de triángulos no coincide con GLB')
+            configured_triangle_limit = triangle_check.get('configured_limit')
+            asset_triangle_limit = metadata.get('max_triangles')
+            if configured_triangle_limit != asset_triangle_limit:
+                raise RuntimeError('El límite total del manifest no coincide con asset.json')
+            expected_triangle_status = (
+                'not_configured' if configured_triangle_limit is None else
+                'within_budget' if metrics['triangles'] <= configured_triangle_limit else
+                'exceeds_budget')
+            if triangle_check.get('status') != expected_triangle_status:
+                raise RuntimeError('El estado del presupuesto total de triángulos no concuerda con GLB')
+            total_budget_diagnostics = [
+                item for item in export_diagnostics
+                if isinstance(item, dict) and item.get('code') == 'PROJECT_TRIANGLE_BUDGET_EXCEEDED']
+            expected_diagnostic_count = 1 if expected_triangle_status == 'exceeds_budget' else 0
+            if len(total_budget_diagnostics) != expected_diagnostic_count:
+                raise RuntimeError('Los diagnósticos de max_triangles no concuerdan con el gate de presupuesto')
+            if total_budget_diagnostics and any(
+                    item.get('observed') != metrics['triangles'] or
+                    item.get('limit') != configured_triangle_limit or
+                    item.get('scope') != 'project_profile'
+                    for item in total_budget_diagnostics):
+                raise RuntimeError('El diagnóstico del presupuesto total contradice sus métricas')
+            vertex_check = metrics.get('vertex_budget_check')
+            if not isinstance(vertex_check, dict):
+                raise RuntimeError('El manifest carece de evidencia estructurada del presupuesto de vértices')
+            if (vertex_check.get('observed') != metrics.get('vertices_per_primitive') or
+                    vertex_check.get('count_basis') != metrics.get('vertex_count_basis') or
+                    vertex_check.get('configured_limit') != metadata.get('max_vertices')):
+                raise RuntimeError('La evidencia del presupuesto de vértices no coincide con GLB/asset.json')
+            configured_vertex_limit = vertex_check.get('configured_limit')
+            expected_vertex_status = (
+                'not_configured' if configured_vertex_limit is None else
+                'within_budget' if metrics['vertices_per_primitive'] <= configured_vertex_limit else
+                'exceeds_budget')
+            if vertex_check.get('status') != expected_vertex_status:
+                raise RuntimeError('El estado del presupuesto de vértices no concuerda con GLB')
+            vertex_budget_diagnostics = [
+                item for item in export_diagnostics
+                if isinstance(item, dict) and item.get('code') == 'PROJECT_VERTEX_BUDGET_EXCEEDED']
+            expected_vertex_diagnostic_count = 1 if expected_vertex_status == 'exceeds_budget' else 0
+            if len(vertex_budget_diagnostics) != expected_vertex_diagnostic_count:
+                raise RuntimeError('Los diagnósticos de max_vertices no concuerdan con el gate de presupuesto')
+            if vertex_budget_diagnostics and any(
+                    item.get('observed') != metrics['vertices_per_primitive'] or
+                    item.get('limit') != configured_vertex_limit or
+                    item.get('scope') != 'project_profile'
+                    for item in vertex_budget_diagnostics):
+                raise RuntimeError('El diagnóstico del presupuesto de vértices contradice sus métricas')
+            mesh_part_check = metrics.get('mesh_part_budget_check')
+            configured_mesh_part_limit = metadata.get('max_mesh_parts')
+            if (not isinstance(mesh_part_check, dict) or
+                    mesh_part_check.get('configured_limit') != configured_mesh_part_limit or
+                    mesh_part_check.get('observed_glb_mesh_nodes') != metrics.get('mesh_nodes') or
+                    mesh_part_check.get('count_basis') != 'glb_mesh_nodes_proxy' or
+                    metrics.get('mesh_part_count_basis') !=
+                    'glb_mesh_nodes_proxy_pending_studio' or
+                    manifest.get('profile', {}).get('max_mesh_parts') != configured_mesh_part_limit):
+                raise RuntimeError('La evidencia de MeshParts no coincide con asset.json y los nodos GLB')
+            if configured_mesh_part_limit is not None and (
+                    isinstance(configured_mesh_part_limit, bool) or
+                    not isinstance(configured_mesh_part_limit, int) or configured_mesh_part_limit <= 0):
+                raise RuntimeError('max_mesh_parts inválido en el handoff staged')
+            mesh_part_proxy_exceeded = (
+                configured_mesh_part_limit is not None and
+                metrics['mesh_nodes'] > configured_mesh_part_limit)
+            expected_mesh_part_status = (
+                'not_configured' if configured_mesh_part_limit is None else
+                'proxy_exceeds_budget_pending_studio' if mesh_part_proxy_exceeded and
+                metadata.get('target') == 'roblox' else
+                'proxy_exceeds_budget' if mesh_part_proxy_exceeded else
+                'proxy_within_budget_pending_studio' if metadata.get('target') == 'roblox' else
+                'proxy_within_budget_not_applicable')
+            expected_mesh_part_verification = (
+                'pending_studio_import' if metadata.get('target') == 'roblox' else 'not_applicable')
+            if (mesh_part_check.get('status') != expected_mesh_part_status or
+                    mesh_part_check.get('verification') != expected_mesh_part_verification):
+                raise RuntimeError('El estado del proxy MeshParts no concuerda con GLB/target')
+            mesh_part_warnings = [
+                item for item in export_warnings
+                if isinstance(item, dict) and
+                item.get('code') == 'PROJECT_MESHPART_PROXY_OVER_BUDGET']
+            if len(mesh_part_warnings) != (1 if mesh_part_proxy_exceeded else 0):
+                raise RuntimeError('La advertencia del proxy MeshParts contradice su límite y conteo')
+            if mesh_part_warnings and (
+                    mesh_part_warnings[0].get('observed') != metrics['mesh_nodes'] or
+                    mesh_part_warnings[0].get('limit') != configured_mesh_part_limit or
+                    mesh_part_warnings[0].get('scope') != 'project_profile' or
+                    mesh_part_warnings[0].get('policy') !=
+                    'glb_mesh_nodes_proxy_pending_studio_import'):
+                raise RuntimeError('La advertencia MeshParts no conserva las métricas del proxy GLB')
+            texture_check = metrics.get('texture_budget_check')
+            if not isinstance(texture_check, dict):
+                raise RuntimeError('El manifest carece de evidencia estructurada del presupuesto de texturas')
+            texture_rows = manifest.get('textures', [])
+            if not isinstance(texture_rows, list):
+                raise RuntimeError('El inventario de texturas del manifest debe ser una lista')
+            inspected_texture_rows = glb_inspection.get('image_resources')
+            if (not isinstance(inspected_texture_rows, list) or
+                    len(inspected_texture_rows) != len(texture_rows)):
+                raise RuntimeError('El inventario de texturas del manifest no coincide en cardinalidad con GLB')
+            texture_fields = ('index', 'name', 'sha256', 'content_id',
+                              'content_unique', 'duplicate_of_index', 'bytes',
+                              'embedded', 'mime_type', 'dimensions')
+            for row, inspected in zip(texture_rows, inspected_texture_rows):
+                if not isinstance(row, dict) or not isinstance(inspected, dict):
+                    raise RuntimeError('La inspección GLB contiene un recurso de textura inválido')
+                if any(row.get(field) != inspected.get(field) for field in texture_fields):
+                    raise RuntimeError('El manifest de textura diverge de la inspección GLB en índice {}'.format(
+                        inspected.get('index')))
+                if row.get('source_uri') != inspected.get('uri'):
+                    raise RuntimeError('La URI fuente de textura diverge de la inspección GLB')
+                if row.get('resource_id') is not None:
+                    raise RuntimeError('Una textura aún no subida no debe declarar resource_id')
+                if not inspected.get('embedded'):
+                    uri = inspected.get('uri')
+                    parsed_uri = urlsplit(uri or '')
+                    decoded_uri = unquote(parsed_uri.path)
+                    relative_uri = PurePosixPath(decoded_uri)
+                    if (not uri or parsed_uri.scheme or parsed_uri.netloc or parsed_uri.query or
+                            parsed_uri.fragment or relative_uri.is_absolute() or '\\' in decoded_uri or
+                            any(part in ('', '.', '..') for part in relative_uri.parts)):
+                        raise RuntimeError('La textura GLB externa tiene una URI no empaquetable')
+                    resource_record = inventory_by_path.get(relative_uri.as_posix())
+                    if (resource_record is None or
+                            resource_record.get('sha256') != inspected.get('sha256') or
+                            resource_record.get('bytes') != inspected.get('bytes')):
+                        raise RuntimeError('La textura GLB externa no coincide con su archivo empaquetado')
+            texture_indices = [row.get('index') for row in texture_rows
+                               if isinstance(row, dict)]
+            if (len(texture_indices) != len(texture_rows) or
+                    any(isinstance(index, bool) or not isinstance(index, int) or index < 0
+                        for index in texture_indices) or
+                    len(set(texture_indices)) != len(texture_indices)):
+                raise RuntimeError('Los índices de textura deben ser enteros únicos no negativos')
+            first_texture_by_hash = {}
+            unique_texture_rows = []
+            for row in texture_rows:
+                digest = row.get('sha256')
+                byte_count = row.get('bytes')
+                if (byte_count is not None and
+                        (isinstance(byte_count, bool) or not isinstance(byte_count, int) or
+                         byte_count < 0)):
+                    raise RuntimeError('El tamaño fuente de una textura es inválido')
+                if digest:
+                    if (not isinstance(digest, str) or len(digest) != 64 or
+                            any(character not in '0123456789abcdef' for character in digest)):
+                        raise RuntimeError('El SHA-256 de una textura no tiene formato válido')
+                    first_index = first_texture_by_hash.get(digest)
+                    if first_index is None:
+                        first_texture_by_hash[digest] = row.get('index')
+                        expected_duplicate, expected_unique = None, True
+                    else:
+                        expected_duplicate, expected_unique = first_index, False
+                    primary = next((item for item in texture_rows
+                                    if item.get('index') == first_index), None)
+                    if (row.get('duplicate_of_index') != expected_duplicate or
+                            row.get('content_unique') is not expected_unique or
+                            row.get('content_id') != 'sha256:' + digest or
+                            (primary is not None and row.get('logical_id') != primary.get('logical_id'))):
+                        raise RuntimeError('La deduplicación de texturas por SHA-256 es inconsistente')
+                else:
+                    expected_unresolved_id = 'unresolved-image-index:{}'.format(row['index'])
+                    if (row.get('duplicate_of_index') is not None or
+                            row.get('content_unique') is not True or
+                            row.get('content_id') not in (None, expected_unresolved_id)):
+                        raise RuntimeError('Una textura sin hash no debe declararse deduplicada')
+                    expected_unique = True
+                if expected_unique:
+                    unique_texture_rows.append(row)
+            known_dimensions = [row.get('dimensions') for row in unique_texture_rows]
+            expected_unique_source_bytes = sum(
+                row.get('bytes') or 0 for row in unique_texture_rows)
+            unresolved_dimensions = sum(
+                not isinstance(dimensions, list) or len(dimensions) != 2 or
+                any(isinstance(value, bool) or not isinstance(value, int) or value <= 0
+                    for value in dimensions)
+                for dimensions in known_dimensions)
+            configured_texture_limit = metadata.get('max_texture_decoded_bytes')
+            observed_texture_bytes = metrics.get('texture_decoded_rgba_bytes_estimate')
+            observed_mip_chain_bytes = metrics.get('texture_rgba8_mip_chain_bytes_estimate')
+            unique_texture_bytes = metrics.get('texture_unique_source_bytes')
+            if (metrics.get('texture_unique_count') != len(unique_texture_rows) or
+                    metrics.get('texture_duplicate_references') !=
+                    len(texture_rows) - len(unique_texture_rows) or
+                    (all('bytes' in row for row in texture_rows) and
+                     unique_texture_bytes != expected_unique_source_bytes)):
+                raise RuntimeError('Las métricas de deduplicación de texturas no coinciden con el manifest')
+            expected_mip_chain_bytes = sum(
+                int(dimensions[0] * dimensions[1] * 4 * (4.0 / 3.0) + 0.999999)
+                for dimensions in known_dimensions
+                if isinstance(dimensions, list) and len(dimensions) == 2 and
+                all(isinstance(value, int) and not isinstance(value, bool) and value > 0
+                    for value in dimensions))
+            if (texture_check.get('configured_limit') != configured_texture_limit or
+                    texture_check.get('observed_rgba8_bytes_estimate') != observed_texture_bytes or
+                    texture_check.get('observed_rgba8_mip_chain_bytes_estimate') != observed_mip_chain_bytes or
+                    texture_check.get('unique_texture_count') != len(unique_texture_rows) or
+                    texture_check.get('duplicate_texture_references') !=
+                    len(texture_rows) - len(unique_texture_rows) or
+                    texture_check.get('unique_texture_source_bytes', unique_texture_bytes) !=
+                    unique_texture_bytes or
+                    observed_mip_chain_bytes != expected_mip_chain_bytes or
+                    texture_check.get('mip_chain_estimate_basis') !=
+                    'rgba8_full_mip_chain_approx_four_thirds_base_level' or
+                    texture_check.get('texture_count') != len(texture_rows) or
+                    texture_check.get('unresolved_dimensions') != unresolved_dimensions or
+                    texture_check.get('scope') != 'asset' or
+                    texture_check.get('count_basis') !=
+                    'unique_sha256_content;unresolved_images_counted_per_index'):
+                raise RuntimeError('La evidencia del presupuesto de texturas contradice el manifest/asset.json')
+            expected_texture_status = (
+                'not_configured' if configured_texture_limit is None else
+                'invalid_configuration' if isinstance(configured_texture_limit, bool) or
+                not isinstance(configured_texture_limit, int) or configured_texture_limit <= 0 else
+                'exceeds_budget' if observed_texture_bytes > configured_texture_limit else
+                'incomplete' if unresolved_dimensions else 'within_budget')
+            if texture_check.get('status') != expected_texture_status:
+                raise RuntimeError('El estado del presupuesto de texturas no concuerda con sus métricas')
+            texture_budget_diagnostics = [
+                item for item in export_diagnostics
+                if isinstance(item, dict) and item.get('code') == 'TEXTURE_DECODED_BUDGET_EXCEEDED']
+            texture_budget_warnings = [
+                item for item in export_warnings
+                if isinstance(item, dict) and item.get('code') == 'TEXTURE_DECODED_BUDGET_INCOMPLETE']
+            if len(texture_budget_diagnostics) != (1 if expected_texture_status == 'exceeds_budget' else 0):
+                raise RuntimeError('El diagnóstico del presupuesto de texturas contradice su estado')
+            if len(texture_budget_warnings) != (1 if expected_texture_status == 'incomplete' else 0):
+                raise RuntimeError('El aviso del presupuesto de texturas contradice su estado')
+            for item in texture_budget_diagnostics + texture_budget_warnings:
+                if (item.get('observed') != observed_texture_bytes or
+                        item.get('limit') != configured_texture_limit or
+                        item.get('scope') != 'project_profile'):
+                    raise RuntimeError('El diagnóstico de texturas contradice sus métricas')
+            effect_checks = metrics.get('runtime_effect_budget_checks')
+            if not isinstance(effect_checks, dict):
+                raise RuntimeError('El manifest no incluye budgets de efectos estructurados')
+            effect_rows = effects_payload.get('effects', [])
+            neon_rows = effects_payload.get('neon_parts', [])
+            effect_counts = {
+                'max_roblox_lights': sum(row.get('kind') == 'light'
+                                         for row in effect_rows if isinstance(row, dict)),
+                'max_roblox_effects': len(effect_rows),
+                'max_neon_parts': len(neon_rows)}
+            effect_budget_diagnostics = [item for item in export_diagnostics
+                if isinstance(item, dict) and item.get('code') ==
+                'ROBLOX_RUNTIME_EFFECT_BUDGET_EXCEEDED']
+            expected_effect_budget_diagnostics = []
+            for budget_key, observed in effect_counts.items():
+                limit = metadata.get(budget_key)
+                check = effect_checks.get(budget_key)
+                if (not isinstance(check, dict) or check.get('configured_limit') != limit or
+                        check.get('observed') != observed or check.get('scope') != 'asset' or
+                        manifest.get('profile', {}).get(budget_key) != limit):
+                    raise RuntimeError('El budget {} no coincide con sidecar y asset.json'.format(budget_key))
+                expected_status = ('not_configured' if limit is None else
+                    'invalid_configuration' if isinstance(limit, bool) or
+                        not isinstance(limit, int) or limit < 0 else
+                    'exceeds_budget' if observed > limit else 'within_budget')
+                if check.get('status') != expected_status:
+                    raise RuntimeError('El estado del budget {} contradice sus conteos'.format(budget_key))
+                if expected_status == 'exceeds_budget':
+                    expected_effect_budget_diagnostics.append((budget_key, observed, limit))
+            actual_effect_budget_diagnostics = [
+                (item.get('metric'), item.get('observed'), item.get('limit'))
+                for item in effect_budget_diagnostics]
+            if sorted(actual_effect_budget_diagnostics) != sorted(expected_effect_budget_diagnostics):
+                raise RuntimeError('Los errores de budget de efectos no coinciden con sus conteos')
+            triangles_by_resource = {}
+            vertices_by_resource = {}
+            for row in mesh_rows:
+                resource_index = row.get('mesh_resource_index')
+                if not isinstance(resource_index, int) or isinstance(resource_index, bool):
+                    raise RuntimeError('Fila mesh sin mesh_resource_index entero')
+                resource_triangles = row.get('resource_triangles')
+                if (not isinstance(resource_triangles, int) or isinstance(resource_triangles, bool) or
+                        resource_triangles < 0):
+                    raise RuntimeError('Conteo de triángulos del recurso GLB inválido')
+                previous = triangles_by_resource.setdefault(resource_index, resource_triangles)
+                if previous != resource_triangles:
+                    raise RuntimeError('Instancias del mismo recurso GLB declaran conteos diferentes')
+                resource_vertices = row.get('resource_vertices')
+                node_vertices = row.get('vertices_per_primitive')
+                if (not isinstance(resource_vertices, int) or isinstance(resource_vertices, bool) or
+                        resource_vertices < 0 or not isinstance(node_vertices, int) or
+                        isinstance(node_vertices, bool) or node_vertices < 0):
+                    raise RuntimeError('Conteo de vértices del recurso GLB inválido')
+                if resource_vertices != node_vertices:
+                    raise RuntimeError('resource_vertices contradice vertices_per_primitive del nodo')
+                previous_vertices = vertices_by_resource.setdefault(resource_index, resource_vertices)
+                if previous_vertices != resource_vertices:
+                    raise RuntimeError('Instancias del mismo recurso GLB declaran vértices diferentes')
+            if (metrics.get('mesh_resources') != len(triangles_by_resource) or
+                    set(triangles_by_resource) != set(range(len(triangles_by_resource))) or
+                    metrics.get('max_resource_triangles') != max(triangles_by_resource.values(), default=0) or
+                    set(vertices_by_resource) != set(triangles_by_resource) or
+                    sum(vertices_by_resource.values()) != metrics.get('vertices_per_primitive') or
+                    metrics.get('resource_vertex_count_basis') !=
+                    'sum_mesh_resource_primitive_positions;resource_once;instances_not_multiplied'):
+                raise RuntimeError('Los totales por recurso GLB no coinciden con las filas mesh')
+            if metadata.get('design_plan'):
+                validation_report = json.loads((directory / 'validation.json').read_text())
+                if manifest.get('design_plan_check') != validation_report.get('design_plan_check'):
+                    raise RuntimeError('El design_plan_check del manifest no coincide con validation.json vigente')
+            asset_relative = directory.relative_to(ROOT).as_posix()
+            build_inputs_snapshot = build_state.get('inputs', {})
+            source_relative = asset_relative + '/source.py'
+            metadata_relative = asset_relative + '/asset.json'
+            if source_relative not in build_inputs_snapshot or metadata_relative not in build_inputs_snapshot:
+                raise RuntimeError('La construcción carece de hashes de fuente o asset.json')
+            metadata = json.loads((directory / 'asset.json').read_text())
+            asset_provenance_path = directory / 'provenance.json'
+            asset_provenance = (json.loads(asset_provenance_path.read_text())
+                                if asset_provenance_path.is_file() else {})
+            blender_version = benchmark_blender_version()
+            blender_compatibility = blender_compatibility_report(blender_version)
+            environment_report_path = stage / 'environment.json'
+            if not environment_report_path.is_file():
+                raise RuntimeError('El pipeline no produjo exports/environment.json')
+            environment_report = json.loads(environment_report_path.read_text())
+            if environment_report.get('compatibility_matrix_sha256') != blender_compatibility['matrix_sha256']:
+                raise RuntimeError('La matriz de compatibilidad difiere entre export y empaquetado')
+            if environment_report.get('compatibility_supported') is not blender_compatibility['supported']:
+                raise RuntimeError('El estado supported no coincide con la matriz actual')
+            render_report_path = directory / 'renders' / 'render-report.json'
+            render_report = (json.loads(render_report_path.read_text())
+                             if render_report_is_current and render_report_path.is_file() else {})
+            render_version = render_report.get('blender_version')
+            environment_version = environment_report.get('blender_version')
+            expected_version_number = blender_compatibility['version']
+            if (blender_version_number(environment_version) != expected_version_number or
+                    (render_version and blender_version_number(render_version) != expected_version_number)):
+                raise RuntimeError('Las versiones Blender de export, render y doctor no coinciden')
+            environment_report['compatibility_status'] = blender_compatibility['declared_status']
+            environment_report['compatibility_supported'] = blender_compatibility['supported']
+            environment_report['compatibility_matrix_sha256'] = blender_compatibility['matrix_sha256']
+            environment_report['render_engine'] = render_report.get('engine')
+            environment_report['render_device'] = render_report.get('device')
+            environment_report['render_fallback_requested'] = render_report.get('render_fallback_requested')
+            environment_report['render_material_lighting_validated'] = render_report.get('material_lighting_validated')
+            environment_report['render_emission_lighting_validated'] = render_report.get('emission_lighting_validated')
+            environment_report_path.write_text(json.dumps(
+                environment_report, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+            validate_schema(environment_report, 'environment.schema.json', 'environment.json')
+            if 'environment' not in manifest:
+                raise RuntimeError('El manifest de importación carece del entorno Blender exportado')
+            if manifest['environment'].get('blender_version') != environment_version:
+                raise RuntimeError('El manifiesto y environment.json declaran distintas versiones Blender')
+            if manifest['environment'].get('compatibility_matrix_sha256') != environment_report['compatibility_matrix_sha256']:
+                raise RuntimeError('El manifiesto y environment.json difieren en la matriz Blender')
+            manifest['environment'] = {
+                'blender_version': environment_version,
+                'blender_version_tuple': environment_report['blender_version_tuple'],
+                'python_version': environment_report['python_version'],
+                'platform': environment_report['platform'],
+                'export_scale': environment_report['export_scale'],
+                'source_up_axis': environment_report['source_up_axis'],
+                'roblox_axis_mapping': environment_report['roblox_axis_mapping'],
+                'render_report': 'renders/render-report.json',
+                'compatibility_status': blender_compatibility['declared_status'],
+                'compatibility_matrix_sha256': blender_compatibility['matrix_sha256'],
+                'render_engine': render_report.get('engine'),
+                'render_device': render_report.get('device'),
+            }
+            if manifest['environment']['render_engine'] != environment_report['render_engine'] or manifest['environment']['render_device'] != environment_report['render_device']:
+                raise RuntimeError('El manifiesto y environment.json discrepan sobre motor/dispositivo')
+            staged_environment = stage / 'environment.json'
+            environment_inventory = [record for record in manifest.get('files', [])
+                                     if record.get('path') == 'environment.json']
+            if len(environment_inventory) != 1:
+                raise RuntimeError('El inventario debe declarar environment.json exactamente una vez')
+            environment_inventory[0]['bytes'] = staged_environment.stat().st_size
+            environment_inventory[0]['sha256'] = file_hash(staged_environment)
+            manifest['provenance'] = {
+                'schema_version': 1,
+                'exported_utc': datetime.now(timezone.utc).isoformat(),
+                'repository_revision': benchmark_revision(),
+                'repository_worktree': repository_worktree_status(),
+                'platform': platform.platform(),
+                'source_sha256': build_inputs_snapshot[source_relative],
+                'asset_metadata_sha256': build_inputs_snapshot[metadata_relative],
+                'asset_provenance': asset_provenance,
+                'asset_provenance_sha256': (file_hash(asset_provenance_path)
+                                            if asset_provenance_path.is_file() else None),
+                'model_blend_sha256': build_state['model_sha256'],
+                'build_input_sha256': build_inputs_snapshot,
+                'blender': {**build_state['blender'],
+                            'version': blender_version,
+                            'compatibility_status': blender_compatibility['declared_status'],
+                            'compatibility_supported': blender_compatibility['supported'],
+                            'compatibility_matrix_sha256': blender_compatibility['matrix_sha256']},
+                'export_pipeline_sha256': pipeline_hash,
+                'export_tools_sha256': export_tool_hashes,
+                'target_profile_sha256': metadata.get('target_profile_sha256'),
+                'target_profile_values': metadata.get('target_profile_values', {}),
+                'import_manifest_schema_sha256': import_manifest_schema_hash,
+            }
+            manifest_path.write_text(json.dumps(manifest, indent=2,
+                                                ensure_ascii=False, allow_nan=False) + '\n')
+            validate_schema(manifest,
+                            'roblox-import-manifest.schema.json', 'roblox-import-manifest.json')
+            staged_files = {relative: digest for relative, digest in
+                            export_tree_snapshot(stage).items()
+                            if not relative.endswith('/') and
+                            relative != 'roblox-import-manifest.json'}
+            declared_files = {record['path']: record['sha256']
+                              for record in manifest.get('files', [])}
+            declared_sizes = {record['path']: record['bytes']
+                              for record in manifest.get('files', [])}
+            if (len(declared_files) != len(manifest.get('files', [])) or
+                    any(staged_files.get(path) != digest
+                        for path, digest in declared_files.items()) or
+                    not set(declared_files).issubset(staged_files) or
+                    not (set(staged_files) - set(declared_files)).issubset(
+                        preserved_package_files)):
+                missing = sorted(set(declared_files) - set(staged_files))
+                unexpected = sorted(set(staged_files) - set(declared_files))
+                changed = sorted(path for path in set(staged_files).intersection(declared_files)
+                                 if staged_files[path] != declared_files[path])
+                raise RuntimeError('El manifest no coincide con los archivos staged: missing={}, '
+                                   'unexpected={}, changed={}, staged_extra={}, preserved={}'.format(
+                                       missing, unexpected, changed,
+                                       sorted(set(staged_files) - set(declared_files)),
+                                       sorted(preserved_package_files)))
+            size_mismatches = sorted(path for path, expected_size in declared_sizes.items()
+                                     if (stage / path).stat().st_size != expected_size)
+            if size_mismatches:
+                raise RuntimeError('Tamaños de archivos staged no coinciden con el manifest: ' +
+                                   ', '.join(size_mismatches))
+            inventory_by_path = {record['path']: record for record in manifest.get('files', [])}
+            environment_record = inventory_by_path.get('environment.json')
+            environment_manifest = json.loads((stage / 'environment.json').read_text())
+            validate_schema(environment_manifest, 'environment.schema.json', 'environment.json')
+            if (environment_record is None or
+                    environment_record.get('sha256') != file_hash(stage / 'environment.json') or
+                    environment_record.get('bytes') != (stage / 'environment.json').stat().st_size):
+                raise RuntimeError('environment.json falta del inventario íntegro del paquete')
+            animation_manifest_path = stage / 'animations' / 'manifest.json'
+            if not animation_manifest_path.is_file():
+                raise RuntimeError('El paquete staged carece de animations/manifest.json')
+            animation_manifest = json.loads(animation_manifest_path.read_text())
+            validate_schema(animation_manifest, 'animation-manifest.schema.json',
+                            'animations/manifest.json')
+            player_module = stage / 'animations' / 'animation-player.luau'
+            if (animation_manifest.get('player_module') != 'animation-player.luau' or
+                    not player_module.is_file() or player_module.stat().st_size <= 0 or
+                    manifest.get('animation_player') != {
+                        'module': 'animations/animation-player.luau',
+                        'status': 'generated_pending_uploaded_ids'}):
+                raise RuntimeError('El harness Luau de animación falta o contradice el import manifest')
+            expected_animation_status = (
+                'pending_studio_upload' if manifest.get('animations') else 'no_animations')
+            animation_sidecar_records = animation_manifest.get('animations')
+            expected_animation_records = [
+                {key: animation[key] for key in (
+                    'logical_id', 'name', 'format', 'file', 'file_bytes', 'file_sha256',
+                    'duration_seconds', 'looped', 'resource_id', 'status')}
+                for animation in manifest.get('animations', [])]
+            for record, animation in zip(expected_animation_records, manifest.get('animations', [])):
+                for key in ('channels', 'fps_expected', 'time_origin_seconds', 'time_range_seconds'):
+                    if key in animation:
+                        record[key] = animation[key]
+                bindings = animation.get('bindings', [])
+                verified_statuses = {'verified_in_glb', 'verified_in_fbx_round_trip'}
+                record['verification'] = {
+                    'round_trip_status': animation.get(
+                        'round_trip_status',
+                        'verified_in_glb' if animation.get('format') == 'glb' else 'not_checked'),
+                    'binding_count': len(bindings),
+                    'verified_binding_count': sum(
+                        binding.get('round_trip_status') in verified_statuses
+                        for binding in bindings if isinstance(binding, dict)),
+                    'bindings': [{'source_node': binding.get('source_node'),
+                                  'source_node_index': binding.get('source_node_index'),
+                                  'path': binding.get('path'),
+                                  'round_trip_status': binding.get('round_trip_status')}
+                                 for binding in bindings if isinstance(binding, dict)],
+                    'frame_range': animation.get('frame_range'),
+                }
+                validate_animation_verification(record)
+            if (animation_manifest.get('asset_id') != manifest.get('asset_id') or
+                    animation_manifest.get('status') != expected_animation_status or
+                    animation_sidecar_records != expected_animation_records):
+                raise RuntimeError('animations/manifest.json no coincide con los clips del handoff')
+            texture_bake = metadata.get('texture_bake')
+            if texture_bake:
+                texture_manifest_path = stage / 'textures' / 'manifest.json'
+                if not texture_manifest_path.is_file():
+                    raise RuntimeError('El export staged carece de textures/manifest.json')
+                texture_manifest = json.loads(texture_manifest_path.read_text())
+                validate_schema(texture_manifest, 'texture-bake-manifest.schema.json',
+                                'textures/manifest.json')
+                texture_objects = texture_manifest.get('objects', [])
+                expected_object_names = texture_bake.get('objects', [])
+                if ([record.get('object') for record in texture_objects] != expected_object_names or
+                        texture_manifest.get('resolution') != texture_bake.get('resolution') or
+                        texture_manifest.get('margin_pixels') != texture_bake.get('margin', 8) or
+                        any(record.get('uv_angle_limit_degrees', 66.0) !=
+                            texture_bake.get('uv_angle_limit_degrees', 66.0)
+                            for record in texture_objects) or
+                        texture_manifest.get('maps') != texture_bake.get('maps')):
+                    raise RuntimeError('El manifest de bake UV/materiales no coincide con asset.json')
+                expected_slots = {'base_color': 'base_color', 'roughness': 'metallic_roughness',
+                                  'metallic': 'metallic_roughness', 'normal': 'normal'}
+                for index, record in enumerate(texture_objects, 1):
+                    uv_check = record.get('uv_validation', {})
+                    uv_min, uv_max = uv_check.get('uv_min'), uv_check.get('uv_max')
+                    island_count = uv_check.get('island_count')
+                    island_padding = uv_check.get('minimum_island_padding_pixels')
+                    island_padding_status = uv_check.get('island_padding_status')
+                    island_padding_valid = (
+                        isinstance(island_count, int) and not isinstance(island_count, bool) and
+                        island_count >= 1 and
+                        ((island_count == 1 and island_padding_status == 'not_applicable' and
+                          island_padding is None) or
+                         (island_count > 1 and island_padding_status == 'measured' and
+                          isinstance(island_padding, (int, float)) and
+                          not isinstance(island_padding, bool) and
+                          math.isfinite(island_padding) and
+                          island_padding + 1e-4 >= texture_bake.get('margin', 8))))
+                    uv_texcoord_index = record.get('uv_texcoord_index')
+                    observed_padding = (min(uv_min[0], uv_min[1], 1 - uv_max[0], 1 - uv_max[1]) *
+                                        texture_bake['resolution']
+                                        if isinstance(uv_min, list) and len(uv_min) == 2 and
+                                        isinstance(uv_max, list) and len(uv_max) == 2 else None)
+                    if (record.get('atlas_index') != index or
+                            isinstance(uv_texcoord_index, bool) or
+                            not isinstance(uv_texcoord_index, int) or uv_texcoord_index < 0 or
+                            record.get('resolution') != [texture_bake['resolution']] * 2 or
+                            record.get('uv_angle_limit_degrees', 66.0) !=
+                            texture_bake.get('uv_angle_limit_degrees', 66.0) or
+                            record.get('margin_pixels') != texture_bake.get('margin', 8) or
+                            set(record.get('maps', {})) != set(texture_bake['maps']) or
+                            uv_check.get('status') != 'pass' or
+                            observed_padding is None or observed_padding < 0 or
+                            (isinstance(uv_min, list) and isinstance(uv_max, list) and
+                             any(low > high for low, high in zip(uv_min, uv_max))) or
+                            abs(uv_check.get('minimum_border_padding_pixels', -1) - observed_padding) > 1e-3 or
+                            uv_check.get('nonfinite_loops') != 0 or
+                            uv_check.get('out_of_bounds_loops') != 0 or
+                            uv_check.get('degenerate_faces') != 0 or
+                            uv_check.get('requested_margin_pixels') != texture_bake.get('margin', 8) or
+                            not island_padding_valid):
+                        raise RuntimeError('UV atlas inválido o contradictorio para ' +
+                                           str(record.get('object')))
+                    for map_name in texture_bake['maps']:
+                        map_record = record.get('maps', {}).get(map_name)
+                        if not isinstance(map_record, dict):
+                            raise RuntimeError('Falta mapa {} del objeto {}'.format(
+                                map_name, record.get('object')))
+                        expected_filename = 'mesh-{:03d}-{}.png'.format(index, map_name)
+                        packaged_map = inventory_by_path.get('textures/' + expected_filename)
+                        binding = map_record.get('glb_binding')
+                        validate_baked_texture_binding(
+                            record, map_record, packaged_map, expected_filename,
+                            expected_slots[map_name])
+            animation_mismatches = []
+            for animation in manifest.get('animations', []):
+                file_record = inventory_by_path.get(animation.get('file'))
+                if (file_record is None or
+                        animation.get('file_sha256') != file_record.get('sha256') or
+                        animation.get('file_bytes') != file_record.get('bytes') or
+                        staged_files.get(animation.get('file')) != animation.get('file_sha256')):
+                    animation_mismatches.append(animation.get('logical_id', animation.get('file')))
+                if animation.get('format') == 'fbx':
+                    bindings = animation.get('bindings')
+                    if not isinstance(bindings, list):
+                        raise RuntimeError('Clip FBX sin bindings estructurados: ' + str(animation.get('name')))
+                    all_bindings_verified = bool(bindings) and all(
+                        isinstance(binding, dict) and
+                        binding.get('round_trip_status') == 'verified_in_fbx_round_trip'
+                        for binding in bindings)
+                    expected_status = 'pass' if all_bindings_verified else 'partial'
+                    if animation.get('round_trip_status') != expected_status:
+                        raise RuntimeError('Estado round-trip del clip FBX contradice sus bindings: ' +
+                                            str(animation.get('name')))
+            if animation_mismatches:
+                raise RuntimeError('Las referencias de animación no coinciden con los archivos staged: ' +
+                                   ', '.join(map(str, animation_mismatches)))
+        hashes = {name: file_hash(path) for name, path in output_paths.items()}
+        if any(path.stat().st_size == 0 for path in output_paths.values()):
             raise RuntimeError('La operación produjo un archivo vacío')
-        if build_inputs(directory) != build_state['inputs'] or blender_identity() != build_state['blender'] or file_hash(model) != build_state['model_sha256'] or file_hash(ROOT / 'tools' / 'blender' / 'pipeline.py') != pipeline_hash:
+        if (build_inputs(directory) != build_state['inputs'] or
+                blender_identity() != build_state['blender'] or
+                file_hash(model) != build_state['model_sha256'] or
+                file_hash(ROOT / 'tools' / 'blender' / 'pipeline.py') != pipeline_hash or
+                (operation == 'export' and {relative: file_hash(ROOT / relative)
+                                            for relative in EXPORT_TOOL_PATHS} != export_tool_hashes) or
+                (operation == 'export' and file_hash(import_manifest_schema) != import_manifest_schema_hash) or
+                (operation == 'export' and
+                 (file_hash(asset_provenance_path) if asset_provenance_path.is_file() else None) !=
+                 asset_provenance_hash) or
+                (operation == 'export' and design_validation_hash is not None and
+                 file_hash(directory / 'validation.json') != design_validation_hash) or
+                (operation == 'export' and export_validation_hash is not None and
+                 file_hash(directory / 'validation.json') != export_validation_hash) or
+                (operation in ('render', 'export') and
+                 file_hash(compatibility_path) != compatibility_hash)):
             raise RuntimeError('Las entradas cambiaron durante la operación')
-        operations[operation] = {'status': 'success', 'model_sha256': build_state['model_sha256'], 'pipeline_sha256': pipeline_hash, 'outputs': hashes}
-    except (OSError, RuntimeError, subprocess.SubprocessError):
+        if transactional:
+            if export_tree_snapshot(package_dir) != before:
+                raise RuntimeError(package_name + ' cambió durante la operación; no se reemplazó')
+            final_stage_snapshot = export_tree_snapshot(stage)  # Reject links/special files at commit time.
+            if operation == 'export':
+                final_stage_files = {relative: digest for relative, digest in
+                                     final_stage_snapshot.items()
+                                     if not relative.endswith('/') and
+                                     relative != 'roblox-import-manifest.json'}
+                expected_stage_files = dict(declared_files)
+                expected_stage_files.update(preserved_package_files)
+                if final_stage_files != expected_stage_files:
+                    missing = sorted(set(expected_stage_files) - set(final_stage_files))
+                    extra = sorted(set(final_stage_files) - set(expected_stage_files))
+                    changed = sorted(path for path in set(final_stage_files) & set(expected_stage_files)
+                                     if final_stage_files[path] != expected_stage_files[path])
+                    raise RuntimeError('El paquete staged cambió después de validar el manifest; '
+                                       'faltantes={}, extras={}, hashes_distintos={}'.format(
+                                           missing, extra, changed))
+                manifest_relative = 'roblox-import-manifest.json'
+                if (final_stage_snapshot.get(manifest_relative) !=
+                        hashes.get('exports/' + manifest_relative)):
+                    raise RuntimeError('El manifest staged cambió después de validar su schema')
+            backup = directory / ('.' + package_name + '-backup-' + uuid.uuid4().hex)
+            committed = False
+            if before is not None:
+                package_dir.rename(backup)
+            try:
+                stage.rename(package_dir)
+                stage = None
+                record = {
+                    'status': 'success', 'model_sha256': build_state['model_sha256'],
+                    'pipeline_sha256': pipeline_hash, 'outputs': hashes}
+                if compatibility_hash is not None:
+                    record['compatibility_sha256'] = compatibility_hash
+                if import_manifest_schema_hash is not None:
+                    record['import_manifest_schema_sha256'] = import_manifest_schema_hash
+                if export_tool_hashes is not None:
+                    record['export_tool_sha256'] = export_tool_hashes
+                if operation == 'export':
+                    record['asset_provenance_sha256'] = asset_provenance_hash
+                state['operations'][operation] = record
+                write_state(directory, state)
+                committed = True
+            except Exception:
+                failed_package = None
+                rollback_error = None
+                if package_dir.exists():
+                    failed_package = directory / ('.' + package_name + '-failed-' + uuid.uuid4().hex)
+                    try:
+                        package_dir.rename(failed_package)
+                    except OSError as exc:
+                        rollback_error = exc
+                if before is not None and backup.exists():
+                    try:
+                        backup.rename(package_dir)
+                    except OSError as exc:
+                        rollback_error = rollback_error or exc
+                if failed_package is not None:
+                    shutil.rmtree(failed_package, ignore_errors=True)
+                if rollback_error:
+                    raise RuntimeError('Falló el commit y también la restauración del paquete; '
+                                        'backup conservado en ' + str(backup)) from rollback_error
+                raise
+            if before is not None:
+                shutil.rmtree(backup, ignore_errors=True)
+            if committed:
+                return 0
+        record = {'status': 'success', 'model_sha256': build_state['model_sha256'],
+                  'pipeline_sha256': pipeline_hash, 'outputs': hashes}
+        if compatibility_hash is not None:
+            record['compatibility_sha256'] = compatibility_hash
+        if import_manifest_schema_hash is not None:
+            record['import_manifest_schema_sha256'] = import_manifest_schema_hash
+        if export_tool_hashes is not None:
+            record['export_tool_sha256'] = export_tool_hashes
+        if operation == 'export':
+            record['asset_provenance_sha256'] = asset_provenance_hash
+        operations[operation] = record
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
         operations[operation] = {'status': 'failed'}
         write_state(directory, state)
         raise
+    finally:
+        if stage and stage.exists():
+            shutil.rmtree(stage, ignore_errors=True)
     write_state(directory, state)
     return 0
 
@@ -1054,7 +2999,258 @@ def run_quality(directory, target=None, force_target=False):
     if status['build'] != 'current' or any(
             value != 'current' for value in status['operations'].values()):
         raise RuntimeError('Quality gate incompleta: ' + json.dumps(status))
+    compatibility = blender_compatibility_report(benchmark_blender_version())
+    status['compatibility'] = compatibility
+    status['technical_status'] = 'pass'
+    status['status'] = ('pass' if compatibility['supported']
+                        else 'pass_unverified_compatibility')
     return status
+
+def run_blender_compatibility_smoke(report_path=None, keep_project=False, timeout=1800):
+    """Run doctor plus a fresh generated asset through build/validate/render/export.
+
+    A passing smoke is evidence for manual matrix review; it never edits the
+    declared compatibility status automatically.
+    """
+    if isinstance(timeout, bool) or not isinstance(timeout, int) or not 60 <= timeout <= 7200:
+        raise ValueError('timeout debe estar entre 60 y 7200 segundos')
+    started = datetime.now(timezone.utc)
+    run_id = started.strftime('%Y%m%dT%H%M%S') + '-' + uuid.uuid4().hex[:8]
+    project_name = 'blender-smoke-' + uuid.uuid4().hex[:10]
+    project_path = ROOT / 'projects' / project_name
+    report_path = (Path(report_path).expanduser().resolve() if report_path else
+                   ROOT / 'blender-smoke-reports' / (run_id + '.json'))
+    if report_path.exists():
+        raise FileExistsError('No se sobrescribe un reporte existente: ' + str(report_path))
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    commands = []
+
+    def run_step(label, arguments, step_timeout=60):
+        command = [sys.executable, str(ROOT / 'tools' / 'studio.py'), *arguments]
+        record = {'name': label, 'command': command, 'started_utc': datetime.now(timezone.utc).isoformat()}
+        try:
+            result = subprocess.run(command, cwd=str(ROOT), capture_output=True, text=True,
+                                    timeout=step_timeout)
+            record.update({'exit_code': result.returncode,
+                           'status': 'pass' if result.returncode == 0 else 'fail',
+                           'stdout': result.stdout[-12000:], 'stderr': result.stderr[-12000:]})
+        except subprocess.TimeoutExpired as exc:
+            record.update({'exit_code': None, 'status': 'timeout',
+                           'stdout': str(exc.stdout or '')[-12000:],
+                           'stderr': str(exc.stderr or '')[-12000:]})
+        except OSError as exc:
+            record.update({'exit_code': None, 'status': 'error',
+                           'error': '{}: {}'.format(type(exc).__name__, str(exc)[:1000])})
+        record['finished_utc'] = datetime.now(timezone.utc).isoformat()
+        commands.append(record)
+        return record
+
+    run_step('doctor', ['doctor'])
+    doctor_result = None
+    generation_result = None
+    try:
+        doctor_result = json.loads(commands[-1].get('stdout', '{}'))
+    except (ValueError, TypeError):
+        pass
+    if commands[-1]['status'] == 'pass':
+        run_step('project_init', ['project', 'init', project_name])
+        if commands[-1]['status'] == 'pass':
+            run_step('build_validate_render_export', [
+                'generate', 'smoke-frame', '--project', project_name,
+                '--generator', 'structural-frame', '--seed', '71821',
+                '--parameters', json.dumps({'width': 2.0, 'depth': 1.5, 'height': 1.8,
+                                            'bays': 1, 'levels': 1, 'thickness': 0.12})],
+                step_timeout=timeout)
+            try:
+                generation_result = json.loads(commands[-1].get('stdout', '{}'))
+            except (ValueError, TypeError):
+                generation_result = None
+
+    asset_path = project_path / 'assets' / 'smoke-frame'
+    pipeline_state = None
+    operation_evidence = {}
+    render_report = None
+    if asset_path.is_dir():
+        state_path = asset_path / 'pipeline-state.json'
+        if state_path.is_file():
+            try:
+                pipeline_state = json.loads(state_path.read_text())
+            except (OSError, ValueError):
+                pipeline_state = None
+        for operation in ('build', 'validate', 'render', 'export'):
+            summary_path = asset_path / 'logs' / (operation + '.json')
+            if summary_path.is_file():
+                try:
+                    summary = json.loads(summary_path.read_text())
+                    log_path = asset_path / summary.get('log', '')
+                    summary['log_sha256'] = file_hash(log_path) if log_path.is_file() else None
+                    operation_evidence[operation] = summary
+                except (OSError, ValueError, TypeError) as exc:
+                    operation_evidence[operation] = {
+                        'status': 'unreadable_summary',
+                        'error': '{}: {}'.format(type(exc).__name__, str(exc)[:500])}
+        render_report_path = asset_path / 'renders' / 'render-report.json'
+        if render_report_path.is_file():
+            try:
+                render_report = json.loads(render_report_path.read_text())
+            except (OSError, ValueError):
+                render_report = None
+        doctor_compatibility = (doctor_result.get('compatibility')
+                                if isinstance(doctor_result, dict) else None)
+        if not isinstance(doctor_compatibility, dict):
+            doctor_compatibility = {}
+        expected_version = doctor_compatibility.get('version')
+        observed_versions = {'doctor': expected_version,
+                             **{operation: None for operation in
+                                ('build', 'validate', 'render', 'export')}}
+        for operation, summary in operation_evidence.items():
+            raw_version = (summary.get('environment') or {}).get('blender_version')
+            match = re.search(r'\b(\d+\.\d+\.\d+)\b', raw_version or '')
+            observed_versions[operation] = match.group(1) if match else None
+        report_tuple = (render_report or {}).get('blender_version_tuple')
+        observed_versions['render_report'] = (
+            '.'.join(str(value) for value in report_tuple)
+            if isinstance(report_tuple, list) and len(report_tuple) >= 3 else None)
+        version_consistency = (
+            'pass' if expected_version and all(
+                version == expected_version for version in observed_versions.values()) else
+            'unverified' if any(version is None for version in observed_versions.values()) else
+            'mismatch')
+        artifact_checks = {}
+        artifact_evidence = {}
+        for key, relative in (
+                ('validation', 'validation.json'),
+                ('render', 'renders/render-report.json'),
+                ('glb_inspection', 'exports/glb-inspection.json'),
+                ('fbx_inspection', 'exports/fbx-inspection.json'),
+                ('import_manifest', 'exports/roblox-import-manifest.json')):
+            path = asset_path / relative
+            try:
+                artifact_checks[key] = json.loads(path.read_text()) if path.is_file() else None
+            except (OSError, ValueError):
+                artifact_checks[key] = None
+            if path.is_file():
+                try:
+                    artifact_evidence[key] = {
+                        'path': relative,
+                        'bytes': path.stat().st_size,
+                        'sha256': file_hash(path),
+                    }
+                except OSError:
+                    artifact_evidence[key] = None
+            else:
+                artifact_evidence[key] = None
+        def nested_dict(value, key):
+            child = value.get(key) if isinstance(value, dict) else None
+            return child if isinstance(child, dict) else {}
+
+        manifest_check = artifact_checks['import_manifest']
+        artifact_statuses_ok = (
+            isinstance(artifact_checks['validation'], dict) and
+            artifact_checks['validation'].get('status') == 'pass' and
+            isinstance(artifact_checks['render'], dict) and
+            artifact_checks['render'].get('status') == 'success' and
+            artifact_checks['render'].get('engine') in ('BLENDER_EEVEE_NEXT', 'BLENDER_EEVEE', 'CYCLES') and
+            artifact_checks['render'].get('material_lighting_validated') is True and
+            artifact_checks['render'].get('emission_lighting_validated') is True and
+            artifact_checks['render'].get('device_status') in (
+                'forced_cpu', 'render_succeeded_backend_unverified') and
+            isinstance(artifact_checks['glb_inspection'], dict) and
+            artifact_checks['glb_inspection'].get('inspection_level') == 'binary' and
+            isinstance(artifact_checks['fbx_inspection'], dict) and
+            artifact_checks['fbx_inspection'].get('status') == 'pass' and
+            nested_dict(manifest_check, 'evidence').get('exchange_valid') == 'pass' and
+            nested_dict(manifest_check, 'export_validation').get('status') == 'pass')
+        operation_summaries_ok = all(
+            operation_evidence.get(operation, {}).get('status') == 'success' and
+            operation_evidence[operation].get('exit_code') == 0
+            for operation in ('build', 'validate', 'render', 'export'))
+        required_ok = (commands and commands[0]['status'] == 'pass' and
+                       any(step['name'] == 'build_validate_render_export' and step['status'] == 'pass'
+                           for step in commands) and
+                       isinstance(generation_result, dict) and generation_result.get('status') == 'pass' and
+                       isinstance(pipeline_state, dict) and
+                       nested_dict(pipeline_state, 'build').get('status') == 'success' and
+                       all(nested_dict(nested_dict(pipeline_state, 'operations'), op).get('status') == 'success'
+                           for op in ('validate', 'render', 'export')) and
+                       version_consistency == 'pass' and
+                       operation_summaries_ok and artifact_statuses_ok and
+                       all(isinstance(artifact_evidence.get(key), dict) and
+                           artifact_evidence[key].get('sha256') and
+                           artifact_evidence[key].get('bytes', 0) > 0
+                           for key in artifact_evidence) and
+                       all((asset_path / relative).is_file()
+                           for relative in ('model.blend', 'validation.json', 'renders/render-report.json',
+                                            'exports/model.glb', 'exports/model.fbx',
+                                            'exports/roblox-import-manifest.json')))
+    else:
+        required_ok = False
+        version_consistency = 'unverified'
+        doctor_compatibility = (doctor_result.get('compatibility')
+                                if isinstance(doctor_result, dict) else None)
+        observed_versions = {'doctor': (doctor_compatibility.get('version')
+                                        if isinstance(doctor_compatibility, dict) else None)}
+        artifact_checks = {key: None for key in
+                           ('validation', 'render', 'glb_inspection', 'fbx_inspection', 'import_manifest')}
+    report = {
+        'schema_version': 1,
+        'run_id': run_id,
+        'repository': {
+            'head': benchmark_revision(),
+            'worktree': repository_worktree_status(),
+            'compatibility_matrix_sha256': (doctor_compatibility.get('matrix_sha256')
+                                            if isinstance(doctor_compatibility, dict) else None),
+        },
+        'status': 'pass' if required_ok else 'fail',
+        'started_utc': started.isoformat(),
+        'finished_utc': datetime.now(timezone.utc).isoformat(),
+        'host_python': sys.version.split()[0],
+        'platform': platform.platform(),
+        'doctor': doctor_result,
+        'compatibility_matrix_status': (doctor_result.get('compatibility_status')
+                                        if isinstance(doctor_result, dict) else None),
+        'version_consistency': version_consistency,
+        'observed_versions': observed_versions,
+        'compatibility_matrix_updated': False,
+        'matrix_review': 'required_manual_review' if required_ok else 'not_eligible',
+        'required_operations': ['doctor', 'build', 'validate', 'render', 'export'],
+        'commands': commands,
+        'pipeline_state': pipeline_state,
+        'operation_evidence': operation_evidence,
+        'artifact_evidence': artifact_evidence,
+        'artifact_checks': {
+            key: ('pass' if key == 'glb_inspection' and isinstance(value, dict) and
+                  value.get('inspection_level') == 'binary' else
+                  (value or {}).get('status') if isinstance(value, dict) else None)
+            for key, value in artifact_checks.items()},
+        'asset': (str(asset_path.relative_to(ROOT)) if asset_path.is_relative_to(ROOT) else None),
+        'report_path': str(report_path),
+        'project_preserved': bool(project_path.exists() and (keep_project or not required_ok)),
+        'limitations': [
+            'Un smoke aprobado acredita este flujo local en la versión observada; no verifica importación en Roblox Studio.',
+            'La matriz de compatibilidad no se actualiza automáticamente; revisar el reporte antes de declarar soporte.',
+            'El asset de prueba es un structural-frame generado y no cubre geometría, rigging o materiales de todos los perfiles.'
+        ],
+    }
+    validate_schema(report, 'blender-smoke.schema.json', 'reporte de Blender smoke')
+    if project_path.exists() and required_ok and not keep_project:
+        shutil.rmtree(project_path)
+        report['project_preserved'] = False
+    validate_schema(report, 'blender-smoke.schema.json', 'reporte de Blender smoke')
+    temporary_report = report_path.with_name('.' + report_path.name + '.' + uuid.uuid4().hex + '.tmp')
+    try:
+        with temporary_report.open('x', encoding='utf-8') as stream:
+            stream.write(json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            os.link(temporary_report, report_path)
+        except FileExistsError:
+            raise FileExistsError('No se sobrescribe un reporte existente: ' + str(report_path))
+    finally:
+        if temporary_report.exists():
+            temporary_report.unlink()
+    return report
 
 def inspect_status(directory):
     """Comprueba huellas sin ejecutar Blender ni modificar archivos."""
@@ -1098,6 +3294,36 @@ def inspect_status(directory):
         if not pipeline_current:
             result['operations'][operation] = 'stale'
             continue
+        if operation == 'export':
+            try:
+                manifest_schema_current = (
+                    file_hash(ROOT / 'schemas' / 'roblox-import-manifest.schema.json') ==
+                    record.get('import_manifest_schema_sha256'))
+                export_tools_current = ({relative: file_hash(ROOT / relative)
+                                         for relative in EXPORT_TOOL_PATHS} ==
+                                        record.get('export_tool_sha256'))
+                current_provenance_hash = (file_hash(directory / 'provenance.json')
+                                           if (directory / 'provenance.json').is_file() else None)
+                asset_provenance_current = (
+                    current_provenance_hash == record.get('asset_provenance_sha256'))
+            except OSError:
+                manifest_schema_current = False
+                export_tools_current = False
+                asset_provenance_current = False
+            if (not manifest_schema_current or not export_tools_current or
+                    not asset_provenance_current):
+                result['operations'][operation] = 'stale'
+                continue
+        if operation == 'render':
+            try:
+                compatibility_current = (
+                    file_hash(ROOT / 'config' / 'blender-compatibility.json') ==
+                    record.get('compatibility_sha256'))
+            except OSError:
+                compatibility_current = False
+            if not compatibility_current:
+                result['operations'][operation] = 'stale'
+                continue
         hashes = record.get('outputs', {})
         if set(hashes) != set(expected):
             result['operations'][operation] = 'stale'
@@ -1203,7 +3429,8 @@ def inspect_asset(directory):
     artifacts = ['asset.json', 'source.py', 'provenance.json', 'CHANGELOG.md',
                  'model.blend', 'validation.json',
                  'renders/contact-sheet.png', 'renders/thumbnail.png',
-                 'exports/model.glb', 'exports/model.fbx', 'pipeline-state.json',
+                 'exports/model.glb', 'exports/model.fbx', 'exports/glb-inspection.json',
+                 'exports/fbx-inspection.json', 'exports/roblox-import-manifest.json', 'pipeline-state.json',
                  'visual-review.json']
     artifacts.extend(operation_outputs(directory, 'lod')
                      if 'lod' in supported_operations(directory) else [])
@@ -1254,6 +3481,28 @@ def benchmark_blender_version():
                             check=True, timeout=20)
     return result.stdout.splitlines()[0]
 
+def blender_version_number(value):
+    match = re.search(r'\b(\d+\.\d+\.\d+)\b', value or '')
+    return match.group(1) if match else None
+
+def blender_compatibility_report(version_text):
+    match = re.search(r'\b(\d+\.\d+\.\d+)\b', version_text or '')
+    version = match.group(1) if match else None
+    matrix_path = ROOT / 'config' / 'blender-compatibility.json'
+    matrix = json.loads(matrix_path.read_text())
+    required = matrix.get('required_smoke_operations', [])
+    entry = next((item for item in matrix.get('matrix', [])
+                  if item.get('version') == version), None)
+    verified = entry.get('verified_operations', []) if entry else []
+    pending = [operation for operation in required if operation not in verified]
+    declared_status = entry.get('status') if entry else 'not_in_matrix'
+    supported = declared_status == 'verified_current_tree' and not pending
+    return {'version': version, 'declared_status': declared_status,
+            'supported': supported, 'required_operations': required,
+            'verified_operations': verified, 'pending_operations': pending,
+            'matrix': str(matrix_path.relative_to(ROOT)),
+            'matrix_sha256': file_hash(matrix_path)}
+
 def benchmark_revision():
     try:
         result = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=str(ROOT),
@@ -1262,12 +3511,62 @@ def benchmark_revision():
     except (OSError, subprocess.SubprocessError):
         return None
 
-def benchmark_start(task_id, condition, prompt_file, model):
+def repository_worktree_status():
+    try:
+        result = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=all'],
+                                cwd=str(ROOT), capture_output=True, text=True,
+                                check=True, timeout=5)
+        changed = [line[3:].strip() for line in result.stdout.splitlines() if line.strip()]
+        return {'dirty': bool(changed), 'changed_paths': changed}
+    except (OSError, subprocess.SubprocessError):
+        return {'dirty': None, 'changed_paths': []}
+
+def repository_worktree_fingerprint():
+    """Hash tracked diffs and untracked file contents for benchmark isolation."""
+    digest = hashlib.sha256()
+    process = None
+    try:
+        process = subprocess.Popen(
+            ['git', 'diff', '--binary', 'HEAD'], cwd=str(ROOT),
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        while True:
+            chunk = process.stdout.read(1024 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+        if process.wait(timeout=30) != 0:
+            return None
+        listing = subprocess.run(
+            ['git', 'ls-files', '--others', '--exclude-standard', '-z'], cwd=str(ROOT),
+            capture_output=True, check=True, timeout=10)
+        for raw_path in sorted(item for item in listing.stdout.split(b'\0') if item):
+            path = ROOT / raw_path.decode('utf-8', errors='surrogateescape')
+            digest.update(b'untracked\0' + raw_path + b'\0')
+            if path.is_symlink():
+                digest.update(b'link\0' + os.readlink(path).encode('utf-8', errors='surrogateescape'))
+            elif path.is_file():
+                with path.open('rb') as stream:
+                    for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                        digest.update(chunk)
+            else:
+                digest.update(b'missing-or-special')
+        return digest.hexdigest()
+    except (OSError, subprocess.SubprocessError):
+        if process is not None and process.poll() is None:
+            process.kill()
+            process.wait()
+        return None
+
+def benchmark_start(task_id, condition, prompt_file, model, replicate_id=None):
     task_id = name(task_id)
     if condition not in ('A', 'B', 'C', 'D'):
         raise ValueError('condition debe ser A, B, C o D')
     if not isinstance(model, str) or not model.strip():
         raise ValueError('model debe identificar el modelo usado')
+    if replicate_id is not None:
+        replicate_id = name(replicate_id)
+        if len(replicate_id) > 80:
+            raise ValueError('replicate_id no puede superar 80 caracteres')
     prompt_path = Path(prompt_file).expanduser().resolve()
     if not prompt_path.is_file():
         raise FileNotFoundError('No existe el prompt: ' + str(prompt_path))
@@ -1275,6 +3574,16 @@ def benchmark_start(task_id, condition, prompt_file, model):
     started = datetime.now(timezone.utc)
     version = benchmark_blender_version()
     revision = benchmark_revision()
+    if replicate_id is not None:
+        for existing_path in (ROOT / 'benchmarks' / 'runs').glob('*/record.json'):
+            try:
+                existing = json.loads(existing_path.read_text())
+            except (OSError, ValueError):
+                continue
+            if (existing.get('task_id') == task_id and
+                    existing.get('condition') == condition and
+                    existing.get('replicate_id') == replicate_id):
+                raise ValueError('replicate_id ya existe para esta tarea/condición: ' + replicate_id)
     run_id = '{}-{}-{}'.format(task_id, condition.lower(), uuid.uuid4().hex[:8])
     run_dir = ROOT / 'benchmarks' / 'runs' / run_id
     run_dir.mkdir(parents=True, exist_ok=False)
@@ -1283,6 +3592,7 @@ def benchmark_start(task_id, condition, prompt_file, model):
         'run_id': run_id,
         'task_id': task_id,
         'condition': condition,
+        'replicate_id': replicate_id,
         'prompt_sha256': file_hash(prompt_path),
         'prompt_file': str(prompt_path),
         'model': model.strip(),
@@ -1290,6 +3600,7 @@ def benchmark_start(task_id, condition, prompt_file, model):
         'machine': platform.platform(),
         'blender_version': version,
         'repository_revision': revision,
+        'repository_worktree_sha256': repository_worktree_fingerprint(),
     })
     (run_dir / 'record.json').write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n')
     return {'run_id': run_id, 'record': str((run_dir / 'record.json').relative_to(ROOT))}
@@ -1418,8 +3729,10 @@ def _benchmark_range(values):
             'min': min(values), 'max': max(values)}
 
 BENCHMARK_SERIES_FIELDS = ('prompt_sha256', 'model', 'machine',
-                           'blender_version', 'repository_revision')
-BENCHMARK_SERIES_REQUIRED = ('prompt_sha256', 'model', 'machine', 'blender_version')
+                           'blender_version', 'repository_revision',
+                           'repository_worktree_sha256')
+BENCHMARK_SERIES_REQUIRED = ('prompt_sha256', 'model', 'machine', 'blender_version',
+                             'repository_worktree_sha256')
 
 def benchmark_series(record):
     """Return a stable compatibility identity and metadata for one run."""
@@ -1458,12 +3771,78 @@ def benchmark_summary(task_id=None, condition=None):
     series_coverage = {}
     for (task, variant, series_id), records in groups.items():
         series_coverage.setdefault((task, series_id), {})[variant] = len(records)
+    comparison_coverage = {}
+    for (task, _variant, series_id), records in groups.items():
+        row = comparison_coverage.setdefault((task, series_id), {})
+        row[_variant] = len(records)
+    comparisons = {}
+    for (task, series_id), coverage in comparison_coverage.items():
+        variants = sorted(coverage)
+        for left_index, left in enumerate(variants):
+            for right in variants[left_index + 1:]:
+                left_records = groups[(task, left, series_id)]
+                right_records = groups[(task, right, series_id)]
+                paired_metrics = {}
+                for field in metric_fields:
+                    left_values = [record[field] for record in left_records
+                                   if isinstance(record.get(field), (int, float)) and
+                                   not isinstance(record[field], bool) and math.isfinite(record[field])]
+                    right_values = [record[field] for record in right_records
+                                    if isinstance(record.get(field), (int, float)) and
+                                    not isinstance(record[field], bool) and math.isfinite(record[field])]
+                    left_median = statistics.median(left_values) if left_values else None
+                    right_median = statistics.median(right_values) if right_values else None
+                    paired_metrics[field] = {
+                        'left_median': left_median, 'right_median': right_median,
+                        'median_difference_right_minus_left': (
+                            right_median - left_median
+                            if left_median is not None and right_median is not None else None),
+                        'left_n': len(left_values), 'right_n': len(right_values),
+                    }
+                def replicate_map(records):
+                    grouped = {}
+                    for record in records:
+                        replicate = record.get('replicate_id')
+                        if isinstance(replicate, str) and replicate:
+                            grouped.setdefault(replicate, []).append(record)
+                    unique = {key: values[0] for key, values in grouped.items()
+                              if len(values) == 1}
+                    conflicts = sorted(key for key, values in grouped.items() if len(values) != 1)
+                    return unique, conflicts
+
+                left_by_replicate, left_conflicts = replicate_map(left_records)
+                right_by_replicate, right_conflicts = replicate_map(right_records)
+                common_replicates = sorted(set(left_by_replicate) & set(right_by_replicate))
+                paired_differences = {}
+                for field in metric_fields:
+                    differences = []
+                    for replicate in common_replicates:
+                        left_value = left_by_replicate[replicate].get(field)
+                        right_value = right_by_replicate[replicate].get(field)
+                        if (isinstance(left_value, (int, float)) and not isinstance(left_value, bool) and
+                                math.isfinite(left_value) and isinstance(right_value, (int, float)) and
+                                not isinstance(right_value, bool) and math.isfinite(right_value)):
+                            differences.append(right_value - left_value)
+                    paired_differences[field] = _benchmark_range(differences)
+                comparisons[(task, series_id, left, right)] = {
+                    'method': 'unpaired_median_difference',
+                    'metrics': paired_metrics,
+                    'paired_replicates': common_replicates,
+                    'replicate_id_conflicts': {'left': left_conflicts,
+                                               'right': right_conflicts},
+                    'paired_differences_right_minus_left': paired_differences,
+                    'evidence_level': 'exploratory',
+                }
     for (task, variant, series_id), records in sorted(groups.items()):
         _identity, series_metadata, series_eligible = benchmark_series(records[0])
         entry = {'task_id': task, 'condition': variant, 'runs': len(records),
                  'series_id': series_id, 'series': series_metadata,
                  'series_eligible': series_eligible,
                  'series_coverage': series_coverage[(task, series_id)], 'metrics': {}}
+        entry['comparisons'] = {}
+        for (comparison_task, comparison_series, left, right), comparison in comparisons.items():
+            if comparison_task == task and comparison_series == series_id and variant in (left, right):
+                entry['comparisons'][left + '_vs_' + right] = comparison
         for field in metric_fields:
             values = [record[field] for record in records
                       if isinstance(record.get(field), (int, float))
@@ -1493,6 +3872,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='command', required=True)
     sub.add_parser('doctor')
+    smoke = sub.add_parser('smoke', help='Registra smoke reproducible de Blender sin cambiar la matriz de soporte')
+    smoke.add_argument('--report', help='Ruta nueva para el reporte JSON; no sobrescribe archivos')
+    smoke.add_argument('--keep-project', action='store_true',
+                       help='Conserva el proyecto de smoke aunque el flujo pase')
+    smoke.add_argument('--timeout', type=int, default=1800,
+                       help='Timeout del flujo build/validate/render/export (60–7200 s)')
     project_parser = sub.add_parser('project', help='Administra proyectos artísticos locales')
     project_commands = project_parser.add_subparsers(dest='project_command', required=True)
     project_init = project_commands.add_parser('init', help='Crea un proyecto independiente con un perfil artístico')
@@ -1524,6 +3909,8 @@ def main():
     bench_start.add_argument('--condition', choices=('A', 'B', 'C', 'D'), required=True)
     bench_start.add_argument('--prompt-file', required=True)
     bench_start.add_argument('--model', required=True)
+    bench_start.add_argument('--replicate-id',
+                             help='ID común entre condiciones para una repetición emparejada')
     bench_finish = benchmark_commands.add_parser('finish')
     bench_finish.add_argument('run_id')
     bench_finish.add_argument('--project', required=True)
@@ -1581,8 +3968,19 @@ def main():
     if args.command == 'doctor':
         exe = blender()
         v = subprocess.run([exe, '--version'], capture_output=True, text=True, check=True, timeout=20).stdout.splitlines()[0]
-        print(json.dumps({'blender': exe, 'version': v, 'python': sys.version.split()[0]}))
+        compatibility = blender_compatibility_report(v)
+        print(json.dumps({'blender': exe, 'version': v,
+                          'version_tuple': compatibility['version'],
+                          'compatibility_status': compatibility['declared_status'],
+                          'supported': compatibility['supported'],
+                          'compatibility': compatibility,
+                          'python': sys.version.split()[0]}))
         return 0
+    if args.command == 'smoke':
+        report = run_blender_compatibility_smoke(
+            report_path=args.report, keep_project=args.keep_project, timeout=args.timeout)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0 if report['status'] == 'pass' else 1
     if args.command == 'project':
         directory, style = initialize_project(args.project, args.style_file)
         print(json.dumps({'status': 'pass', 'project': str(directory.relative_to(ROOT)),
@@ -1590,7 +3988,8 @@ def main():
         return 0
     if args.command == 'benchmark':
         if args.benchmark_command == 'start':
-            result = benchmark_start(args.task_id, args.condition, args.prompt_file, args.model)
+            result = benchmark_start(args.task_id, args.condition, args.prompt_file, args.model,
+                                     replicate_id=args.replicate_id)
             print(json.dumps(result, ensure_ascii=False))
             return 0
         if args.benchmark_command == 'summary':

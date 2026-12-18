@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:asset-generator:schema:environment:1",
+  "title": "Export environment and compatibility evidence",
+  "type": "object",
+  "required": [
+    "schema_version", "blender_version", "blender_version_tuple", "python_version",
+    "platform", "export_scale", "source_up_axis", "roblox_axis_mapping", "render_report",
+    "compatibility_status", "compatibility_supported", "compatibility_matrix_sha256",
+    "render_engine", "render_device"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "blender_version": {"type": "string", "minLength": 1},
+    "blender_version_tuple": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer", "minimum": 0}},
+    "python_version": {"type": "string", "minLength": 1},
+    "platform": {"type": "string", "minLength": 1},
+    "export_scale": {"type": "number", "exclusiveMinimum": 0},
+    "source_up_axis": {"const": "Z"},
+    "roblox_axis_mapping": {"const": "Blender (x,y,z) -> Roblox (x,z,-y)"},
+    "render_report": {"const": "renders/render-report.json"},
+    "compatibility_status": {"enum": ["verified_current_tree", "not_in_matrix", "pending_current_tree_smoke", "historical_audit_only"]},
+    "compatibility_supported": {"type": "boolean"},
+    "compatibility_matrix_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "render_engine": {"type": ["string", "null"]},
+    "render_device": {"type": ["string", "null"]},
+    "render_fallback_requested": {"type": ["string", "null"]},
+    "render_material_lighting_validated": {"type": ["boolean", "null"]},
+    "render_emission_lighting_validated": {"type": ["boolean", "null"]}
+  },
+  "additionalProperties": false
+}

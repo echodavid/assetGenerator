@@ -1,0 +1,93 @@
+{
+  "id": "rocket-launcher",
+  "request": "Bazuca estilizada de videojuego para Roblox: apunta con la mira y lanza un cohete que viaja en esa dirección y explota al impactar.",
+  "category": "prop",
+  "project": "geometry-v2-demo",
+  "purpose": "Prop funcional de videojuego con proyectil y daño radial controlados por servidor.",
+  "style": {
+    "id": "generic-stylized",
+    "palette": {
+      "primary": "#526347",
+      "secondary": "#343A36",
+      "accent": "#E56B3F",
+      "dark": "#171B19",
+      "light": "#D5C9A4"
+    }
+  },
+  "strategy": "procedural",
+  "description": "Lanzacohetes ficticio de hombro, tubo largo con bandas, bocacha ancha, miras abiertas, empuñadura y cohete estilizado.",
+  "dimensions_m": [
+    1.79,
+    0.67,
+    1.11
+  ],
+  "coordinate_system": "Blender Z-up; long axis +X; projectile aims from muzzle to the Roblox cursor ray target",
+  "components": [
+    {
+      "id": "launch_tube",
+      "role": "tubo principal con interior oscuro visible y bocacha reforzada"
+    },
+    {
+      "id": "bands_sights",
+      "role": "bandas de sujeción, alza y punto de mira"
+    },
+    {
+      "id": "handles",
+      "role": "empuñadura trasera, soporte frontal y gatillo"
+    },
+    {
+      "id": "rocket",
+      "role": "cohete visible replicado durante el vuelo"
+    },
+    {
+      "id": "effects",
+      "role": "explosión visual y daño radial de servidor con caída por distancia"
+    }
+  ],
+  "silhouette": "Tubo largo de hombro con boca frontal ancha, bandas, empuñaduras inferiores y miras elevadas; cohete cilíndrico rojo y metálico.",
+  "materials": [
+    {
+      "role": "cuerpo",
+      "description": "verde oliva mate"
+    },
+    {
+      "role": "metal",
+      "description": "acero oscuro ligeramente satinado"
+    },
+    {
+      "role": "marcas",
+      "description": "naranja de alta visibilidad y crema"
+    }
+  ],
+  "detail_level": "high",
+  "target": "roblox",
+  "roblox_function": {
+    "container": "StarterPack.Tool",
+    "input": "click/tap fires toward the current cursor or screen-center sight ray; HUD button reloads",
+    "server": "server-validates equipped tool, finite aim point, range, cadence and ammo; server simulates projectile raycasts and radial damage",
+    "damage": "up to 90 near blast center, linearly falling to 12 at 11 studs; friendly-fire excluded",
+    "limits": "350 stud projectile range; 1 rocket loaded + 5 reserve; 2.8 second reload"
+  },
+  "functional_requirements": [
+    "el indicador de mira representa el punto usado para apuntar",
+    "el cohete sale de la boca del tubo y solo vuela desde la boca hacia el objetivo bajo la mira",
+    "el servidor detecta impactos por raycast en vuelo y detona al tocar geometría o al alcanzar el límite",
+    "la explosión aplica daño radial por distancia y línea de visión, sin romper uniones ni hacer daño de equipo",
+    "mostrar munición, permitir recarga y evitar disparos durante el enfriamiento"
+  ],
+  "acceptance_criteria": [
+    "la herramienta queda instalada en StarterPack con piezas soldadas y sin assets externos",
+    "el cohete visible sigue la dirección exacta calculada desde la boca hacia el objetivo de la mira",
+    "un obstáculo intercepta el cohete antes que un blanco detrás de él",
+    "el impacto crea una explosión visual y aplica daño radial validado por el servidor",
+    "la recarga restablece una unidad y descuenta una de la reserva"
+  ],
+  "constraints": [
+    "game_prop_only",
+    "server_authoritative_projectile",
+    "no_external_textures",
+    "roblox_tool_handle",
+    "no_joint_breaking"
+  ],
+  "schema_version": 1
+}

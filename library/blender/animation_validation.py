@@ -4,6 +4,189 @@ import bpy
 from mathutils import Vector
 
 
+def inspect_motion(joints, frames, expected_motion=0.0, max_vertices=50000,
+                  anchor_pairs=None, anchor_tolerance=0.01, contacts=None,
+                  expected_rotation=0.0, require_all_joints_move=False):
+    """Sample joint excursions, paired anchors and declared world-space contacts.
+
+    ``expected_motion`` is a translation excursion in Blender units; angular
+    excursion has its separate ``expected_rotation`` threshold in radians.
+    """
+    joints = list(joints)
+    frames = list(frames)
+    if not joints or any(not isinstance(joint, bpy.types.Object) for joint in joints):
+        raise ValueError('joints debe contener objetos Blender')
+    if (not frames or any(isinstance(frame, bool) or not isinstance(frame, int) for frame in frames) or
+            len(set(frames)) != len(frames)):
+        raise ValueError('frames debe contener enteros únicos')
+    if (isinstance(expected_motion, bool) or not isinstance(expected_motion, (int, float)) or
+            not math.isfinite(expected_motion) or expected_motion < 0):
+        raise ValueError('expected_motion debe ser una distancia finita y no negativa')
+    if (isinstance(expected_rotation, bool) or not isinstance(expected_rotation, (int, float)) or
+            not math.isfinite(expected_rotation) or expected_rotation < 0):
+        raise ValueError('expected_rotation debe ser un ángulo finito y no negativo en radianes')
+    if not isinstance(require_all_joints_move, bool):
+        raise ValueError('require_all_joints_move debe ser booleano')
+    if isinstance(max_vertices, bool) or not isinstance(max_vertices, int) or max_vertices < 1:
+        raise ValueError('max_vertices debe ser positivo')
+    if isinstance(anchor_tolerance, bool) or not isinstance(anchor_tolerance, (int, float)) or not math.isfinite(anchor_tolerance) or anchor_tolerance < 0:
+        raise ValueError('anchor_tolerance debe ser finita y no negativa')
+    anchor_pairs = list(anchor_pairs or [])
+    for pair in anchor_pairs:
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2 or any(not isinstance(obj, bpy.types.Object) for obj in pair):
+            raise ValueError('anchor_pairs debe contener pares de objetos')
+    contacts = list(contacts or [])
+    contact_frames_by_object = {}
+    sample_frames = set(frames)
+    for contact in contacts:
+        if not isinstance(contact, dict) or set(contact) != {
+                'object', 'frames', 'surface_point', 'surface_normal',
+                'position_tolerance', 'surface_tolerance'}:
+            raise ValueError('contact requiere object, frames, surface_point, surface_normal y tolerancias')
+        obj = contact['object']
+        contact_frames = contact['frames']
+        if not isinstance(obj, bpy.types.Object):
+            raise ValueError('contact.object debe ser un objeto Blender')
+        if (not isinstance(contact_frames, (list, tuple)) or len(contact_frames) < 2 or
+                any(isinstance(frame, bool) or not isinstance(frame, int) for frame in contact_frames) or
+                len(set(contact_frames)) != len(contact_frames)):
+            raise ValueError('contact.frames requiere al menos dos frames enteros únicos')
+        previous_frames = contact_frames_by_object.setdefault(obj.as_pointer(), set())
+        if previous_frames.intersection(contact_frames):
+            raise ValueError('contactos del mismo objeto no pueden solaparse en frames')
+        previous_frames.update(contact_frames)
+        sample_frames.update(contact_frames)
+        point, normal = contact['surface_point'], contact['surface_normal']
+        if (not isinstance(point, (list, tuple)) or not isinstance(normal, (list, tuple)) or
+                len(point) != 3 or len(normal) != 3 or
+                any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+                    for value in list(point) + list(normal))):
+            raise ValueError('surface_point y surface_normal requieren tres valores finitos')
+        if Vector(normal).length <= 1e-8:
+            raise ValueError('surface_normal no puede ser cero')
+        for field in ('position_tolerance', 'surface_tolerance'):
+            value = contact[field]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                raise ValueError(field + ' debe ser finita y no negativa')
+    if len(sample_frames) > 101:
+        raise ValueError('motion_check excede 101 frames de muestreo')
+    sample_times = {(frame, 0.0) for frame in sample_frames}
+    for contact in contacts:
+        ordered = sorted(contact['frames'])
+        if any(second != first + 1 for first, second in zip(ordered, ordered[1:])):
+            raise ValueError('cada tramo de contacto requiere frames consecutivos')
+        if any(second - first > 100 for first, second in zip(ordered, ordered[1:])):
+            raise ValueError('intervalo contact.frames excede 100 frames')
+        for first, second in zip(ordered, ordered[1:]):
+            for half_step in range(first * 2 + 1, second * 2):
+                sample_times.add((half_step // 2, 0.5))
+    if len(sample_times) > 201:
+        raise ValueError('motion_check excede 201 evaluaciones con subframes')
+    scene = bpy.context.scene
+    previous = (scene.frame_current, scene.frame_subframe)
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    tracks = {joint: [] for joint in joints}
+    anchors = []
+    contact_samples = {id(contact): [] for contact in contacts}
+    try:
+        for frame, subframe in sorted(sample_times):
+            scene.frame_set(frame, subframe=subframe)
+            bpy.context.view_layer.update()
+            evaluated_vertices = 0
+            for obj in scene.objects:
+                if obj.type == 'MESH':
+                    evaluated = obj.evaluated_get(depsgraph)
+                    mesh = evaluated.to_mesh()
+                    try:
+                        evaluated_vertices += len(mesh.vertices)
+                    finally:
+                        evaluated.to_mesh_clear()
+                    if evaluated_vertices > max_vertices:
+                        raise ValueError('presupuesto de muestreo excedido en frame {}: {} > {}'.format(
+                            frame, evaluated_vertices, max_vertices))
+            if subframe == 0.0:
+                for joint in joints:
+                    matrix = joint.matrix_world.copy()
+                    tracks[joint].append((matrix.translation.copy(), matrix.to_quaternion().copy()))
+            for first, second in anchor_pairs:
+                anchors.append({'frame': frame, 'first': first.name, 'second': second.name,
+                                'distance': (first.matrix_world.translation-second.matrix_world.translation).length})
+            for contact in contacts:
+                time = frame + subframe
+                ordered = sorted(contact['frames'])
+                if ordered[0] <= time <= ordered[-1]:
+                    point = Vector(contact['surface_point'])
+                    normal = Vector(contact['surface_normal']).normalized()
+                    position = contact['object'].matrix_world.translation.copy()
+                    signed_distance = (position - point).dot(normal)
+                    contact_samples[id(contact)].append({'frame': time,
+                        'position': tuple(position), 'surface_distance': signed_distance})
+        joint_metrics = []
+        for joint, samples in tracks.items():
+            displacements = [(second[0]-first[0]).length for first, second in zip(samples, samples[1:])]
+            rotations = [first[1].rotation_difference(second[1]).angle for first, second in zip(samples, samples[1:])]
+            translation_excursion = max(((sample[0] - samples[0][0]).length for sample in samples), default=0.0)
+            rotation_excursion = max((samples[0][1].rotation_difference(sample[1]).angle
+                                      for sample in samples), default=0.0)
+            joint_metrics.append({'joint': joint.name, 'max_translation_step': max(displacements, default=0.0),
+                                  'max_rotation_step_radians': max(rotations, default=0.0),
+                                  'max_translation_excursion': translation_excursion,
+                                  'max_rotation_excursion_radians': rotation_excursion})
+        anchor_failures = [item for item in anchors if item['distance'] > anchor_tolerance]
+        contact_reports, contact_failures = [], []
+        for contact in contacts:
+            samples = contact_samples[id(contact)]
+            if not samples:
+                raise ValueError('contact no produjo muestras para ' + contact['object'].name)
+            origin = Vector(samples[0]['position'])
+            normal = Vector(contact['surface_normal']).normalized()
+            drifts = [((Vector(sample['position']) - origin) -
+                       normal * (Vector(sample['position']) - origin).dot(normal)).length
+                      for sample in samples]
+            max_drift = max(drifts, default=0.0)
+            max_surface_error = max((abs(sample['surface_distance']) for sample in samples), default=0.0)
+            report = {'object': contact['object'].name, 'frames': [sample['frame'] for sample in samples],
+                      'max_tangential_drift': max_drift,
+                      'max_surface_error': max_surface_error,
+                      'position_tolerance': contact['position_tolerance'],
+                      'surface_tolerance': contact['surface_tolerance']}
+            if max_drift > contact['position_tolerance'] or max_surface_error > contact['surface_tolerance']:
+                contact_failures.append(report)
+            contact_reports.append(report)
+        maximum_translation = max((item['max_translation_excursion'] for item in joint_metrics), default=0.0)
+        maximum_rotation = max((item['max_rotation_excursion_radians'] for item in joint_metrics), default=0.0)
+        errors = []
+        if maximum_translation < expected_motion:
+            errors.append('Excursión de traslación menor al mínimo requerido')
+        if maximum_rotation < expected_rotation:
+            errors.append('Excursión de rotación menor al mínimo requerido')
+        joint_motion_failures = []
+        if require_all_joints_move:
+            joint_motion_failures = [item['joint'] for item in joint_metrics
+                if not ((expected_motion > 0 and
+                         item['max_translation_excursion'] >= expected_motion) or
+                        (expected_rotation > 0 and
+                         item['max_rotation_excursion_radians'] >= expected_rotation))]
+            if joint_motion_failures:
+                errors.append('Articulaciones sin excursión mínima: ' + ', '.join(joint_motion_failures))
+        if anchor_failures:
+            errors.append('Anclajes exceden tolerancia')
+        if contact_failures:
+            errors.append('Contactos exceden tolerancia de apoyo')
+        return {'status': 'pass' if not errors else 'fail', 'frames': frames,
+                'maximum_translation_excursion': maximum_translation,
+                'maximum_rotation_excursion_radians': maximum_rotation,
+                'expected_motion': expected_motion, 'expected_rotation': expected_rotation,
+                'joints': joint_metrics, 'anchors': anchors, 'anchor_failures': anchor_failures,
+                'require_all_joints_move': require_all_joints_move,
+                'joint_motion_failures': joint_motion_failures,
+                'contacts': contact_reports, 'contact_failures': contact_failures,
+                'errors': errors, 'max_evaluated_vertices': evaluated_vertices,
+                'max_vertices_budget': max_vertices}
+    finally:
+        scene.frame_set(previous[0], subframe=previous[1])
+
+
 def inspect_loop(objects, start, end, samples=9, position_tolerance=0.001, angle_tolerance=0.01, scale_tolerance=0.001):
     """Mide movimiento y cierre de transformaciones mundiales en un intervalo.
 

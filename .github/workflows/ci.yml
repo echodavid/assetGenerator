@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-contracts:
+    name: Python ${{ matrix.python-version }} contracts (no Blender)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile Python sources without Blender
+        run: python -m compileall -q library tools tests
+      - name: Check JSON Schema files
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from jsonschema import Draft202012Validator
+          schemas = sorted(Path("schemas").glob("*.schema.json"))
+          if not schemas:
+              raise SystemExit("No JSON Schemas found")
+          for path in schemas:
+              Draft202012Validator.check_schema(json.loads(path.read_text(encoding="utf-8")))
+          print("Checked", len(schemas), "schemas")
+          PY
+      - name: Run repository test suite
+        run: python -m unittest discover -s tests -v
+      - name: Record Blender coverage boundary
+        run: |
+          echo "This job verifies Python contracts only. Blender integration tests skip when no Blender executable is installed."
+          echo "Blender build/validate/render/export smoke remains tracked in config/blender-compatibility.json."

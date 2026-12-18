@@ -16,70 +16,124 @@
   },
   "parts": [
     {
-      "id": "Mount_Fuji_Continuous_Volcanic_Region",
+      "id": "Mount_Fuji_Continuous_Volcanic_Region_00",
       "parent": "MountFujiLandscapeRoot",
       "role": "single closed 40 km terrain shell with stratovolcano, crater and lake basins",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "Fuji_Five_Lakes_And_Shore_Rims",
       "parent": "MountFujiLandscapeRoot",
       "role": "five named lake surfaces and walkable shore rims",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "Fuji_Lower_Forest_Cedar_Trunks",
       "parent": "MountFujiLandscapeRoot",
       "role": "clustered conifer trunks in foothill forests",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
-      "id": "Fuji_Lower_Forest_Cedar_Crowns",
+      "id": "Fuji_Lower_Forest_Cedar_Crowns_00",
       "parent": "MountFujiLandscapeRoot",
       "role": "grouped cedar canopies",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
+    },
+    {
+      "id": "Mount_Fuji_Continuous_Volcanic_Region_01",
+      "parent": "MountFujiLandscapeRoot",
+      "role": "regional terrain strip 1",
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {"surface_policy": "open"}
+    },
+    {
+      "id": "Mount_Fuji_Continuous_Volcanic_Region_02",
+      "parent": "MountFujiLandscapeRoot",
+      "role": "regional terrain strip 2",
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {"surface_policy": "open"}
+    },
+    {
+      "id": "Fuji_Lower_Forest_Cedar_Crowns_01",
+      "parent": "MountFujiLandscapeRoot",
+      "role": "grouped cedar canopy batch 2",
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {"surface_policy": "open"}
     },
     {
       "id": "Fuji_Climbing_Trail_Yoshida",
       "parent": "MountFujiLandscapeRoot",
       "role": "continuous Yoshida switchback route fitted to terrain",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "Fuji_Climbing_Trail_Subashiri",
       "parent": "MountFujiLandscapeRoot",
       "role": "continuous Subashiri switchback route fitted to terrain",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "Fuji_Climbing_Trail_Gotemba",
       "parent": "MountFujiLandscapeRoot",
       "role": "continuous Gotemba switchback route fitted to terrain",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "Fuji_Climbing_Trail_Fujinomiya",
       "parent": "MountFujiLandscapeRoot",
       "role": "continuous Fujinomiya switchback route fitted to terrain",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "Fuji_Climbing_Huts_Villages_And_Shrines",
       "parent": "MountFujiLandscapeRoot",
       "role": "twenty station huts, four torii and three foothill shrines",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Fuji_Summit_Crater_Rim_Circuit",
       "parent": "MountFujiLandscapeRoot",
       "role": "overlapping stone segments around a continuous crater rim route",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Fuji_Hut_Access_Ramps",
       "parent": "MountFujiLandscapeRoot",
       "role": "closed ramps joining each route to its refuge doors",
-      "strategy": "procedural-regional-landscape"
+      "strategy": "procedural-regional-landscape",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [
@@ -106,7 +160,7 @@
     "unit_scale_m": 0.28,
     "export_scale": 1.0,
     "max_triangles": 100000,
-    "max_vertices": 70000,
+    "max_vertices": 250000,
     "max_objects": 512,
     "fbx_apply_scale": "FBX_SCALE_UNITS",
     "fbx_bake_animation": false,
@@ -131,7 +185,7 @@
   "unit_scale_m": 0.28,
   "export_scale": 1.0,
   "max_triangles": 100000,
-  "max_vertices": 70000,
+  "max_vertices": 250000,
   "max_objects": 512,
   "fbx_apply_scale": "FBX_SCALE_UNITS",
   "fbx_bake_animation": false,

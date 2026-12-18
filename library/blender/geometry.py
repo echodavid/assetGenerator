@@ -44,6 +44,48 @@ def _segments_intersect(a, b, c, d, area_tolerance, linear_tolerance):
             (abs(cd_b) <= area_tolerance and on_segment(c, b, d)))
 
 
+def _validated_polygon_outline(outline, label='outline'):
+    """Return a simple, nondegenerate 2D polygon with counterclockwise winding."""
+    try:
+        points = [tuple(point) for point in outline]
+    except (TypeError, ValueError):
+        raise ValueError(label + ' debe ser una secuencia de puntos 2D')
+    if len(points) < 3 or any(len(point) != 2 for point in points):
+        raise ValueError(label + ' requiere al menos tres puntos 2D')
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+           for point in points for value in point):
+        raise ValueError(label + ' requiere coordenadas finitas')
+    scale = max(max(point[0] for point in points) - min(point[0] for point in points),
+                max(point[1] for point in points) - min(point[1] for point in points), 1e-12)
+    linear_tolerance = max(1e-12 * scale, 1e-15)
+    area_tolerance = max(1e-12 * scale * scale, 1e-30)
+    for index, point in enumerate(points):
+        following = points[(index + 1) % len(points)]
+        if math.dist(point, following) <= linear_tolerance:
+            raise ValueError(label + ' contiene una arista de longitud cero')
+        if any(math.dist(point, other) <= linear_tolerance for other in points[:index]):
+            raise ValueError(label + ' no puede repetir vértices')
+    count = len(points)
+    for first_index in range(count):
+        a, b = points[first_index], points[(first_index + 1) % count]
+        for second_index in range(first_index + 1, count):
+            if (second_index + 1) % count == first_index or (first_index + 1) % count == second_index:
+                continue
+            c, d = points[second_index], points[(second_index + 1) % count]
+            if _segments_intersect(a, b, c, d, area_tolerance, linear_tolerance):
+                raise ValueError(label + ' se auto-intersecta o se toca')
+    origin_u, origin_v = points[0]
+    area = sum((points[index][0] - origin_u) *
+               (points[(index + 1) % count][1] - origin_v) -
+               (points[(index + 1) % count][0] - origin_u) *
+               (points[index][1] - origin_v) for index in range(count)) / 2
+    if abs(area) <= area_tolerance:
+        raise ValueError(label + ' tiene área nula')
+    if area < 0:
+        points.reverse()
+    return points
+
+
 def _bevel(obj, width, segments=2):
     if isinstance(width, bool) or not isinstance(width, (int, float)) or not math.isfinite(width) or width < 0:
         raise ValueError('bevel debe ser finito y no negativo')
@@ -161,42 +203,8 @@ def extruded_polygon(name, outline, depth, axis='Z', location=(0, 0, 0)):
     _location(location)
     if axis not in ('X', 'Y', 'Z'):
         raise ValueError("axis debe ser 'X', 'Y' o 'Z'")
-    try:
-        points = [tuple(point) for point in outline]
-    except (TypeError, ValueError):
-        raise ValueError('outline debe ser una secuencia de puntos 2D')
-    if len(points) < 3 or any(len(point) != 2 for point in points):
-        raise ValueError('outline requiere al menos tres puntos 2D')
-    if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
-           for point in points for value in point):
-        raise ValueError('outline requiere coordenadas finitas')
-    scale = max(max(point[0] for point in points) - min(point[0] for point in points),
-                max(point[1] for point in points) - min(point[1] for point in points), 1e-12)
-    linear_tolerance = max(1e-12 * scale, 1e-15)
-    area_tolerance = max(1e-12 * scale * scale, 1e-30)
-    for i, point in enumerate(points):
-        following = points[(i + 1) % len(points)]
-        if math.dist(point, following) <= linear_tolerance:
-            raise ValueError('outline contiene una arista de longitud cero')
-        if any(math.dist(point, other) <= linear_tolerance for other in points[:i]):
-            raise ValueError('outline no puede repetir vértices')
+    points = _validated_polygon_outline(outline)
     count = len(points)
-    for i in range(count):
-        a, b = points[i], points[(i + 1) % count]
-        for j in range(i + 1, count):
-            if j == i or (j + 1) % count == i or (i + 1) % count == j:
-                continue
-            c, d = points[j], points[(j + 1) % count]
-            if _segments_intersect(a, b, c, d, area_tolerance, linear_tolerance):
-                raise ValueError('outline se auto-intersecta')
-    origin_u, origin_v = points[0]
-    area = sum((points[i][0] - origin_u) * (points[(i + 1) % count][1] - origin_v) -
-               (points[(i + 1) % count][0] - origin_u) * (points[i][1] - origin_v)
-               for i in range(count)) / 2
-    if abs(area) <= area_tolerance:
-        raise ValueError('outline tiene área nula')
-    if area < 0:
-        points.reverse()
 
     def map_point(point, offset):
         u, v = point

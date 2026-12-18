@@ -180,6 +180,39 @@ class Batch:
         obj['source_piece_count']=len(self.faces)
         return obj
 
+    def make_chunks(self, role, max_triangles=19000, scale=UNIT):
+        chunks=[]
+        faces=[]; indices=[]; triangle_count=0
+        def flush():
+            nonlocal faces, indices, triangle_count
+            if not faces:
+                return
+            used=sorted({vertex for face in faces for vertex in face})
+            remap={vertex:index for index,vertex in enumerate(used)}
+            mesh=bpy.data.meshes.new(self.name+'_Mesh_{:02d}'.format(len(chunks)))
+            mesh.from_pydata([tuple(Vector(self.vertices[index])*scale) for index in used],[],
+                             [tuple(remap[index] for index in face) for face in faces])
+            mesh.update(calc_edges=True)
+            for material_slot in self.materials: mesh.materials.append(material_slot)
+            for polygon,index in zip(mesh.polygons,indices): polygon.material_index=index
+            bm=bmesh.new(); bm.from_mesh(mesh)
+            bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
+            bm.to_mesh(mesh); bm.free(); mesh.update()
+            obj=bpy.data.objects.new(self.name+'_{:02d}'.format(len(chunks)),mesh)
+            bpy.context.collection.objects.link(obj)
+            obj['component_role']=role
+            obj['source_piece_count']=len(faces)
+            obj['chunk_index']=len(chunks)
+            chunks.append(obj)
+            faces=[]; indices=[]; triangle_count=0
+        for face,index in zip(self.faces,self.indices):
+            count=len(face)-2
+            if triangle_count and triangle_count+count>max_triangles:
+                flush()
+            faces.append(face); indices.append(index); triangle_count+=count
+        flush()
+        return chunks
+
 
 def smooth(t):
     t=max(0.0,min(1.0,t))
@@ -240,10 +273,13 @@ def terrain_surface_sampler(terrain_obj):
     """Build one BVH so every trail/tree/foundation snaps to the actual mesh."""
     depsgraph=bpy.context.evaluated_depsgraph_get()
     depsgraph.update()
-    bvh=BVHTree.FromObject(terrain_obj,depsgraph)
+    terrain_objects = terrain_obj if isinstance(terrain_obj, (list, tuple)) else [terrain_obj]
+    bvhs = [BVHTree.FromObject(obj,depsgraph) for obj in terrain_objects]
     def sample(x,y):
-        location,normal,index,distance=bvh.ray_cast(
-            Vector((x*UNIT,y*UNIT,6000*UNIT)),Vector((0,0,-1)))
+        ray_origin=Vector((x*UNIT,y*UNIT,6000*UNIT))
+        hits=[bvh.ray_cast(ray_origin,Vector((0,0,-1))) for bvh in bvhs]
+        location,normal,index,distance=min((hit for hit in hits if hit[0] is not None),
+                                            key=lambda hit: hit[3], default=(None,None,None,None))
         if location is None:
             raise RuntimeError('No terrain surface below feature at ({}, {})'.format(x,y))
         return location.z/UNIT
@@ -311,21 +347,61 @@ def make_terrain():
         b=boundary[following]
         faces.append((a,b,bottom_ring+following,bottom_ring+k)); inds.append(0)
         faces.append((bottom_center,bottom_ring+following,bottom_ring+k)); inds.append(0)
-    mesh=bpy.data.meshes.new('Fuji_Regional_Terrain_Closed_40km')
-    mesh.from_pydata([tuple(Vector(v)*UNIT) for v in verts],[],faces)
-    mesh.update(calc_edges=True)
-    for m in mats: mesh.materials.append(m)
-    for p,idx in zip(mesh.polygons,inds): p.material_index=idx
-    bm=bmesh.new(); bm.from_mesh(mesh)
-    bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
-    bm.to_mesh(mesh); bm.free(); mesh.update()
-    obj=bpy.data.objects.new('Mount_Fuji_Continuous_Volcanic_Region',mesh)
-    bpy.context.collection.objects.link(obj)
-    obj['component_role']='single closed 40 km terrain shell with stratovolcano, crater and lake basins'
-    obj['grid_resolution']=[n,n]
-    obj['peak_height_m']=PEAK_HEIGHT
-    obj['terrain_closed_shell']=True
-    return obj
+    # Split the terrain's connected grid into independently editable strips
+    # below Roblox's per-MeshPart triangle limit. Boundary skirt faces remain
+    # on the final strip; together, strips still form one declared region.
+    strip_cell_rows = 44
+    strip_count = math.ceil((n - 1) / strip_cell_rows)
+    strip_faces = [[] for _ in range(strip_count)]
+    strip_indices = [[] for _ in range(strip_count)]
+    for strip_index in range(strip_count):
+        first_row = strip_index * strip_cell_rows
+        final_row = min((strip_index + 1) * strip_cell_rows, n - 1)
+        for row in range(first_row, final_row):
+            for column in range(n - 1):
+                a=row*n+column
+                strip_faces[strip_index].append((a,a+1,a+n+1,a+n))
+                x=(xs[column]+xs[column+1])/2
+                y=(ys[row]+ys[row+1])/2
+                h=terrain_height(x,y)
+                snowline=2780+95*math.sin(x*.0012)*math.sin(y*.001)
+                material_index=(5 if h>snowline else 4 if h>1950 else 3 if h>900 else 1 if h>180 else 0)
+                crater_radius=math.hypot(x+90,y-55)
+                if crater_radius<700: material_index=3
+                theta=math.atan2(y,x) if math.hypot(x,y)>1 else 0
+                if 4500<math.hypot(x,y)<14500 and abs(math.sin(theta*4.5+.25))<.045:
+                    material_index=2
+                strip_indices[strip_index].append(material_index)
+    # The regional terrain is intentionally open at strip boundaries and at
+    # its underside; it is a landscape surface, not a collision solid.
+    strip_objects = []
+    for strip_index, (strip_face_list, strip_ind_list) in enumerate(zip(strip_faces, strip_indices)):
+        used = sorted({index for face in strip_face_list for index in face})
+        lower_row = strip_index * strip_cell_rows
+        if lower_row > 0:
+            used = sorted(set(used).union(range(lower_row * n, (lower_row + 1) * n)))
+        remap = {original: local for local, original in enumerate(used)}
+        strip_mesh = bpy.data.meshes.new('Fuji_Regional_Terrain_Strip_{:02d}'.format(strip_index))
+        strip_mesh.from_pydata([tuple(Vector(verts[index]) * UNIT) for index in used], [],
+                               [tuple(remap[index] for index in face) for face in strip_face_list])
+        strip_mesh.update(calc_edges=True)
+        for material in mats:
+            strip_mesh.materials.append(material)
+        for polygon, material_index in zip(strip_mesh.polygons, strip_ind_list):
+            polygon.material_index = material_index
+        bm = bmesh.new(); bm.from_mesh(strip_mesh)
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        bm.to_mesh(strip_mesh); bm.free(); strip_mesh.update()
+        strip_obj = bpy.data.objects.new('Mount_Fuji_Continuous_Volcanic_Region_{:02d}'.format(strip_index),
+                                         strip_mesh)
+        bpy.context.collection.objects.link(strip_obj)
+        strip_obj['component_role'] = 'closed regional terrain strip; grouped into one volcano region'
+        strip_obj['terrain_strip_index'] = strip_index
+        strip_obj['grid_resolution'] = [n, n]
+        strip_obj['peak_height_m'] = PEAK_HEIGHT
+        strip_obj['terrain_closed_shell'] = False
+        strip_objects.append(strip_obj)
+    return strip_objects
 
 
 def make_lakes():
@@ -498,9 +574,11 @@ def make_forest(ground_height,routes):
             crowns.cone((x,y,z),rr,hh,5,layer%2,rr*.08)
         added+=1
     t=trunks.make('low-poly cedar trunks in clustered foothill and Aokigahara forest')
-    c=crowns.make('three-tiered cedar crowns grouped into forest belts')
-    t['tree_count']=added; c['tree_count']=added
-    return [t,c]
+    crown_chunks=crowns.make_chunks('three-tiered cedar crowns grouped into forest belts')
+    t['tree_count']=added
+    for crown_chunk in crown_chunks:
+        crown_chunk['tree_count']=added
+    return [t]+crown_chunks
 
 
 def make_architecture(routes,ground_height):
@@ -586,16 +664,17 @@ def make_architecture(routes,ground_height):
 root=bpy.data.objects.new('MountFujiLandscapeRoot',None)
 bpy.context.collection.objects.link(root)
 terrain=make_terrain()
+terrain_primary=terrain[-1]
 ground_height=terrain_surface_sampler(terrain)
 lakes=make_lakes()
 route_objs,routes=make_routes(ground_height)
 forest=make_forest(ground_height,routes)
 architecture=make_architecture(routes,ground_height)
-objects=[terrain,lakes]+forest+route_objs+architecture
+objects=terrain+[lakes]+forest+route_objs+architecture
 access_paths=make_hut_access_paths(routes,ground_height)
 objects.append(access_paths)
 role_by_name={
-    terrain.name:'closed regional terrain shell and 3776 m stratovolcano with crater',
+    terrain_primary.name:'closed regional terrain strips and 3776 m stratovolcano with crater',
     lakes.name:'five named lake surfaces and terrain-supported shore paths',
     forest[0].name:'clustered conifer trunks in foothill forests',
     forest[1].name:'grouped conifer canopies',

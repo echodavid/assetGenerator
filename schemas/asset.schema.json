@@ -4,26 +4,304 @@
   "title": "Universal 3D Studio asset metadata",
   "description": "Extensible asset manifest. The CLI applies additional path, cycle, and Blender-specific checks.",
   "type": "object",
-  "required": ["id", "project"],
+  "required": [
+    "id",
+    "project"
+  ],
   "properties": {
-    "id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
-    "project": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
-    "category": {"type": "string"},
-    "description": {"type": "string"},
-    "strategy": {"type": "string"},
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "project": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "category": {
+      "type": "string"
+    },
+    "subprofile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "strategy": {
+      "type": "string"
+    },
     "dimensions_m": {
       "oneOf": [
-        {"type": "null"},
-        {"type": "array", "items": {"type": "number", "exclusiveMinimum": 0}, "minItems": 3, "maxItems": 3}
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
       ]
     },
-    "seed": {"type": "integer"},
-    "parameters": {"type": "object"},
+    "dimension_tolerance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.5
+    },
+    "require_dimensions_match": {
+      "type": "boolean"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "parameters": {
+      "type": "object"
+    },
     "dependencies": {
       "type": "array",
       "description": "Archivos auxiliares del proyecto que influyen en la generación, con rutas relativas a la raíz del proyecto.",
       "uniqueItems": true,
-      "items": {"type": "string", "minLength": 1}
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "material_specs": {
+      "type": "array",
+      "maxItems": 128,
+      "description": "Materiales Principled nombrados que la fuente recibe en MATERIALS; pueden referir paleta o textura procedural empacada.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "palette_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "base_color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "roughness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "metallic": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "required_maps": {
+            "type": "array",
+            "description": "Mapas de imagen que validate debe encontrar conectados directamente al Principled del material.",
+            "uniqueItems": true,
+            "items": {
+              "enum": ["base_color", "roughness", "metallic", "normal"]
+            }
+          },
+          "require_uv": {
+            "type": "boolean",
+            "description": "Exige capa UV activa en cada malla que use este material."
+          },
+          "texture": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "noise"
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": -9223372036854775808,
+                "maximum": 9223372036854775807
+              },
+              "color_low": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              "color_high": {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              "resolution": {
+                "type": "integer",
+                "minimum": 16,
+                "maximum": 512
+              },
+              "scale": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              "octaves": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8
+              },
+              "maps": {
+                "type": "object",
+                "properties": {
+                  "roughness": {
+                    "type": "object",
+                    "properties": {
+                      "minimum": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "maximum": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "normal": {
+                    "type": "object",
+                    "properties": {
+                      "strength": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 16
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "palette_key"
+            ]
+          },
+          {
+            "required": [
+              "base_color"
+            ]
+          },
+          {
+            "required": [
+              "texture"
+            ]
+          }
+        ],
+        "additionalProperties": false
+      }
+    },
+    "uv_unwrap": {
+      "type": "object",
+      "required": [
+        "objects"
+      ],
+      "properties": {
+        "objects": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "uv_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uv_angle_limit_degrees": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 89,
+          "default": 66
+        },
+        "angle_limit_degrees": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 89
+        },
+        "island_margin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        }
+      },
+      "additionalProperties": false
+    },
+    "texture_bake": {
+      "type": "object",
+      "required": [
+        "objects",
+        "resolution",
+        "maps"
+      ],
+      "description": "Bake de mapas PBR por objeto para export; un atlas UV por objeto y una asignación material por atlas.",
+      "properties": {
+        "objects": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "uv_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resolution": {
+          "type": "integer",
+          "enum": [
+            256,
+            512,
+            1024
+          ]
+        },
+        "margin": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "maps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "contains": {
+            "const": "base_color"
+          },
+          "items": {
+            "enum": [
+              "base_color",
+              "roughness",
+              "metallic",
+              "normal"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "lod_ratios": {
       "type": "array",
@@ -31,157 +309,1174 @@
       "minItems": 1,
       "maxItems": 3,
       "uniqueItems": true,
-      "items": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "exclusiveMaximum": 1
+      }
+    },
+    "lod_deformation_check": {
+      "type": "object",
+      "description": "Cotejo de superficie en LOD articulados; el total máximo es 5000000 consultas BVH (meshes × frames × max_samples × 2).",
+      "required": ["frames", "max_distance_ratio", "max_samples"],
+      "properties": {
+        "frames": {"type": "array", "minItems": 1, "maxItems": 128, "uniqueItems": true,
+          "items": {"type": "integer", "minimum": -100000, "maximum": 100000}},
+        "max_distance_ratio": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5},
+        "max_samples": {"type": "integer", "minimum": 8, "maximum": 10000}
+      },
+      "additionalProperties": false
     },
     "parts": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id"],
+        "required": [
+          "id"
+        ],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "parent": {"type": "string", "minLength": 1},
-          "role": {"type": "string", "minLength": 1},
-          "strategy": {"type": "string", "minLength": 1},
-          "capabilities": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true, "description": "Capacidades declaradas; no implica validación automática."},
-          "attachment": {"type": "string", "minLength": 1},
-          "joint": {"type": "string", "minLength": 1},
-          "pivot": {"type": "string", "minLength": 1},
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parent": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "strategy": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true,
+            "description": "Capacidades declaradas; no implica validación automática."
+          },
+          "attachment": {
+            "type": "string",
+            "minLength": 1
+          },
+          "joint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pivot": {
+            "type": "string",
+            "minLength": 1
+          },
           "topology_validation": {
-            "type": "object", "properties": {
-              "closed": {"type": "boolean"},
-              "max_components": {"type": "integer", "minimum": 1}
-            }, "minProperties": 1, "additionalProperties": false
+            "type": "object",
+            "properties": {
+              "surface_policy": {
+                "enum": ["solid", "open"],
+                "description": "Clasificación explícita; solid exige volumen cerrado y outward, open permite bordes de superficie intencionales."
+              },
+              "closed": {
+                "type": "boolean"
+              },
+              "max_components": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "max_boundary_edges": {"type": "integer", "minimum": 0},
+              "max_nonmanifold_edges": {"type": "integer", "minimum": 0},
+              "max_wire_edges": {"type": "integer", "minimum": 0},
+              "max_loose_vertices": {"type": "integer", "minimum": 0},
+              "max_inconsistent_winding_edges": {"type": "integer", "minimum": 0},
+              "max_degenerate_triangles": {"type": "integer", "minimum": 0},
+              "max_nonfinite_triangles": {"type": "integer", "minimum": 0}
+            },
+            "minProperties": 1,
+            "additionalProperties": false
           },
           "pivot_validation": {
             "type": "object",
             "description": "Expectativas geométricas opcionales en coordenadas locales de la pieza; axis_local compara contra +Z local del Empty.",
             "properties": {
-              "position_local": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-              "position_tolerance": {"type": "number", "minimum": 0},
-              "axis_local": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-              "axis_tolerance_degrees": {"type": "number", "minimum": 0, "maximum": 180}
+              "position_local": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "position_tolerance": {
+                "type": "number",
+                "minimum": 0
+              },
+              "axis_local": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "axis_tolerance_degrees": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 180
+              }
             },
-            "anyOf": [{"required": ["position_local"]}, {"required": ["axis_local"]}],
+            "anyOf": [
+              {
+                "required": [
+                  "position_local"
+                ]
+              },
+              {
+                "required": [
+                  "axis_local"
+                ]
+              }
+            ],
             "additionalProperties": false
           },
           "connection_validation": {
             "type": "object",
             "description": "Compara en espacio mundial dos Empty usados como anclajes de unión.",
-            "required": ["anchor", "target"],
+            "required": [
+              "anchor",
+              "target"
+            ],
             "properties": {
-              "anchor": {"type": "string", "minLength": 1},
-              "target": {"type": "string", "minLength": 1},
-              "position_tolerance": {"type": "number", "minimum": 0},
-              "orientation_tolerance_degrees": {"type": "number", "minimum": 0, "maximum": 180}
+              "anchor": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1
+              },
+              "position_tolerance": {
+                "type": "number",
+                "minimum": 0
+              },
+              "orientation_tolerance_degrees": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 180
+              }
             },
             "additionalProperties": false
+          },
+          "root_container": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Empty superior explícito que actúa como wrapper transform-only para un componente root MeshPart."
           }
         },
         "additionalProperties": true
       }
     },
     "animation_check": {
-      "type": "object", "required": ["objects", "start", "end"],
+      "type": "object",
+      "required": [
+        "objects",
+        "start",
+        "end"
+      ],
       "properties": {
-        "objects": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
-        "start": {"type": "integer"}, "end": {"type": "integer"},
-        "samples": {"type": "integer", "minimum": 2, "maximum": 101},
-        "position_tolerance": {"type": "number", "minimum": 0},
-        "angle_tolerance": {"type": "number", "minimum": 0},
-        "scale_tolerance": {"type": "number", "minimum": 0},
-        "min_rotation": {"type": "number", "minimum": 0},
-        "min_translation": {"type": "number", "minimum": 0},
-        "require_closed": {"type": "boolean"}
-      }, "additionalProperties": false
+        "objects": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 101
+        },
+        "position_tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "angle_tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "scale_tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "min_rotation": {
+          "type": "number",
+          "minimum": 0
+        },
+        "min_translation": {
+          "type": "number",
+          "minimum": 0
+        },
+        "require_closed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
     },
     "deformation_check": {
-      "type": "object", "required": ["object", "start", "end"],
+      "type": "object",
+      "required": [
+        "object",
+        "start",
+        "end"
+      ],
       "properties": {
-        "object": {"type": "string", "minLength": 1},
-        "start": {"type": "integer"}, "end": {"type": "integer"},
-        "samples": {"type": "integer", "minimum": 2, "maximum": 101},
-        "tolerance": {"type": "number", "minimum": 0},
-        "min_displacement": {"type": "number", "minimum": 0},
-        "require_closed": {"type": "boolean"}
-      }, "additionalProperties": false
+        "object": {
+          "type": "string",
+          "minLength": 1
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 101
+        },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "min_displacement": {
+          "type": "number",
+          "minimum": 0
+        },
+        "require_closed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "motion_check": {
+      "type": "object",
+      "required": [
+        "joints",
+        "frames"
+      ],
+      "properties": {
+        "joints": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "frames": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 101,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "action": {
+          "description": "Acción opcional para la hoja de movimiento: nombre común de Action o mapa objeto→Action, igual al contrato de fbx_clips.",
+          "oneOf": [
+            {"type": "string", "minLength": 1},
+            {"type": "object", "minProperties": 1,
+             "additionalProperties": {"type": "string", "minLength": 1}}
+          ]
+        },
+        "expected_motion": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Excursión mínima de traslación desde la primera pose, en unidades Blender."
+        },
+        "expected_rotation": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Excursión angular mínima desde la primera pose, en radianes."
+        },
+        "require_all_joints_move": {
+          "type": "boolean",
+          "description": "Exige que cada objeto muestre la excursión lineal o angular mínima declarada."
+        },
+        "max_vertices": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "anchor_pairs": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "anchor_tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "contacts": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "required": [
+              "object",
+              "frames",
+              "surface_point",
+              "surface_normal",
+              "position_tolerance",
+              "surface_tolerance"
+            ],
+            "properties": {
+              "object": {
+                "type": "string",
+                "minLength": 1
+              },
+              "frames": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 101,
+                "uniqueItems": true,
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "surface_point": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "surface_normal": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "position_tolerance": {
+                "type": "number",
+                "minimum": 0
+              },
+              "surface_tolerance": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "skinning_check": {
-      "type": "object", "required": ["mesh", "armature"],
+      "type": "object",
+      "required": [
+        "mesh",
+        "armature"
+      ],
       "properties": {
-        "mesh": {"type": "string", "minLength": 1},
-        "armature": {"type": "string", "minLength": 1},
-        "max_influences": {"type": "integer", "minimum": 1, "maximum": 32},
-        "tolerance": {"type": "number", "exclusiveMinimum": 0},
+        "mesh": {
+          "type": "string",
+          "minLength": 1
+        },
+        "armature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "max_influences": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "tolerance": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "require_region_validation": {
+          "type": "boolean",
+          "description": "Exige etiquetas regionales persistidas por el binder y ausencia de influencias a huesos fuera de la región."
+        },
+        "allowed_auxiliary_groups": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "pose_check": {
-          "type": "object", "required": ["frames"],
+          "type": "object",
+          "required": [
+            "frames"
+          ],
           "properties": {
-            "frames": {"type": "array", "minItems": 2, "maxItems": 101,
-                        "uniqueItems": true, "items": {"type": "integer"}},
-            "max_vertices": {"type": "integer", "minimum": 1},
-            "min_edge_ratio": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
-            "max_edge_ratio": {"type": "number", "minimum": 1},
-            "max_displacement_ratio": {"type": "number", "exclusiveMinimum": 0},
-            "min_triangle_area": {"type": "number", "minimum": 0}
-          }, "additionalProperties": false
+            "frames": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 101,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer"
+              }
+            },
+            "max_vertices": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "min_edge_ratio": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "max_edge_ratio": {
+              "type": "number",
+              "minimum": 1
+            },
+            "max_displacement_ratio": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "min_triangle_area": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
         }
-      }, "additionalProperties": false
+      },
+      "additionalProperties": false
     },
     "glb_required_channels": {
-      "type": "array", "minItems": 1, "uniqueItems": true,
-      "items": {"type": "object", "required": ["node", "path"],
-        "properties": {"node": {"type": "string", "minLength": 1},
-                       "path": {"enum": ["translation", "rotation", "scale", "weights"]}},
-        "additionalProperties": false}
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": [
+          "node",
+          "path"
+        ],
+        "properties": {
+          "node": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "enum": [
+              "translation",
+              "rotation",
+              "scale",
+              "weights"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
     },
-    "constraints": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "gltf_animation_mode": {
+      "enum": [
+        "ACTIONS",
+        "NLA_TRACKS",
+        "SCENE"
+      ]
+    },
+    "gltf_animation_looped": {
+      "type": "boolean",
+      "description": "Loop configurado por defecto en el harness Roblox para las animaciones GLB exportadas."
+    },
+    "glb_motion_requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "node",
+          "path",
+          "minimum_step"
+        ],
+        "properties": {
+          "node": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "enum": [
+              "translation",
+              "rotation",
+              "scale",
+              "weights"
+            ]
+          },
+          "minimum_step": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "maximum_step": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
     "collision_exclusions": {
       "type": "array",
       "description": "Pares de objetos de malla cuyos solapamientos de cajas envolventes son intencionales.",
-      "items": {"type": "array", "prefixItems": [{"type": "string", "minLength": 1}, {"type": "string", "minLength": 1}], "minItems": 2, "maxItems": 2, "uniqueItems": true}
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2,
+        "uniqueItems": true
+      }
+    },
+    "collision_meshes": {
+      "type": "array",
+      "description": "Mallas declaradas como candidatos de collider; configurar CanCollide y grupos de colisión en el destino.",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "attachments": {
+      "type": "array",
+      "description": "Puntos de attachment lógicos para crear o mapear al importar en Roblox Studio.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "node"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "node": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "generic",
+              "grip",
+              "socket",
+              "effect",
+              "root",
+              "pivot"
+            ]
+          },
+          "blender_anchor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "blender_frame": {
+            "type": "integer"
+          },
+          "position_studs": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "Posición local en studs en el espacio de la BasePart destino."
+          },
+          "rotation_quaternion_xyzw": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Rotación local de Attachment en quaternion Roblox x,y,z,w."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "roblox_joints": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Joints rígidos para el ensamblaje generado en Studio; los endpoints nombran meshes y Motor6D usa Attachments explícitos.",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "class",
+              "part0",
+              "part1"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "class": {
+                "const": "WeldConstraint"
+              },
+              "part0": {
+                "type": "string",
+                "minLength": 1
+              },
+              "part1": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "class",
+              "part0",
+              "part1",
+              "attachment0",
+              "attachment1"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "class": {
+                "const": "Motor6D"
+              },
+              "part0": {
+                "type": "string",
+                "minLength": 1
+              },
+              "part1": {
+                "type": "string",
+                "minLength": 1
+              },
+              "animation_node": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Nodo Blender pivote cuyas curvas se exportan para este Motor6D; puede ser un Empty distinto de las meshes de los endpoints."
+              },
+              "attachment0": {
+                "type": "string",
+                "minLength": 1
+              },
+              "attachment1": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
     },
     "clearance_regions": {
       "type": "array",
       "description": "Volúmenes axis-aligned en espacio mundial y unidades Blender; overlap de AABB conservador para acceso o movimiento.",
       "items": {
         "type": "object",
-        "required": ["id", "center", "size", "check_objects"],
+        "required": [
+          "id",
+          "center",
+          "size",
+          "check_objects"
+        ],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "center": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
-          "size": {"type": "array", "items": {"type": "number", "exclusiveMinimum": 0}, "minItems": 3, "maxItems": 3},
-          "check_objects": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "uniqueItems": true}
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "center": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "size": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "check_objects": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
         },
         "additionalProperties": false
       }
     },
-    "tags": {"type": "array", "items": {"type": "string", "minLength": 1}},
-    "style": {"type": ["string", "null"]},
-    "approval": {"type": "string"},
-    "provenance": {
-      "oneOf": [
-        {"type": "object"},
-        {"type": "string", "description": "Legacy-compatible value; use provenance.json for current records."}
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "style": {
+      "type": [
+        "string",
+        "null"
       ]
     },
-    "unit_scale_m": {"type": "number", "exclusiveMinimum": 0},
-    "export_scale": {"type": "number", "exclusiveMinimum": 0},
-    "max_triangles": {"type": ["integer", "null"], "minimum": 1},
-    "max_vertices": {"type": ["integer", "null"], "minimum": 1},
-    "max_objects": {"type": ["integer", "null"], "minimum": 1},
-    "fbx_apply_scale": {"enum": ["FBX_SCALE_NONE", "FBX_SCALE_UNITS", "FBX_SCALE_CUSTOM", "FBX_SCALE_ALL"]},
-    "fbx_bake_animation": {"type": "boolean"},
-    "gltf_animation_mode": {"enum": ["ACTIONS", "SCENE"]},
-    "lighting_preview": {"type": "boolean", "description": "Genera PNG adicionales de emisor, estado encendido/apagado y cobertura dinámica en render."},
-    "fbx_path_mode": {"enum": ["AUTO", "ABSOLUTE", "RELATIVE", "MATCH", "STRIP", "COPY"]},
-    "fbx_embed_textures": {"type": "boolean"},
-    "fbx_axis_forward": {"enum": ["X", "Y", "Z", "-X", "-Y", "-Z"]},
-    "fbx_axis_up": {"enum": ["X", "Y", "Z", "-X", "-Y", "-Z"]},
-    "target": {"type": "string"},
-    "derived_from": {"type": "string"},
-    "target_profile_values": {"type": "object"},
-    "target_profile_sha256": {"type": "string"},
-    "target_budget_basis": {"type": "string"}
+    "approval": {
+      "type": "string"
+    },
+    "provenance": {
+      "oneOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "string",
+          "description": "Legacy-compatible value; use provenance.json for current records."
+        }
+      ]
+    },
+    "unit_scale_m": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "export_scale": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "max_triangles": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "max_vertices": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "max_texture_decoded_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "Presupuesto propio del proyecto para estimación RGBA8 decodificada de texturas GLB; no es una medición de memoria del motor destino."
+    },
+    "max_objects": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "max_mesh_parts": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "max_bones": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "Presupuesto propio del perfil para huesos únicos del rig; no es un máximo oficial de Roblox para rigs personalizados."
+    },
+    "max_roblox_lights": {
+      "type": ["integer", "null"], "minimum": 0,
+      "description": "Presupuesto de proyecto para luces reales declaradas en el sidecar Luau; no es un límite oficial de Roblox."
+    },
+    "max_roblox_effects": {
+      "type": ["integer", "null"], "minimum": 0,
+      "description": "Presupuesto de proyecto para emisores y efectos declarados en roblox-effects.json; no es un límite oficial de Roblox."
+    },
+    "max_neon_parts": {
+      "type": ["integer", "null"], "minimum": 0,
+      "description": "Presupuesto de proyecto para superficies Neon gestionadas por el sidecar Luau; no es un límite oficial de Roblox."
+    },
+    "max_triangles_per_mesh": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "fbx_apply_scale": {
+      "enum": [
+        "FBX_SCALE_NONE",
+        "FBX_SCALE_UNITS",
+        "FBX_SCALE_CUSTOM",
+        "FBX_SCALE_ALL"
+      ]
+    },
+    "fbx_round_trip_tolerance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.1,
+      "description": "Tolerancia mixta normalizada con piso absoluto de una unidad para transforms y bounds del round-trip FBX; default 0.0001."
+    },
+    "fbx_bake_animation": {
+      "type": "boolean"
+    },
+    "rest_pose_frame": {
+      "type": "integer", "minimum": -100000, "maximum": 100000,
+      "description": "Frame Blender que se exporta como modelo FBX base cuando se declaran fbx_clips; default 1. Cada clip se exporta por separado desde su propio rango."
+    },
+    "rig_mode": {
+      "enum": [
+        "static",
+        "rigid",
+        "skinned",
+        "hybrid"
+      ],
+      "description": "Contrato del rig esperado. rigid exige juntas Roblox declaradas; skinned exige skinning_check; hybrid exige ambos. Si se omite se conserva compatibilidad legacy."
+    },
+    "fbx_clips": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "description": "Rangos independientes de la animación evaluada de la escena para exportar un FBX por clip.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "start",
+          "end",
+          "root_motion"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": -100000,
+            "maximum": 100000
+          },
+          "end": {
+            "type": "integer",
+            "minimum": -100000,
+            "maximum": 100000
+          },
+          "root_motion": {
+            "enum": [
+              "preserve",
+              "in_place"
+            ],
+            "description": "preserve permite desplazamiento raíz; in_place exige traslación estable de la raíz de armature y del root de rigs rígidos animados, según root_motion_tolerance."
+          },
+          "action": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "Asigna esta acción a todos los armatures exportados (compatibilidad anterior)."
+              },
+              {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 64,
+                "propertyNames": {
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "description": "Selecciona una acción por nombre de objeto exportable (armature, malla o Empty)."
+              }
+            ]
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "root_motion_node": {
+            "type": "string",
+            "minLength": 1
+          },
+          "root_motion_delta": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "loop_position_tolerance": {
+            "type": "number",
+            "minimum": 0
+          },
+          "loop_angle_tolerance": {
+            "type": "number",
+            "minimum": 0
+          },
+          "loop_scale_tolerance": {
+            "type": "number",
+            "minimum": 0
+          },
+          "root_motion_tolerance": {
+            "type": "number",
+            "minimum": 0
+          },
+          "curve_round_trip_tolerance": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 0.1
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "root_motion_node"
+              ]
+            },
+            "then": {
+              "required": [
+                "root_motion_delta"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "root_motion_delta"
+              ]
+            },
+            "then": {
+              "required": [
+                "root_motion_node"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "lighting_preview": {
+      "type": "boolean",
+      "description": "Genera PNG adicionales de emisor, estado encendido/apagado y cobertura dinámica en render."
+    },
+    "render_profile": {
+      "enum": [
+        "fast",
+        "inspection",
+        "technical"
+      ]
+    },
+    "render_fallback": {
+      "enum": [
+        "none",
+        "cycles_cpu",
+        "workbench"
+      ],
+      "description": "Fallback explícito; Workbench sólo se admite en perfil técnico y no valida luz/emisión."
+    },
+    "fbx_path_mode": {
+      "enum": [
+        "AUTO",
+        "ABSOLUTE",
+        "RELATIVE",
+        "MATCH",
+        "STRIP",
+        "COPY"
+      ]
+    },
+    "fbx_embed_textures": {
+      "type": "boolean"
+    },
+    "fbx_axis_forward": {
+      "enum": [
+        "X",
+        "Y",
+        "Z",
+        "-X",
+        "-Y",
+        "-Z"
+      ]
+    },
+    "fbx_axis_up": {
+      "enum": [
+        "X",
+        "Y",
+        "Z",
+        "-X",
+        "-Y",
+        "-Z"
+      ]
+    },
+    "target": {
+      "type": "string"
+    },
+    "design_reference": {
+      "type": "string",
+      "pattern": "^designs/[a-z0-9]+(?:-[a-z0-9]+)*\\.json$"
+    },
+    "design_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "design_plan": {
+      "type": "object"
+    },
+    "design_dimensions_m": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "derived_from": {
+      "type": "string"
+    },
+    "target_profile_values": {
+      "type": "object"
+    },
+    "target_profile_sha256": {
+      "type": "string"
+    },
+    "target_profile_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "target_profile_history": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["from_sha256", "to_sha256", "from_profile_key", "to_profile_key",
+                     "preserved_budget_overrides", "reset_budget_overrides", "override_reason", "applied_utc"],
+        "properties": {
+          "from_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "to_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "from_profile_key": {"type": ["string", "null"]},
+          "to_profile_key": {"type": ["string", "null"]},
+          "preserved_budget_overrides": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "reset_budget_overrides": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+          "override_reason": {"type": ["string", "null"]},
+          "applied_utc": {"type": "string", "format": "date-time"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "budget_override_reason": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 512
+    },
+    "target_budget_basis": {
+      "type": "string"
+    }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "rig_mode": {
+            "enum": [
+              "skinned",
+              "hybrid"
+            ]
+          }
+        },
+        "required": [
+          "rig_mode"
+        ]
+      },
+      "then": {
+        "required": [
+          "skinning_check"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "rig_mode": {
+            "enum": [
+              "rigid",
+              "hybrid"
+            ]
+          }
+        },
+        "required": [
+          "rig_mode"
+        ]
+      },
+      "then": {
+        "required": [
+          "roblox_joints"
+        ]
+      }
+    }
+  ],
   "additionalProperties": true
 }

@@ -20,43 +20,64 @@
       "id": "Giza_Closed_Desert_Plateau",
       "parent": "GizaPyramidsRoot",
       "role": "one continuous closed rectangular desert plateau",
-      "strategy": "closed-masonry-assembly"
+      "strategy": "closed-masonry-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Giza_Pyramid_Foundation_Platforms",
       "parent": "GizaPyramidsRoot",
       "role": "plinths that overlap ground and pyramid bases",
-      "strategy": "closed-masonry-assembly"
+      "strategy": "closed-masonry-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Giza_Great_Pyramid",
       "parent": "GizaPyramidsRoot",
       "role": "largest closed limestone pyramid",
-      "strategy": "closed-masonry-assembly"
+      "strategy": "closed-masonry-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Giza_Khafre_Pyramid",
       "parent": "GizaPyramidsRoot",
       "role": "middle closed limestone pyramid",
-      "strategy": "closed-masonry-assembly"
+      "strategy": "closed-masonry-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Giza_Menkaure_Pyramid",
       "parent": "GizaPyramidsRoot",
       "role": "smallest closed limestone pyramid",
-      "strategy": "closed-masonry-assembly"
+      "strategy": "closed-masonry-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Giza_Sphinx_Stone_Body_and_Head",
       "parent": "GizaPyramidsRoot",
       "role": "eroded limestone Sphinx body, paws and head",
-      "strategy": "closed-masonry-assembly"
+      "strategy": "closed-masonry-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Giza_Sphinx_Headcloth_Details",
       "parent": "GizaPyramidsRoot",
       "role": "striped nemes headcloth and brow",
-      "strategy": "closed-masonry-assembly"
+      "strategy": "closed-masonry-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [

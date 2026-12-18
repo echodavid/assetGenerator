@@ -29,7 +29,12 @@ def decimated_copy(name, source, ratio=0.5):
     world_matrix = source.matrix_world.copy()
     lod = source.copy()
     lod.name = name
-    lod.parent = None
+    # Preserve bone/vertex parenting as well as the world-space pose. Dropping
+    # parent_type here silently turns rigid articulated pieces into static LODs.
+    lod.parent = source.parent
+    lod.parent_type = source.parent_type
+    lod.parent_bone = source.parent_bone
+    lod.parent_vertices = source.parent_vertices
     lod.matrix_world = world_matrix
     bpy.context.collection.objects.link(lod)
     modifier = lod.modifiers.new(name='LOD Decimate', type='DECIMATE')

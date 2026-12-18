@@ -91,6 +91,36 @@ class MeshBatch:
         obj['beam_count'] = len(self.faces) // 6
         return obj
 
+    def make_chunks(self, role, max_beams):
+        """Split a semantic beam batch into import-safe MeshParts."""
+        beam_count = len(self.faces) // 6
+        chunks = []
+        for chunk_index, start in enumerate(range(0, beam_count, max_beams)):
+            end = min(beam_count, start + max_beams)
+            vertex_start, vertex_end = start * 8, end * 8
+            face_start, face_end = start * 6, end * 6
+            vertices = self.vertices[vertex_start:vertex_end]
+            faces = [tuple(index - vertex_start for index in face)
+                     for face in self.faces[face_start:face_end]]
+            mesh = bpy.data.meshes.new(self.name + '_Mesh_{:02d}'.format(chunk_index + 1))
+            mesh.from_pydata(vertices, [], faces)
+            mesh.update(calc_edges=True)
+            bm = bmesh.new()
+            bm.from_mesh(mesh)
+            if bm.faces:
+                bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+            bm.to_mesh(mesh)
+            bm.free()
+            mesh.update()
+            suffix = '' if chunk_index == 0 else '_{:02d}'.format(chunk_index + 1)
+            obj = bpy.data.objects.new(self.name + suffix, mesh)
+            bpy.context.collection.objects.link(obj)
+            mesh.materials.append(self.material)
+            obj['component_role'] = role
+            obj['beam_count'] = end - start
+            chunks.append(obj)
+        return chunks
+
 
 root = bpy.data.objects.new('EiffelTowerRoot', None)
 bpy.context.collection.objects.link(root)
@@ -307,7 +337,7 @@ for z in (326, 328, 330):
 objects = [
     foundation.make('stone foundation and four leg pedestals'),
     primary.make('four continuous curved main-leg chords'),
-    lattice.make('cross-braced four-face lattice and upper web'),
+    *lattice.make_chunks('cross-braced four-face lattice and upper web', 1500),
     arches.make('four parabolic arches above the lower legs'),
     platforms.make('four open ring observation decks'),
     railings.make('perimeter handrails and evenly spaced posts'),
@@ -327,9 +357,10 @@ roles = {
 manifest_parts = []
 for obj in objects:
     obj.parent = root
-    obj['component_role'] = roles[obj.name]
+    role = roles.get(obj.name, roles['Eiffel_Repeating_Lattice_Trusses'])
+    obj['component_role'] = role
     manifest_parts.append({'id': obj.name, 'parent': root.name,
-                           'role': roles[obj.name], 'strategy': 'procedural-truss-mesh'})
+                           'role': role, 'strategy': 'procedural-truss-mesh'})
 bpy.context.scene['eiffel_tower_platform_count'] = len(platform_levels)
 bpy.context.scene['eiffel_tower_main_leg_count'] = 4
 bpy.context.scene['eiffel_tower_base_arch_count'] = 4

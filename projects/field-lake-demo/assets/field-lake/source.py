@@ -328,13 +328,6 @@ for patch_index, (name, center_m, size_m, count) in enumerate(patches):
         instance['flower_patch'] = name
         flower_instances.append(instance)
 
-# Source prototypes are scaffolding; linked copies remain as editable meshes.
-for prototype in flower_prototypes:
-    for obj in list(bpy.context.scene.objects):
-        if obj == prototype or obj.parent == prototype:
-            bpy.data.objects.remove(obj, do_unlink=True)
-
-
 assert len([obj for obj in bpy.context.scene.objects if obj.get('scene_role') == 'tree']) == 1
 assert len([obj for obj in bpy.context.scene.objects if obj.get('scene_role') == 'duck']) == DUCK_COUNT
 assert len(flower_instances) == FLOWER_COUNT
@@ -343,11 +336,30 @@ assert all(radial_distance(instance.matrix_world.translation.x * STUD_M,
            for instance in flower_instances)
 assert len([obj for obj in bpy.context.scene.objects if obj.type == 'MESH']) < 512
 
+# Source prototypes are scaffolding; linked copies remain as editable meshes.
+for prototype in flower_prototypes:
+    prototype_objects = [obj for obj in bpy.context.scene.objects
+                         if obj == prototype or obj.parent == prototype]
+    for prototype_object in prototype_objects:
+        bpy.data.objects.remove(prototype_object, do_unlink=True)
+
 # Parent and location invariants for the scene-level manifest.
 parts = [root, ground, shore, water, tree_root]
 parts.extend([bpy.data.objects['field_duck_{:02d}'.format(i)]
               for i in range(1, DUCK_COUNT + 1)])
 parts.extend([bpy.data.objects[name] for name, _, _, _ in patches])
+component_policy = {
+    'field_ground': 'open', 'field_lake_shore': 'open', 'field_lake_water': 'open',
+    'field_tree': 'solid', 'field_duck_01': 'solid', 'field_duck_02': 'solid',
+    'field_duck_03': 'solid', **{name: 'solid' for name, _, _, _ in patches}}
+manifest_rows = []
+for obj in parts:
+    row = {'id': obj.name, 'parent': root.name if obj != root else None,
+           'role': obj.get('scene_role', 'root'), 'strategy': 'procedural-scene'}
+    if component_policy.get(obj.name) in ('solid', 'open'):
+        row['topology_validation'] = {'surface_policy': component_policy[obj.name]}
+    manifest_rows.append(row)
+ASSET_GENERATED_MANIFEST_PARTS = manifest_rows
 for obj in parts:
     if obj != root:
         assert obj.parent == root, (obj.name, obj.parent.name if obj.parent else None)

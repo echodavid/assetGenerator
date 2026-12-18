@@ -26,12 +26,15 @@ Las tareas fijas están en `benchmarks/tasks/`. Mantener modelo, prompt, criteri
 
 ## Registro por ejecución
 
+La serie incluye `repository_worktree_sha256`: SHA-256 del diff tracked contra `HEAD` y contenido de archivos nuevos no ignorados. Si no se puede calcular, `series_eligible` es false; así, dos ejecuciones con el mismo commit pero cambios locales distintos no se agrupan.
+
 Usa la CLI para registrar cada intento. Ejemplo:
 
 ```sh
 python3 tools/studio.py benchmark start \
   --task-id prop-01 --condition C \
-  --prompt-file benchmarks/tasks/prop-01-tool-cabinet.md --model nombre-del-modelo
+  --prompt-file benchmarks/tasks/prop-01-tool-cabinet.md --model nombre-del-modelo \
+  --replicate-id prop-01-r1
 # Copia el run_id de la respuesta, crea/modifica el asset y lo revisa.
 python3 tools/studio.py benchmark finish prop-01-c-XXXXXXXX \
   --project stone-tycoon --asset tool-cabinet \
@@ -42,7 +45,7 @@ python3 tools/studio.py benchmark summary --task-id prop-01
 
 `start` calcula hash del prompt y registra modelo, host, Blender, revisión Git (si existe) y hora. `finish` mide tiempo de pared desde `start`, inspecciona estado y validación del asset, recolecta duraciones de logs y hashes de artefactos. Conserva fuente, BLEND, manifest, procedencia, changelog, validación, renders, exports, revisión visual, logs y dependencias del proyecto declaradas en `asset.json` cuando existen. Cada rerun archiva el log y resumen previos en `logs/history/`; el benchmark incluye también ese historial. `pipeline_seconds` es la suma del tiempo de Blender registrado; puede ser menor que el tiempo de pared y no equivale a tiempo de generación de Codex. La condición A puede no producir `pipeline-state.json`; esos estados quedan como no ejecutados. `--iterations`, tokens e intervenciones son entradas manuales: omítelas si no se conocen, quedan `null`. El benchmark nunca infiere uso de tokens. `technical.accepted` solo significa validación técnica `pass` y dimensiones declaradas dentro de tolerancia; al usar un brief, compara contra `design_dimensions_m` si `dimensions_m` no está declarado. No significa aprobación visual o funcional. Las puntuaciones visuales se introducen manualmente en el JSON individual tras una evaluación ciega; deja `reviewers_blinded` como `null` cuando no se registró si la revisión fue ciega.
 
-`summary` agrupa por tarea, condición y serie de compatibilidad. La serie usa hash de prompt, modelo, máquina, Blender y revisión Git; devuelve `series_id`, metadatos, conteo por condición y `series_eligible` (false si faltan prompt/modelo/máquina/Blender). Así no mezcla métricas si cambia el entorno declarado. Una serie coincidente no demuestra por sí sola aislamiento metodológico: también hay que auditar notes, orden, skills usadas y revisión ciega. El resumen muestra n, mediana, mínimo y máximo de cada métrica disponible, tasa de aceptación técnica y puntuaciones visuales. Los `null` se excluyen, nunca se convierten a cero. Las carpetas `benchmarks/runs/<run_id>` contienen el registro; conserva los assets y prompts en sus rutas registradas o archívalos junto al run para reproducirlo. `time_seconds` mide pared entre los comandos `start` y `finish`, por lo que incluye tiempo de usuario/espera; compara condiciones usando el mismo procedimiento. No inicies la siguiente condición si cambian prompt, criterios, modelo, máquina o versión de Blender.
+`summary` agrupa por tarea, condición y serie de compatibilidad. La serie usa hash de prompt, modelo, máquina, Blender y revisión Git; devuelve `series_id`, metadatos, conteo por condición y `series_eligible` (false si faltan prompt/modelo/máquina/Blender). Así no mezcla métricas si cambia el entorno declarado. Una serie coincidente no demuestra por sí sola aislamiento metodológico: también hay que auditar notes, orden, skills usadas y revisión ciega. El resumen muestra n, mediana, mínimo y máximo de cada métrica disponible, tasa de aceptación técnica y puntuaciones visuales. `comparisons` expone diferencias descriptivas entre medianas de condiciones presentes en la misma tarea/serie, incluyendo el n disponible por lado. Si se proporciona `--replicate-id` igual para una repetición de distintas condiciones, también muestra sus diferencias pareadas; el ID no implica que las condiciones se hayan ejecutado en sesiones/árboles aislados. La evidencia permanece exploratoria y no demuestra significancia ni causalidad, cualquiera que sea n. Los `null` se excluyen, nunca se convierten a cero. Las carpetas `benchmarks/runs/<run_id>` contienen el registro; conserva los assets y prompts en sus rutas registradas o archívalos junto al run para reproducirlo. `time_seconds` mide pared entre los comandos `start` y `finish`, por lo que incluye tiempo de usuario/espera; compara condiciones usando el mismo procedimiento. No inicies la siguiente condición si cambian prompt, criterios, modelo, máquina o versión de Blender.
 
 ## Rúbrica visual (1–5)
 

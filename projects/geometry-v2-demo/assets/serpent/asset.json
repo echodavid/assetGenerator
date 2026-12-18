@@ -2,7 +2,7 @@
   "id": "serpent",
   "project": "geometry-v2-demo",
   "category": "creature",
-  "description": "Serpiente estilizada estática con cuerpo de barrido continuo",
+  "description": "Serpiente estilizada con cuerpo skinned, rig longitudinal e idle ondulante en loop",
   "strategy": "code",
   "dimensions_m": null,
   "seed": 0,
@@ -11,7 +11,10 @@
   "tags": [
     "serpent",
     "sweep",
-    "organic"
+    "organic",
+    "skinned",
+    "rigged",
+    "animated"
   ],
   "style": "generic-stylized",
   "approval": "draft",
@@ -25,7 +28,14 @@
     "export_scale": 1.0,
     "max_triangles": 20000,
     "max_vertices": 15000,
-    "max_objects": 64,
+    "max_texture_decoded_bytes": 33554432,
+    "max_objects": 48,
+    "max_mesh_parts": 48,
+    "max_bones": 128,
+    "max_roblox_lights": 8,
+    "max_roblox_effects": 16,
+    "max_neon_parts": 16,
+    "max_triangles_per_mesh": 20000,
     "fbx_apply_scale": "FBX_SCALE_UNITS",
     "fbx_bake_animation": false,
     "fbx_path_mode": "COPY",
@@ -33,13 +43,95 @@
     "fbx_axis_forward": "Z",
     "fbx_axis_up": "Y"
   },
-  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
   "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "gltf_animation_mode": "ACTIONS",
+  "glb_required_channels": [
+    {
+      "node": "serpent_spine_02",
+      "path": "rotation"
+    },
+    {
+      "node": "serpent_spine_06",
+      "path": "rotation"
+    }
+  ],
+  "glb_motion_requirements": [
+    {
+      "node": "serpent_spine_02",
+      "path": "rotation",
+      "minimum_step": 0.001
+    },
+    {
+      "node": "serpent_spine_06",
+      "path": "rotation",
+      "minimum_step": 0.001
+    }
+  ],
+  "skinning_check": {
+    "mesh": "serpent_body",
+    "armature": "serpent_rig",
+    "max_influences": 4,
+    "require_region_validation": true,
+    "pose_check": {
+      "frames": [
+        1,
+        7,
+        13,
+        19,
+        25
+      ],
+      "max_vertices": 10000,
+      "max_displacement_ratio": 4.0
+    }
+  },
+  "deformation_check": {
+    "object": "serpent_body",
+    "start": 1,
+    "end": 25,
+    "samples": 9,
+    "min_displacement": 0.005,
+    "require_closed": true
+  },
+  "fbx_clips": [
+    {
+      "name": "idle",
+      "start": 1,
+      "end": 25,
+      "root_motion": "in_place",
+      "action": "idle",
+      "loop": true,
+      "loop_position_tolerance": 0.001,
+      "loop_angle_tolerance": 0.01,
+      "loop_scale_tolerance": 0.001
+    }
+  ],
+  "rig_mode": "skinned",
+  "target_profile_key": "creature",
+  "target_profile_history": [
+    {
+      "from_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+      "to_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+      "from_profile_key": "creature",
+      "to_profile_key": "creature",
+      "preserved_budget_overrides": [],
+      "reset_budget_overrides": [],
+      "override_reason": null,
+      "applied_utc": "2026-12-18T17:28:40.728952+00:00"
+    }
+  ],
   "unit_scale_m": 0.28,
   "export_scale": 1.0,
   "max_triangles": 20000,
   "max_vertices": 15000,
-  "max_objects": 64,
+  "max_texture_decoded_bytes": 33554432,
+  "max_objects": 48,
+  "max_mesh_parts": 48,
+  "max_bones": 128,
+  "max_roblox_lights": 8,
+  "max_roblox_effects": 16,
+  "max_neon_parts": 16,
+  "max_triangles_per_mesh": 20000,
   "fbx_apply_scale": "FBX_SCALE_UNITS",
   "fbx_bake_animation": false,
   "fbx_path_mode": "COPY",

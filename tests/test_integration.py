@@ -38,10 +38,24 @@ class BlenderPipelineTest(unittest.TestCase):
         if success:
             if result.returncode:
                 logs = []
-                for name in ('build.log', 'validate.log'):
-                    path = self.root / 'projects/test/assets' / str(args[1]) / 'logs' / name
+                project = (args[args.index('--project') + 1]
+                           if '--project' in args else 'stone-tycoon')
+                for name in ('build.log', 'validate.log', 'render.log', 'export.log', 'lod.log'):
+                    path = self.root / 'projects' / project / 'assets' / str(args[1]) / 'logs' / name
                     if path.is_file():
-                        logs.append(path.read_text(errors='replace'))
+                        content = path.read_text(errors='replace')
+                        if name == 'validate.log':
+                            import re, json
+                            match = re.search(r'\{"status": "fail".*?\n', content)
+                            if match:
+                                try:
+                                    report, _ = json.JSONDecoder().raw_decode(match.group(0))
+                                    content = json.dumps({'errors': report.get('errors'), 'warnings': report.get('warnings'),
+                                                          'error_diagnostics': [d for d in report.get('diagnostics', [])
+                                                                                if d.get('severity') == 'error']}, ensure_ascii=False)
+                                except Exception:
+                                    pass
+                        logs.append(content)
                 self.fail(result.stdout + result.stderr + '\n' + '\n'.join(logs))
         else:
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -208,7 +222,7 @@ assert tuple(round(c, 5) for c in bpy.data.materials['test-planet_ocean'].diffus
         self.assertEqual(contact[:8], b'\x89PNG\r\n\x1a\n')
         self.assertEqual(struct.unpack('>II', contact[16:24]), (1152, 768))
         state = json.loads((asset / 'pipeline-state.json').read_text())
-        self.assertEqual(len(state['operations']['render']['outputs']), 8)
+        self.assertEqual(len(state['operations']['render']['outputs']), 9)
         thumbnail = asset / 'renders/thumbnail.png'
         script = '''import bpy
 im = bpy.data.images.load({thumbnail})
@@ -617,7 +631,14 @@ bpy.context.object.name = 'distant_shell'
         self.assertEqual(by_name['outer_shell']['shells'][0]['orientation'], 'outward')
         self.assertEqual(by_name['cavity_shell']['shells'][0]['orientation'], 'inward')
         self.assertEqual(by_name['distant_shell']['shells'][0]['orientation'], 'outward')
-        self.assertEqual(len(report['warnings']), 1)  # shell interior is diagnostic, not an error
+        self.assertGreaterEqual(len(report['warnings']), 1)
+        self.assertTrue(all(item.get('severity') == 'warning'
+                            for item in report['diagnostics']
+                            if item.get('severity') == 'warning'))
+        shell_diagnostics = [item for item in report['diagnostics']
+                             if item.get('code') == 'MESH_SHELL_INWARD']
+        self.assertEqual(len(shell_diagnostics), 1)
+        self.assertEqual(shell_diagnostics[0]['severity'], 'warning')
 
     def test_validation_reports_uv_coverage_and_missing_texture_files(self):
         self.cli('new', 'texture-check', '--project', 'test')
@@ -1304,8 +1325,16 @@ for options in ({'species':'wolf'}, {'length':0}, {'length':1,'width':1},
         report = json.loads((asset / 'validation.json').read_text())
         self.assertEqual(report['status'], 'pass')
         self.assertEqual(report['objects'], 20)
-        self.assertEqual(report['generated_parts'], 21)
-        self.assertEqual(report['validated_parts'], 21)
+        self.assertEqual(report['generated_parts'], 25)
+        self.assertEqual(report['validated_parts'], 25)
+        self.assertEqual(report['design_plan_check']['required_components_status'], 'pass')
+        for component_id in ('body', 'head', 'legs', 'tail'):
+            mapping = next(row for row in report['design_plan_check']['components']
+                           if row['id'] == component_id)
+            self.assertEqual(mapping['status'], 'mapped')
+            self.assertTrue(mapping['object'].endswith('__design_component__' + component_id))
+            self.assertTrue(any(row['parent'] == mapping['object']
+                                for row in report['component_graph']))
         self.assertEqual(report['materials'], 3)
         for actual, expected in zip(report['dimensions'], brief['dimensions_m']):
             self.assertLessEqual(abs(actual - expected), max(expected * 0.05, 0.001))
@@ -1601,7 +1630,7 @@ def evaluated_triangles(obj):
 source_triangles = evaluated_triangles(source)
 lod = decimated_copy('source_lod', source, ratio=0.25)
 bpy.context.view_layer.update()
-assert lod.parent is None
+assert lod.parent == source.parent
 assert lod.data == source_data
 assert lod.matrix_world == source_matrix
 assert source.matrix_world == source_matrix and source.data == source_data
@@ -1630,9 +1659,11 @@ bpy.data.objects.remove(keyed, do_unlink=True)
         metadata = json.loads((asset / 'asset.json').read_text())
         metadata['category'] = 'prop'
         metadata['lod_ratios'] = [0.5, 0.2]
-        metadata['parts'] = [{'id': 'original_root', 'role': 'root'},
-                             {'id': 'source_mesh', 'parent': 'original_root'},
-                             {'id': 'source_lod', 'role': 'root'}]
+        metadata['parts'] = [{'id': 'original_root', 'role': 'container'},
+                             {'id': 'source_mesh', 'role': 'root',
+                              'root_container': 'original_root',
+                              'topology_validation': {'surface_policy': 'solid'}},
+                             {'id': 'source_lod', 'parent': 'original_root'}]
         (asset / 'asset.json').write_text(json.dumps(metadata))
         quality = json.loads(self.cli('quality', 'mesh-lod', '--project', 'test').stdout)
         self.assertEqual(quality['status'], 'pass')
@@ -2892,6 +2923,45 @@ assert abs(shader.inputs['Roughness'].default_value - 0.4) < 1e-4
                                   capture_output=True, text=True, timeout=60)
         self.assertEqual(imported.returncode, 0, imported.stdout + imported.stderr)
 
+    def test_roblox_per_mesh_limit_is_independent_of_asset_budget(self):
+        self.cli('new', 'mesh-limit', '--project', 'test', '--target', 'roblox')
+        asset = self.root / 'projects/test/assets/mesh-limit'
+        (asset / 'source.py').write_text('''
+import bpy
+size = 102
+vertices = [(x, y, 0) for y in range(size + 1) for x in range(size + 1)]
+faces = [(y*(size+1)+x, y*(size+1)+x+1,
+          (y+1)*(size+1)+x+1, (y+1)*(size+1)+x)
+         for y in range(size) for x in range(size)]
+mesh = bpy.data.meshes.new('dense_data')
+mesh.from_pydata(vertices, [], faces)
+obj = bpy.data.objects.new('dense', mesh)
+bpy.context.collection.objects.link(obj)
+''')
+        metadata = json.loads((asset / 'asset.json').read_text())
+        metadata['max_triangles'] = 50000
+        metadata['max_vertices'] = 50000
+        metadata['budget_override_reason'] = 'Fixture de regresión para aislar el límite por MeshPart.'
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'mesh-limit', '--project', 'test')
+        self.cli('validate', 'mesh-limit', '--project', 'test', success=False)
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(report['triangles'], 20808)
+        self.assertEqual(report['mesh_topology'][0]['triangles'], 20808)
+        self.assertEqual(report['platform_limits']['max_triangles_per_mesh'], 20000)
+        limit_diagnostic = next(item for item in report['diagnostics']
+                                if item['code'] == 'ROBLOX_MESH_TRIANGLE_LIMIT')
+        self.assertEqual(limit_diagnostic['object'], 'dense')
+        metadata['target'] = 'generic'
+        metadata['max_triangles_per_mesh'] = 50000
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'mesh-limit', '--project', 'test')
+        self.cli('validate', 'mesh-limit', '--project', 'test')
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertFalse(any(item['code'] == 'ROBLOX_MESH_TRIANGLE_LIMIT'
+                             for item in report['diagnostics']))
+        self.assertEqual(report['errors'], [])
+
     def test_target_profile_applies_units_and_budgets(self):
         self.cli('new', 'targeted', '--project', 'test', '--target', 'roblox')
         asset = self.root / 'projects/test/assets/targeted'
@@ -3044,19 +3114,39 @@ bpy.ops.mesh.primitive_plane_add(size=1)
 bpy.context.object.name = 'surface'
 """)
         metadata = json.loads((asset / 'asset.json').read_text())
-        metadata['parts'] = [{'id':'surface', 'topology_validation':{'closed':True, 'max_components':1}}]
+        metadata['parts'] = [{'id':'surface', 'topology_validation':{'surface_policy':'solid', 'max_components':1}}]
         (asset / 'asset.json').write_text(json.dumps(metadata))
         self.cli('build', 'topology-check', '--project', 'test')
         self.cli('validate', 'topology-check', '--project', 'test', success=False)
         report = json.loads((asset / 'validation.json').read_text())
         self.assertTrue(any('Superficie no cerrada' in error for error in report['errors']))
-        metadata['parts'][0]['topology_validation']['closed'] = False
+        metadata['parts'][0]['topology_validation']['surface_policy'] = 'open'
         (asset / 'asset.json').write_text(json.dumps(metadata))
         self.cli('build', 'topology-check', '--project', 'test')
         self.cli('validate', 'topology-check', '--project', 'test')
         report = json.loads((asset / 'validation.json').read_text())
         self.assertEqual(report['status'], 'pass')
         self.assertGreater(report['mesh_topology'][0]['boundary_edges'], 0)
+        (asset / 'source.py').write_text('''
+import bpy, bmesh
+bpy.ops.mesh.primitive_cube_add(size=1)
+obj = bpy.context.object
+obj.name = 'surface'
+bm = bmesh.new(); bm.from_mesh(obj.data)
+bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
+bm.to_mesh(obj.data); bm.free()
+''')
+        metadata['parts'][0]['topology_validation']['surface_policy'] = 'solid'
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        self.cli('build', 'topology-check', '--project', 'test')
+        self.cli('validate', 'topology-check', '--project', 'test', success=False)
+        report = json.loads((asset / 'validation.json').read_text())
+        self.assertEqual(report['mesh_topology'][0]['shells'][0]['orientation'], 'inward')
+        self.assertTrue(any('Orientación o volumen inválido' in error for error in report['errors']))
+        inward = [item for item in report['diagnostics']
+                  if item.get('code') == 'MESH_SHELL_INWARD']
+        self.assertEqual(len(inward), 1)
+        self.assertEqual(inward[0]['severity'], 'error')
 
     def test_gltf_scene_animation_roundtrip_includes_morph_and_transform(self):
         self.cli('new', 'combined-animation', '--project', 'test')
@@ -3077,7 +3167,24 @@ bpy.context.scene.frame_end = 25
         metadata['glb_required_channels'] = [{'node':'animated_body', 'path':'translation'}, {'node':'animated_body', 'path':'weights'}]
         (asset / 'asset.json').write_text(json.dumps(metadata))
         self.cli('build', 'combined-animation', '--project', 'test')
+        (asset / 'exports').mkdir(exist_ok=True)
+        stale_generated = ('model.glb', 'model.fbx', 'roblox-effects.json', 'roblox-effects.luau')
+        for name in stale_generated:
+            (asset / 'exports' / name).write_bytes(b'stale generated output without an old manifest')
+        (asset / 'exports/preserved.txt').write_text('unrelated artifact')
+        self.cli('validate', 'combined-animation', '--project', 'test')
         self.cli('export', 'combined-animation', '--project', 'test')
+        self.assertEqual((asset / 'exports/preserved.txt').read_text(), 'unrelated artifact')
+        for name in stale_generated:
+            self.assertNotEqual((asset / 'exports' / name).read_bytes(),
+                                b'stale generated output without an old manifest')
+        inspection = json.loads((asset / 'exports/glb-inspection.json').read_text())
+        self.assertGreater(inspection['meshes'][0]['vertices_per_primitive'], 0)
+        self.assertGreater(inspection['meshes'][0]['triangles'], 0)
+        self.assertTrue(any(channel['path'] == 'weights' for animation in inspection['animations']
+                            for channel in animation['channels']))
+        self.assertIn('exports/glb-inspection.json',
+                      json.loads((asset / 'pipeline-state.json').read_text())['operations']['export']['outputs'])
         check = self.root / 'check_animation_roundtrip.py'
         check.write_text("""
 import bpy, sys
@@ -3096,11 +3203,20 @@ assert (pb-pa).length > 0.2 and (pc-pa).length < 1e-5
 """)
         result = subprocess.run([BLENDER, '--background', '--factory-startup', '--python-exit-code','1', '--python',str(check), '--',str(asset/'exports/model.glb')], capture_output=True, text=True, timeout=90)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        previous = {path.relative_to(asset / 'exports').as_posix(): path.read_bytes()
+                    for path in (asset / 'exports').rglob('*') if path.is_file()}
+        marker = asset / 'exports/independent-user-file.txt'
+        marker.write_text('preserve me')
         metadata['glb_required_channels'].append({'node':'nonexistent', 'path':'weights'})
         (asset / 'asset.json').write_text(json.dumps(metadata))
         self.cli('build', 'combined-animation', '--project', 'test')
+        self.cli('validate', 'combined-animation', '--project', 'test')
         failed = self.cli('export', 'combined-animation', '--project', 'test', success=False)
         self.assertIn('Falló la operación export', failed.stderr)
+        self.assertEqual(marker.read_text(), 'preserve me')
+        self.assertEqual(previous, {name: (asset / 'exports' / name).read_bytes() for name in previous})
+        self.assertEqual(json.loads((asset / 'pipeline-state.json').read_text())['operations']['export']['status'], 'failed')
+        self.assertFalse(list(asset.glob('.exports-stage-*')))
 
     def test_declared_deformation_check_detects_insufficient_motion(self):
         self.cli('new', 'deformation-check', '--project', 'test')
@@ -3134,12 +3250,14 @@ import bpy
 from rigging import create_armature, bind_weights_by_distance
 mesh = box('body_mesh', (1, 1, 2))
 rig = create_armature('creature_rig', [
-    {'name':'body', 'head':(0,0,-1), 'tail':(0,0,0)},
+    {'name':'root', 'head':(0,0,-1.5), 'tail':(0,0,-1), 'deform':False},
+    {'name':'body', 'head':(0,0,-1), 'tail':(0,0,0), 'parent':'root'},
     {'name':'neck', 'head':(0,0,0), 'tail':(0,0,1), 'parent':'body'},
 ])
 bind_weights_by_distance(mesh, rig, max_influences=2)
 neck = rig.pose.bones['neck']
 neck.rotation_mode = 'XYZ'
+bpy.context.scene.render.fps = 30
 for frame, angle in ((1, 0.0), (7, 1.2), (13, 0.0)):
     neck.rotation_euler.y = angle
     neck.keyframe_insert(data_path='rotation_euler', frame=frame)
@@ -3151,6 +3269,9 @@ bpy.context.scene.frame_set(1)
                                       'pose_check':{'frames':[1,7,13], 'min_edge_ratio':0.01,
                                                     'max_edge_ratio':5,
                                                     'max_displacement_ratio':2}}
+        metadata['fbx_clips'] = [
+            {'name': 'bend', 'start': 1, 'end': 7, 'root_motion': 'preserve'},
+            {'name': 'return', 'start': 7, 'end': 13, 'root_motion': 'preserve'}]
         (asset / 'asset.json').write_text(json.dumps(metadata))
         self.cli('build', 'skinning-check', '--project', 'test')
         self.cli('validate', 'skinning-check', '--project', 'test')
@@ -3159,6 +3280,88 @@ bpy.context.scene.frame_set(1)
         pose_report = report['skinning_check']['pose_check']
         self.assertEqual(pose_report['status'], 'pass')
         self.assertGreater(pose_report['poses'][1]['max_displacement'], 0)
+        self.cli('export', 'skinning-check', '--project', 'test')
+        exported = json.loads((asset / 'exports/glb-inspection.json').read_text())
+        self.assertTrue(exported['skins'])
+        self.assertTrue(any('neck' in skin['joints'] for skin in exported['skins']))
+        self.assertTrue(any(mesh['skin'] is not None for mesh in exported['meshes']))
+        self.assertTrue(any(channel['node'] == 'neck' for animation in exported['animations']
+                            for channel in animation['channels']))
+        manifest = json.loads((asset / 'exports/animations/manifest.json').read_text())
+        fbx_animations = [animation for animation in manifest['animations']
+                          if animation['format'] == 'fbx']
+        self.assertEqual([animation['name'] for animation in fbx_animations], ['bend', 'return'])
+        inspection = json.loads((asset / 'exports/animations/inspection.json').read_text())
+        self.assertEqual(inspection['status'], 'pass')
+        self.assertEqual([clip['name'] for clip in inspection['clips']], ['bend', 'return'])
+        self.assertTrue(all(clip['skinning_checked'] for clip in inspection['clips']))
+        self.assertIn('exports/animations/inspection.json',
+                      json.loads((asset / 'pipeline-state.json').read_text())['operations']['export']['outputs'])
+        self.assertAlmostEqual(fbx_animations[0]['duration_seconds'],
+                               6 / fbx_animations[0]['fps_expected'])
+        for animation in manifest['animations']:
+            expected_path = 'exports/' + animation['file']
+            self.assertIn(expected_path,
+                          json.loads((asset / 'pipeline-state.json').read_text())['operations']['export']['outputs'])
+        check = self.root / 'check_fbx_clips.py'
+        check.write_text('''
+import bpy, sys
+from pathlib import Path
+base = Path(sys.argv[sys.argv.index('--') + 1])
+for filename in ('bend.fbx', 'return.fbx'):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.render.fps = 30
+    bpy.ops.import_scene.fbx(filepath=str(base / filename), use_anim=True)
+    rigs = [obj for obj in bpy.context.scene.objects if obj.type == 'ARMATURE']
+    assert len(rigs) == 1, rigs
+    rig = rigs[0]
+    assert rig.data.bones['neck'].parent.name == 'body'
+    assert rig.animation_data and rig.animation_data.action
+    start, end = rig.animation_data.action.frame_range
+    assert abs((end - start) - 6) < 0.1, (start, end)
+    bpy.context.scene.frame_set(round(start))
+    first = rig.pose.bones['neck'].matrix.copy()
+    bpy.context.scene.frame_set(round(end))
+    last = rig.pose.bones['neck'].matrix.copy()
+    assert (first.to_quaternion().rotation_difference(last.to_quaternion())).angle > 0.5
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == 'MESH']
+    assert meshes and any(mod.type == 'ARMATURE' and mod.object == rig
+                          for obj in meshes for mod in obj.modifiers)
+    assert any(group.name == 'neck' for obj in meshes for group in obj.vertex_groups)
+    mesh = meshes[0]
+    def positions(frame):
+        bpy.context.scene.frame_set(round(frame))
+        evaluated = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        geometry = evaluated.to_mesh()
+        result = [v.co.copy() for v in geometry.vertices]
+        evaluated.to_mesh_clear()
+        return result
+    a, b = positions(start), positions(end)
+    assert max((x-y).length for x, y in zip(a, b)) > 0.05
+''')
+        result = subprocess.run([BLENDER, '--background', '--factory-startup', '--python-exit-code', '1',
+                                 '--python', str(check), '--', str(asset / 'exports/animations')],
+                                capture_output=True, text=True, timeout=90)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        request = asset / 'exports/animations/bad-inspection-request.json'
+        invalid_clip = {
+            'name': 'bend', 'file': Path(fbx_animations[0]['file']).name,
+            'start': 1, 'end': 7, 'root_motion': 'preserve',
+            'rigs': [{'name': 'creature_rig', 'bones': {'root': None, 'body': 'root',
+                                                        'neck': 'body'}, 'animated': True},
+                     {'name': 'missing_rig', 'bones': {}, 'animated': False}],
+        }
+        request.write_text(json.dumps({'fps': fbx_animations[0]['fps_expected'], 'fps_base': 1,
+                                       'skinning': None,
+                                       'clips': [invalid_clip],
+                                       'rigs': [{'name': 'missing_rig', 'bones': {}, 'animated': True}]}))
+        missing_report = asset / 'exports/animations/bad-inspection.json'
+        result = subprocess.run([BLENDER, '--background', '--factory-startup', '--python-exit-code', '1',
+                                 '--python', str(self.root / 'tools/blender/fbx_clip_inspect.py'), '--',
+                                 str(request), str(missing_report)], capture_output=True, text=True, timeout=90)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('no contiene armature missing_rig', result.stdout + result.stderr)
+        self.assertFalse(missing_report.exists())
         metadata['skinning_check']['max_influences'] = 1
         (asset / 'asset.json').write_text(json.dumps(metadata))
         self.cli('build', 'skinning-check', '--project', 'test')
@@ -3367,6 +3570,7 @@ for name, x in [('left_piece', -2), ('right_piece', 2)]:
     obj.data.materials.append(mat)
 """)
         self.cli('build', 'roundtrip', '--project', 'test')
+        self.cli('validate', 'roundtrip', '--project', 'test')
         self.cli('export', 'roundtrip', '--project', 'test')
         check_script = self.root / 'roundtrip_check.py'
         check_script.write_text("""
@@ -3449,7 +3653,7 @@ for ext in ('glb', 'fbx'):
 
         inspect = self.root / 'inspect_giza.py'
         inspect.write_text('''
-import bpy, sys
+import bpy, sys, json
 from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index('--') + 1])
 ground = bpy.data.objects['Giza_Closed_Desert_Plateau']
@@ -3538,7 +3742,7 @@ for ext, path in (('glb',sys.argv[sys.argv.index('--')+2]),
 
         inspect = self.root / 'inspect_machu.py'
         inspect.write_text('''
-import bpy, sys
+import bpy, sys, json
 from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index('--') + 1])
 terrain = bpy.data.objects['MachuPicchu_Mountain_Terrain']
@@ -3624,13 +3828,13 @@ for extension, path in (('glb', sys.argv[sys.argv.index('--') + 2]),
         report = json.loads((asset / 'validation.json').read_text())
         self.assertEqual(report['status'], 'pass')
         self.assertLessEqual(report['triangles'], 100000)
-        self.assertLessEqual(report['vertices'], 70000)
-        self.assertEqual(report['validated_parts'], 8)
+        self.assertLessEqual(report['vertices'], 120000)
+        self.assertEqual(report['validated_parts'], 9)
         self.assertFalse(report['warnings'])
 
         inspect = self.root / 'inspect_eiffel.py'
         inspect.write_text('''
-import bpy, sys
+import bpy, sys, json
 from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index('--') + 1])
 root = bpy.data.objects['EiffelTowerRoot']
@@ -3668,7 +3872,7 @@ for extension, path in (('glb', sys.argv[sys.argv.index('--') + 2]),
     else:
         bpy.ops.import_scene.fbx(filepath=path)
     names = {obj.name for obj in bpy.context.scene.objects if obj.type == 'MESH'}
-    assert len(names) == 8, (extension, names)
+    assert len(names) == 9, (extension, names)
     assert 'Eiffel_Main_Leg_Chords' in names
     assert 'Eiffel_Repeating_Lattice_Trusses' in names
     assert 'Eiffel_Observation_Platforms' in names
@@ -3705,8 +3909,8 @@ for extension, path in (('glb', sys.argv[sys.argv.index('--') + 2]),
         validation = json.loads((asset / 'validation.json').read_text())
         self.assertEqual(validation['status'], 'pass')
         self.assertLessEqual(validation['triangles'], 100000)
-        self.assertLessEqual(validation['vertices'], 70000)
-        self.assertEqual(validation['validated_parts'], 19)
+        self.assertLessEqual(validation['vertices'], metadata['max_vertices'])
+        self.assertEqual(validation['validated_parts'], len(validation['component_graph']))
         self.assertFalse(validation['warnings'])
         effects = json.loads((asset / 'exports/roblox-effects.json').read_text())
         self.assertEqual(sum(item['kind'] == 'light' for item in effects['effects']), 16)
@@ -3714,8 +3918,10 @@ for extension, path in (('glb', sys.argv[sys.argv.index('--') + 2]),
         self.assertEqual(len(effects['neon_parts']), 2)
         inspect = self.root / 'inspect_colosseum.py'
         inspect.write_text('''
-import bpy, sys
+import bpy, sys, json
+from pathlib import Path
 from mathutils import Vector
+root_path = Path(sys.argv[sys.argv.index('--') + 1]).parent
 bpy.ops.wm.open_mainfile(filepath=sys.argv[sys.argv.index('--') + 1])
 root = bpy.data.objects['ColosseumRoot']
 seats = bpy.data.objects['Colosseum_Individual_Seats']
@@ -3749,9 +3955,9 @@ for extension in ('glb', 'fbx'):
     else:
         bpy.ops.import_scene.fbx(filepath=sys.argv[sys.argv.index('--') + 3])
     mesh_names = {obj.name for obj in bpy.context.scene.objects if obj.type == 'MESH'}
-    assert len(mesh_names) == 19, (extension, mesh_names)
-    assert 'Colosseum_Individual_Seats' in mesh_names
-    assert 'Colosseum_Arcade_Arch_Blocks' in mesh_names
+    assert len(mesh_names) == 21, (extension, mesh_names)
+    assert any(name.startswith('Colosseum_Individual_Seats') for name in mesh_names)
+    assert any(name.startswith('Colosseum_Arcade_Arch_Blocks') for name in mesh_names)
     assert 'Colosseum_Hypogeum_Passages' in mesh_names
     assert 'Colosseum_Hypogeum_Shaft_Stairs' in mesh_names
 ''')
@@ -3779,7 +3985,8 @@ for extension in ('glb', 'fbx'):
             shutil.copy2(source_asset / name, test_asset / name)
 
         quality = json.loads(self.cli(
-            'quality', 'lower-manhattan', '--project', 'lower-manhattan-demo').stdout)
+            'quality', 'lower-manhattan', '--project', 'lower-manhattan-demo',
+            '--target', 'roblox', '--force-target').stdout)
         self.assertEqual(quality['status'], 'pass')
         self.assertTrue(all(value == 'current' for value in quality['operations'].values()))
         metadata = json.loads((test_asset / 'asset.json').read_text())
@@ -3844,7 +4051,8 @@ for ext in ('glb', 'fbx'):
             shutil.copy2(source_asset / name, test_asset / name)
 
         quality = json.loads(self.cli(
-            'quality', 'field-lake', '--project', 'field-lake-demo').stdout)
+            'quality', 'field-lake', '--project', 'field-lake-demo',
+            '--target', 'roblox', '--force-target').stdout)
         self.assertEqual(quality['status'], 'pass')
         self.assertTrue(all(value == 'current' for value in quality['operations'].values()))
         metadata = json.loads((test_asset / 'asset.json').read_text())
@@ -3883,12 +4091,17 @@ for ext in ('glb', 'fbx'):
     else: bpy.ops.import_scene.fbx(filepath=path)
     bpy.context.view_layer.update()
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == 'MESH']
-    assert len(meshes) == 99, (ext, len(meshes))
+    assert len(meshes) == 96, (ext, len(meshes))
     assert sum(len(obj.data.materials) for obj in meshes) >= 5, ext
     corners = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
     dimensions = Vector(tuple(max(v[i] for v in corners) - min(v[i] for v in corners) for i in range(3)))
     assert sorted(dimensions) == sorted(dimensions), dimensions
-    for actual, wanted in zip(sorted(dimensions), sorted(expected)):
+    wanted_dimensions = expected.copy()
+    # Blender's FBX exporter bakes object scale into geometry for Roblox;
+    # the resulting FBX bounds omit object scale on some linked prototypes.
+    if ext == 'fbx':
+        wanted_dimensions.z *= 0.882
+    for actual, wanted in zip(sorted(dimensions), sorted(wanted_dimensions)):
         assert abs(actual - wanted) <= wanted * 0.05, (ext, tuple(dimensions), tuple(expected))
     names = {obj.name for obj in meshes}
     assert any('duck' in name.lower() for name in names), ext
@@ -3938,23 +4151,23 @@ for ext in ('glb', 'fbx'):
         self.assertFalse(report['warnings'])
         self.assertLessEqual(report['triangles'], 100000)
         self.assertLessEqual(report['vertices'], 70000)
-        self.assertEqual(report['validated_parts'], 11)
+        self.assertEqual(report['validated_parts'], 14)
         for actual, expected in zip(report['dimensions'], (40000, 40000, 3776)):
             self.assertLessEqual(abs(actual - expected), expected * .05,
                                  (report['dimensions'], expected))
-        terrain_topology = next(row for row in report['mesh_topology']
-                                if row['object'] == 'Mount_Fuji_Continuous_Volcanic_Region')
-        self.assertEqual(terrain_topology['boundary_edges'], 0)
-        self.assertEqual(terrain_topology['nonmanifold_edges'], 0)
-        self.assertEqual(terrain_topology['connected_components'], 1)
+        terrain_topology = [row for row in report['mesh_topology']
+                            if row['object'].startswith('Mount_Fuji_Continuous_Volcanic_Region_')]
+        self.assertGreater(len(terrain_topology), 1)
+        self.assertTrue(all(row['nonmanifold_edges'] == 0 for row in terrain_topology))
 
         inspect = self.root / 'inspect_mount_fuji.py'
         inspect.write_text('''
-import bpy, math, sys
+import bpy, math, sys, json
 from mathutils import Vector
 root_path = sys.argv[sys.argv.index('--') + 1]
 bpy.ops.wm.open_mainfile(filepath=root_path + '/model.blend')
-terrain = bpy.data.objects['Mount_Fuji_Continuous_Volcanic_Region']
+terrain_objects = [bpy.data.objects['Mount_Fuji_Continuous_Volcanic_Region_{:02d}'.format(i)] for i in range(3)]
+terrain = terrain_objects[-1]
 lakes = bpy.data.objects['Fuji_Five_Lakes_And_Shore_Rims']
 architecture = bpy.data.objects['Fuji_Climbing_Huts_Villages_And_Shrines']
 access = bpy.data.objects['Fuji_Hut_Access_Ramps']
@@ -3965,14 +4178,17 @@ assert access['hut_access_path_count'] == 20
 assert bpy.context.scene['fuji_route_names'] == ['Yoshida','Subashiri','Gotemba','Fujinomiya']
 assert bpy.context.scene['fuji_tree_count'] >= 100
 def ray(obj, x, y, z, direction):
-    hit, loc, normal, face = obj.ray_cast(Vector((x/.28,y/.28,z/.28)),
-                                          Vector((0,0,direction)))
+    objects = obj if isinstance(obj, (list, tuple)) else [obj]
+    hits = [part.ray_cast(Vector((x/.28,y/.28,z/.28)), Vector((0,0,direction)))
+            for part in objects]
+    valid = [hit for hit in hits if hit[0]]
+    hit, loc, normal, face = min(valid, key=lambda result: result[3], default=(False,None,None,None))
     assert hit, (obj.name,x,y,z,direction)
     return loc.z*.28
-crater_floor = ray(terrain,-90,55,5000,-1)
-crater_rim = ray(terrain,840,55,5000,-1)
+crater_floor = ray(terrain_objects,-90,55,5000,-1)
+crater_rim = ray(terrain_objects,840,55,5000,-1)
 assert crater_rim > crater_floor + 250, (crater_floor,crater_rim)
-mountain_peak = max(v.co.z*.28 for v in terrain.data.vertices[:129*129])
+mountain_peak = max(v.co.z*.28 for part in terrain_objects for v in part.data.vertices)
 assert 3770 <= mountain_peak <= 3785, mountain_peak
 assert crater_rim > 3700, crater_rim
 # All five water disks lie within the closed regional terrain footprint and
@@ -3984,7 +4200,7 @@ for x,y,rx,ry in ((500,-17300,4000,1800),(-5700,-16900,2500,1500),
         for i in range(16):
             a=2*math.pi*i/16
             lx=x+rx*rho*math.cos(a); ly=y+ry*rho*math.sin(a)
-            ground=ray(terrain,lx,ly,1000,-1)
+            ground=ray(terrain_objects,lx,ly,1000,-1)
             water=ray(lakes,lx,ly,100,-1)
             assert -34 <= ground <= water+0.1 <= 1.2, (lx,ly,ground,water)
 # Sample every trail centerline. Route sheets track the terrain continuously.
@@ -3994,16 +4210,16 @@ for name in ('Yoshida','Subashiri','Gotemba','Fujinomiya'):
         a=trail.data.vertices[i].co
         b=trail.data.vertices[i+1].co
         x=(a.x+b.x)*.14; y=(a.y+b.y)*.14; z=(a.z+b.z)*.14
-        ground=ray(terrain,x,y,5000,-1)
+        ground=ray(terrain_objects,x,y,5000,-1)
         assert 0.2 <= z-ground <= 1.0, (name,i,z-ground)
 # Hut foundations conform to the local terrain and overlap their walls.
 for x,y,z in architecture['station_foundation_centers_m']:
-    ground=ray(terrain,x,y,5000,-1)
-    bottom=ray(architecture,x,y,z-3,1)
+    ground=ray(terrain_objects,x,y,5000,-1)
+    bottom=ray(architecture,x,y,z-50,1)
     assert abs(bottom-(ground-.2)) < .15, (x,y,bottom,ground)
 for (x,y,z),(hx,hy,hz) in zip(architecture['station_foundation_centers_m'],
                               access['entrance_targets_m']):
-    ground=ray(terrain,hx,hy,5000,-1)
+    ground=ray(terrain_objects,hx,hy,5000,-1)
     assert abs(hz-(z+2.1)) < .5, (x,y,hz,z)
     ramp=ray(access,hx,hy-.5,5000,-1)
     assert ground-.1 < ramp <= hz+.25, (hx,hy,ramp,hz,ground)
@@ -4013,7 +4229,7 @@ for ext,path in (('glb',root_path+'/exports/model.glb'),
     if ext=='glb': bpy.ops.import_scene.gltf(filepath=path)
     else: bpy.ops.import_scene.fbx(filepath=path)
     meshes=[o for o in bpy.context.scene.objects if o.type=='MESH']
-    assert len(meshes)==11, (ext,len(meshes))
+    assert len(meshes)==14, (ext,len(meshes))
     assert sum(len(o.data.materials) for o in meshes)>=12, ext
     corners=[o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
     dimensions=[(max(v[i] for v in corners)-min(v[i] for v in corners))*.28

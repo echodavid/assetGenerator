@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:universal-3d-studio:schema:animation-manifest:1",
+  "title": "Asset animation upload manifest",
+  "type": "object",
+  "required": ["schema_version", "asset_id", "player_module", "status", "animations", "limitations"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "asset_id": {"type": "string", "minLength": 1},
+    "player_module": {"const": "animation-player.luau"},
+    "status": {"enum": ["pending_studio_upload", "no_animations"]},
+    "animations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["logical_id", "name", "format", "file", "file_bytes", "file_sha256", "duration_seconds", "looped", "resource_id", "status", "verification"],
+        "properties": {
+          "logical_id": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1},
+          "format": {"enum": ["glb", "fbx"]},
+          "file": {"type": "string", "minLength": 1},
+          "file_bytes": {"type": "integer", "minimum": 1},
+          "file_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "duration_seconds": {"type": "number", "minimum": 0},
+          "fps_expected": {"type": "number", "exclusiveMinimum": 0},
+          "time_origin_seconds": {"type": "number"},
+          "time_range_seconds": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+          "looped": {"type": "boolean"},
+          "channels": {"type": "integer", "minimum": 0},
+          "verification": {"type": "object", "required": ["round_trip_status", "binding_count", "verified_binding_count", "bindings", "frame_range"], "properties": {
+            "round_trip_status": {"enum": ["verified_in_glb", "pass", "partial", "not_checked"]},
+            "binding_count": {"type": "integer", "minimum": 0},
+            "verified_binding_count": {"type": "integer", "minimum": 0},
+            "bindings": {"type": "array", "items": {"type": "object", "required": ["source_node", "source_node_index", "path", "round_trip_status"], "properties": {
+              "source_node": {"type": "string", "minLength": 1},
+              "source_node_index": {"type": ["integer", "null"], "minimum": 0},
+              "path": {"enum": ["location", "translation", "rotation", "rotation_euler", "rotation_quaternion", "scale", "weights"]},
+              "round_trip_status": {"enum": ["verified_in_glb", "verified_in_fbx_round_trip", "comparison_failed", "source_channel_unresolved", "not_checked"]}
+            }, "additionalProperties": false}},
+            "frame_range": {"type": ["object", "null"]}
+          }, "additionalProperties": false},
+          "resource_id": {"type": "null"},
+          "status": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "limitations": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "additionalProperties": false
+}

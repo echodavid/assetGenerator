@@ -13,6 +13,25 @@ spec = importlib.util.spec_from_file_location('studio', path)
 studio = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(studio)
 
+surface_policy_path = Path(__file__).resolve().parents[1] / 'tools' / 'blender' / 'surface_policy.py'
+surface_policy_spec = importlib.util.spec_from_file_location('surface_policy', surface_policy_path)
+surface_policy = importlib.util.module_from_spec(surface_policy_spec)
+surface_policy_spec.loader.exec_module(surface_policy)
+
+
+class SurfacePolicyDiagnosticTest(unittest.TestCase):
+    def test_missing_policy_is_warning_until_mesh_is_explicitly_mapped(self):
+        warning = surface_policy.missing_surface_policy_diagnostic(
+            'roblox', 'surface', 'unclassified', set())
+        self.assertEqual(warning['severity'], 'warning')
+        error = surface_policy.missing_surface_policy_diagnostic(
+            'roblox', 'surface', 'unclassified', {'surface'})
+        self.assertEqual(error['severity'], 'error')
+        self.assertIsNone(surface_policy.missing_surface_policy_diagnostic(
+            'roblox', 'surface', 'open', {'surface'}))
+        self.assertIsNone(surface_policy.missing_surface_policy_diagnostic(
+            'generic', 'surface', 'unclassified', {'surface'}))
+
 class NamesTest(unittest.TestCase):
     def test_valid_names(self):
         self.assertEqual(studio.name('industrial-01'), 'industrial-01')
@@ -21,6 +40,81 @@ class NamesTest(unittest.TestCase):
         for value in ('../other', 'a/b', '', 'A', 'a--b'):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 studio.name(value)
+
+class BakedTextureBindingTest(unittest.TestCase):
+    def setUp(self):
+        self.object_record = {'object': 'atlas_mesh', 'uv_texcoord_index': 1}
+        self.map_record = {'file': 'mesh-001-base_color.png', 'sha256': 'a' * 64,
+                           'gltf_channel': 'base_color',
+                           'glb_binding': {'texcoord': 1, 'slot': 'base_color',
+                                           'channel': 'base_color'}}
+        self.packaged_map = {'sha256': 'a' * 64}
+
+    def test_accepts_the_declared_uv_set_and_glb_slot(self):
+        studio.validate_baked_texture_binding(
+            self.object_record, self.map_record, self.packaged_map,
+            'mesh-001-base_color.png', 'base_color')
+
+    def test_rejects_a_glb_binding_to_a_different_uv_set(self):
+        self.map_record['glb_binding']['texcoord'] = 0
+        with self.assertRaisesRegex(RuntimeError, 'UV/GLB/inventario'):
+            studio.validate_baked_texture_binding(
+                self.object_record, self.map_record, self.packaged_map,
+                'mesh-001-base_color.png', 'base_color')
+
+class AnimationVerificationTest(unittest.TestCase):
+    def test_accepts_complete_glb_channel_evidence(self):
+        studio.validate_animation_verification({
+            'format': 'glb', 'channels': 1, 'time_origin_seconds': 0.25,
+            'time_range_seconds': [0.25, 1.25], 'duration_seconds': 1.0,
+            'verification': {'binding_count': 1, 'verified_binding_count': 1,
+                             'round_trip_status': 'verified_in_glb',
+                             'bindings': [{'round_trip_status': 'verified_in_glb'}]}})
+
+    def test_rejects_glb_manifest_that_omits_an_inspected_channel(self):
+        with self.assertRaisesRegex(RuntimeError, 'no conserva todos sus canales'):
+            studio.validate_animation_verification({
+                'format': 'glb', 'channels': 2,
+                'verification': {'binding_count': 1, 'verified_binding_count': 1,
+                                 'round_trip_status': 'verified_in_glb',
+                                 'bindings': [{'round_trip_status': 'verified_in_glb'}]}})
+
+    def test_rejects_glb_duration_that_disagrees_with_source_time_range(self):
+        with self.assertRaisesRegex(RuntimeError, 'origen o duración'):
+            studio.validate_animation_verification({
+                'format': 'glb', 'channels': 1, 'time_origin_seconds': 0.0,
+                'time_range_seconds': [0.25, 1.25], 'duration_seconds': 1.0,
+                'verification': {'binding_count': 1, 'verified_binding_count': 1,
+                                 'round_trip_status': 'verified_in_glb',
+                                 'bindings': [{'round_trip_status': 'verified_in_glb'}]}})
+
+    def test_animation_manifest_schema_accepts_gltf_channel_paths(self):
+        from jsonschema import Draft202012Validator
+        schema = json.loads((path.parents[1] / 'schemas' /
+                             'animation-manifest.schema.json').read_text())
+        sample = {'schema_version': 1, 'asset_id': 'test',
+                  'player_module': 'animation-player.luau',
+                  'status': 'pending_studio_upload',
+                  'animations': [{'logical_id': 'anim-test', 'name': 'idle', 'format': 'glb',
+                      'file': 'model.glb', 'file_bytes': 1, 'file_sha256': 'a' * 64,
+                      'duration_seconds': 1, 'looped': False, 'resource_id': None,
+                      'status': 'pending_upload_or_studio_binding', 'channels': 1,
+                      'time_origin_seconds': 0.0, 'time_range_seconds': [0.0, 1.0],
+                      'verification': {'round_trip_status': 'verified_in_glb',
+                          'binding_count': 1, 'verified_binding_count': 1,
+                          'bindings': [{'source_node': 'Node_0', 'source_node_index': 0,
+                                        'path': 'translation',
+                                        'round_trip_status': 'verified_in_glb'}],
+                          'frame_range': None}}],
+                  'limitations': ['pending Studio']}
+        errors = list(Draft202012Validator(schema).iter_errors(sample))
+        self.assertEqual(errors, [])
+
+    def test_creature_uses_its_own_roblox_budget(self):
+        creature = studio.target_profile('roblox', 'creature')
+        generic = studio.target_profile('roblox', 'unknown')
+        self.assertEqual(creature['max_objects'], 48)
+        self.assertEqual(generic['max_objects'], 64)
 
 class CatalogDimensionTest(unittest.TestCase):
     def test_catalog_search_ignores_diacritics_but_keeps_enye_distinct(self):
@@ -284,6 +378,29 @@ class VisualReviewTest(unittest.TestCase):
                     studio.parse_visual_scores(invalid)
 
 class MetadataTest(unittest.TestCase):
+    def apply_current_profile(self, metadata):
+        profile_path = studio.ROOT / 'config' / 'targets' / 'roblox.json'
+        profile = studio.target_profile('roblox', metadata.get('category'))
+        metadata.update({key: value for key, value in profile.items() if value is not None})
+        metadata['target_profile_values'] = {
+            key: value for key, value in profile.items() if value is not None}
+        metadata['target_profile_sha256'] = studio.file_hash(profile_path)
+        metadata['target_profile_key'] = metadata.get('category')
+        return metadata
+
+    def test_gltf_animation_mode_is_restricted_to_supported_export_modes(self):
+        with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
+            asset = Path(temp) / 'project' / 'assets' / 'thing'
+            asset.mkdir(parents=True)
+            target = asset / 'asset.json'
+            base = {'id': 'thing', 'project': 'project'}
+            for mode in ('ACTIONS', 'NLA_TRACKS', 'SCENE'):
+                target.write_text(json.dumps(dict(base, gltf_animation_mode=mode)))
+                self.assertEqual(studio.check_metadata(asset)['gltf_animation_mode'], mode)
+            target.write_text(json.dumps(dict(base, gltf_animation_mode='SPLIT_EVERYTHING')))
+            with self.assertRaises(ValueError):
+                studio.check_metadata(asset)
+
     def test_metadata_validation_and_backwards_compatibility(self):
         with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
             asset = Path(temp) / 'project' / 'assets' / 'thing'
@@ -300,6 +417,10 @@ class MetadataTest(unittest.TestCase):
                 dict(metadata, unit_scale_m=0), dict(metadata, export_scale=float('nan')),
                 dict(metadata, fbx_embed_textures=True, fbx_path_mode='AUTO'),
                 dict(metadata, fbx_axis_forward='X', fbx_axis_up='-X'),
+                dict(metadata, fbx_clips=[{'name':'../bad', 'start':1, 'end':7, 'root_motion':'preserve'}]),
+                dict(metadata, fbx_clips=[{'name':'idle', 'start':7, 'end':1, 'root_motion':'preserve'}]),
+                dict(metadata, fbx_clips=[{'name':'idle', 'start':1, 'end':7, 'root_motion':'preserve'},
+                                          {'name':'idle', 'start':7, 'end':13, 'root_motion':'preserve'}]),
                 dict(metadata, max_triangles=0), dict(metadata, max_vertices=True),
                 dict(metadata, max_objects=0), dict(metadata, tags=['']),
                 dict(metadata, lod_ratios=[0.5, 0.6]),
@@ -325,6 +446,66 @@ class MetadataTest(unittest.TestCase):
             for data in invalid:
                 with self.subTest(data=data), self.assertRaises(ValueError):
                     check(data)
+
+    def test_rigid_rig_requires_motion_and_positive_motion_gate(self):
+        with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
+            asset = Path(temp) / 'project' / 'assets' / 'rig'
+            asset.mkdir(parents=True)
+            target = asset / 'asset.json'
+            base = self.apply_current_profile({'id': 'rig', 'project': 'project', 'target': 'roblox',
+                    'rig_mode': 'rigid',
+                    'roblox_joints': [{'id': 'hinge', 'class': 'WeldConstraint',
+                                       'part0': 'base', 'part1': 'door'}]})
+            valid_motion = {'joints': ['door'], 'frames': [1, 2],
+                            'expected_rotation': 0.1,
+                            'require_all_joints_move': True}
+            target.write_text(json.dumps(dict(base, motion_check=valid_motion)))
+            self.assertEqual(studio.check_metadata(asset)['rig_mode'], 'rigid')
+            invalid = [
+                base,
+                dict(base, motion_check=dict(valid_motion, expected_rotation=0)),
+                dict(base, motion_check=dict(valid_motion, require_all_joints_move=False)),
+            ]
+            for data in invalid:
+                target.write_text(json.dumps(data))
+                with self.subTest(data=data), self.assertRaises(ValueError):
+                    studio.check_metadata(asset)
+
+    def test_motor6d_rig_requires_glb_transform_channels_for_endpoints(self):
+        with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
+            asset = Path(temp) / 'project' / 'assets' / 'rig'
+            asset.mkdir(parents=True)
+            target = asset / 'asset.json'
+            base = self.apply_current_profile({'id': 'rig', 'project': 'project', 'target': 'roblox',
+                    'rig_mode': 'rigid',
+                    'roblox_joints': [{'id': 'hinge', 'class': 'Motor6D',
+                                       'part0': 'base', 'part1': 'door',
+                                       'animation_node': 'door-pivot',
+                                       'attachment0': 'base-hinge',
+                                       'attachment1': 'door-hinge'}],
+                    'attachments': [
+                        {'id': 'base-hinge', 'node': 'base', 'position_studs': [0, 0, 0],
+                         'rotation_quaternion_xyzw': [0, 0, 0, 1]},
+                        {'id': 'door-hinge', 'node': 'door', 'position_studs': [0, 0, 0],
+                         'rotation_quaternion_xyzw': [0, 0, 0, 1]}],
+                    'motion_check': {'joints': ['door-pivot'], 'frames': [1, 2],
+                                     'expected_rotation': 0.1,
+                                     'require_all_joints_move': True}})
+            valid = dict(base, glb_required_channels=[{'node': 'door-pivot', 'path': 'rotation'}])
+            target.write_text(json.dumps(valid))
+            self.assertEqual(studio.check_metadata(asset)['rig_mode'], 'rigid')
+            target.write_text(json.dumps(base))
+            with self.assertRaisesRegex(ValueError, 'glb_required_channels'):
+                studio.check_metadata(asset)
+            invalid_contracts = [
+                dict(base, motion_check=dict(base['motion_check'], joints=['door'])),
+                dict(base, glb_required_channels=[{'node': 'door', 'path': 'rotation'}]),
+                dict(base, roblox_joints=[dict(base['roblox_joints'][0], animation_node='')]),
+            ]
+            for data in invalid_contracts:
+                target.write_text(json.dumps(data))
+                with self.subTest(data=data), self.assertRaises(ValueError):
+                    studio.check_metadata(asset)
 
     def test_animation_check_rejects_invalid_frames_and_tolerances(self):
         with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
@@ -457,6 +638,21 @@ class MetadataTest(unittest.TestCase):
             self.assertNotEqual(before, after)
 
 class SchemaContractTest(unittest.TestCase):
+    def test_animation_manifest_contract_and_export_output_are_always_declared(self):
+        root = path.parents[1]
+        schema = json.loads((root / 'schemas/animation-manifest.schema.json').read_text())
+        studio.schema_validator('animation-manifest.schema.json',
+                                studio.file_hash(root / 'schemas/animation-manifest.schema.json'))
+        studio.validate_schema({
+            'schema_version': 1, 'asset_id': 'thing',
+            'player_module': 'animation-player.luau', 'status': 'no_animations',
+            'animations': [], 'limitations': ['No runtime playback is implied.']},
+            'animation-manifest.schema.json', 'animation manifest')
+        self.assertIn('animations', schema['properties'])
+        with tempfile.TemporaryDirectory() as temp:
+            outputs = studio.operation_outputs(Path(temp), 'export')
+        self.assertIn('exports/animations/manifest.json', outputs)
+
     def test_asset_and_provenance_schemas_match_cli_contract(self):
         root = path.parents[1]
         asset_schema = json.loads((root / 'schemas/asset.schema.json').read_text())
@@ -489,12 +685,19 @@ class LogTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
             asset = Path(temp)
             calls = []
+            build_calls = []
 
-            def fake_run(command, cwd, timeout, stdout, stderr):
+            def fake_run(command, *args, **kwargs):
                 index = len(calls)
                 calls.append(index)
-                stdout.write('first successful log\n' if index == 0 else 'second failed log\n')
-                return studio.subprocess.CompletedProcess(command, 0 if index == 0 else 1)
+                if '--version' in command:
+                    return studio.subprocess.CompletedProcess(
+                        command, 0, stdout='Blender 5.2.2\n', stderr='')
+                build_index = len(build_calls)
+                build_calls.append(build_index)
+                stdout = kwargs.get('stdout')
+                stdout.write('first successful log\n' if build_index == 0 else 'second failed log\n')
+                return studio.subprocess.CompletedProcess(command, 0 if build_index == 0 else 1)
 
             with mock.patch.object(studio, 'blender', return_value='/fake/blender'), \
                  mock.patch.object(studio.subprocess, 'run', side_effect=fake_run), \
@@ -545,10 +748,12 @@ class BenchmarkTest(unittest.TestCase):
             runs.mkdir(parents=True)
             base = {'task_id': 'prop-01', 'prompt_sha256': 'same-prompt',
                     'model': 'model-x', 'machine': 'machine-x',
-                    'blender_version': 'Blender 5.2', 'repository_revision': 'rev-x'}
+                    'blender_version': 'Blender 5.2', 'repository_revision': 'rev-x',
+                    'repository_worktree_sha256': 'worktree-a'}
             fixtures = [
                 ('a1', 'A', 10, base), ('a2', 'A', 20, base),
                 ('a3', 'A', 99, dict(base, machine='machine-y')),
+                ('a4', 'A', 40, dict(base, repository_worktree_sha256='worktree-b')),
                 ('b1', 'B', 30, base),
                 ('b2', 'B', 88, dict(base, prompt_sha256='other-prompt')),
             ]
@@ -563,7 +768,8 @@ class BenchmarkTest(unittest.TestCase):
             with mock.patch.object(studio, 'ROOT', root):
                 summary = studio.benchmark_summary('prop-01')
             baseline = next(row for row in summary
-                            if row['condition'] == 'A' and row['series']['machine'] == 'machine-x')
+                            if row['condition'] == 'A' and row['series']['machine'] == 'machine-x' and
+                            row['series']['repository_worktree_sha256'] == 'worktree-a')
             shifted = next(row for row in summary
                            if row['condition'] == 'A' and row['series']['machine'] == 'machine-y')
             baseline_b = next(row for row in summary
@@ -573,6 +779,10 @@ class BenchmarkTest(unittest.TestCase):
             self.assertEqual(baseline['runs'], 2)
             self.assertEqual(baseline['metrics']['time_seconds']['median'], 15)
             self.assertNotEqual(baseline['series_id'], shifted['series_id'])
+            self.assertNotEqual(baseline['series_id'], next(
+                row['series_id'] for row in summary
+                if row['condition'] == 'A' and
+                row['series']['repository_worktree_sha256'] == 'worktree-b'))
             self.assertEqual(baseline['series_id'], baseline_b['series_id'])
             self.assertEqual(baseline['series_coverage'], {'A': 2, 'B': 1})
             self.assertNotEqual(baseline['series_id'], other_prompt['series_id'])

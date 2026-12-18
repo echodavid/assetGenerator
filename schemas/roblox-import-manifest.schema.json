@@ -1,0 +1,2901 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:asset-generator:schema:roblox-import-manifest:1",
+  "title": "Roblox import handoff manifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status",
+    "asset_id",
+    "target",
+    "profile",
+    "environment",
+    "metrics",
+    "files",
+    "meshes",
+    "rigs",
+    "colliders",
+    "attachments",
+    "rigid_joints",
+    "rigid_assembly",
+    "textures",
+    "animations",
+    "effects",
+    "evidence",
+    "studio_checklist",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "prepared_pending_studio_review",
+        "export_validation_failed"
+      ]
+    },
+    "asset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base_pose": {
+      "type": "object",
+      "required": ["frame", "file", "glb_scene_frame", "status", "evidence_file"],
+      "properties": {
+        "frame": {"type": ["integer", "null"], "minimum": -100000, "maximum": 100000},
+        "file": {"const": "model.fbx"},
+        "glb_scene_frame": {"type": ["integer", "null"], "minimum": -100000, "maximum": 100000},
+        "status": {"enum": ["declared_pose_round_trip_pass", "not_applicable"]},
+        "evidence_file": {"const": "fbx-inspection.json"}
+      },
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "required": [
+        "unit_scale_m",
+        "export_scale",
+        "source_up_axis",
+        "fbx_forward",
+        "fbx_up"
+      ],
+      "properties": {
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subprofile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit_scale_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "export_scale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_triangles_per_mesh": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "max_mesh_parts": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "max_bones": {"type": ["integer", "null"], "minimum": 1},
+        "max_roblox_lights": {"type": ["integer", "null"], "minimum": 0},
+        "max_roblox_effects": {"type": ["integer", "null"], "minimum": 0},
+        "max_neon_parts": {"type": ["integer", "null"], "minimum": 0},
+        "platform_max_triangles_per_mesh": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "effective_max_triangles_per_mesh": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "source_up_axis": {
+          "const": "Z"
+        },
+        "fbx_forward": {
+          "type": "string"
+        },
+        "fbx_up": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "metrics": {
+      "type": "object",
+      "required": [
+        "triangles",
+        "triangle_count_basis",
+        "total_triangle_budget_check",
+        "max_resource_triangles",
+        "resource_triangle_count_basis",
+        "vertices_per_primitive",
+        "resource_vertex_count_basis",
+        "vertex_budget_check",
+        "unique_position_vertices",
+        "vertex_count_basis",
+        "vertex_count_verification",
+        "mesh_nodes",
+        "mesh_resources",
+        "mesh_part_budget_check",
+        "unique_skin_joint_nodes",
+        "bone_budget_check",
+        "texture_source_bytes",
+        "texture_decoded_rgba_bytes_estimate",
+        "texture_budget_check",
+        "runtime_effect_budget_checks"
+      ],
+      "properties": {
+        "triangles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vertices_per_primitive": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "triangle_count_basis": {
+          "const": "sum_node_primitive_triangles;instances_multiplied"
+        },
+        "total_triangle_budget_check": {
+          "type": "object",
+          "required": [
+            "configured_limit",
+            "observed",
+            "scope",
+            "count_basis",
+            "status",
+            "verification"
+          ],
+          "properties": {
+            "configured_limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "observed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "scope": {
+              "const": "asset"
+            },
+            "count_basis": {
+              "const": "sum_node_primitive_triangles;instances_multiplied"
+            },
+            "status": {
+              "enum": [
+                "not_configured",
+                "within_budget",
+                "exceeds_budget"
+              ]
+            },
+            "verification": {
+              "const": "glb_binary_inspection"
+            }
+          },
+          "additionalProperties": false
+        },
+        "max_resource_triangles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resource_triangle_count_basis": {
+          "const": "max_mesh_resource_primitive_triangles;resource_once;instances_not_multiplied"
+        },
+        "resource_vertex_count_basis": {
+          "const": "sum_mesh_resource_primitive_positions;resource_once;instances_not_multiplied"
+        },
+        "vertex_budget_check": {
+          "type": "object",
+          "required": [
+            "configured_limit",
+            "observed",
+            "scope",
+            "count_basis",
+            "status",
+            "verification"
+          ],
+          "properties": {
+            "configured_limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "observed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "scope": {
+              "const": "asset"
+            },
+            "count_basis": {
+              "const": "sum_mesh_resource_primitive_positions;mesh_resources_once;instances_not_multiplied"
+            },
+            "status": {
+              "enum": [
+                "not_configured",
+                "within_budget",
+                "exceeds_budget",
+                "invalid_configuration"
+              ]
+            },
+            "verification": {
+              "const": "glb_binary_inspection"
+            }
+          },
+          "additionalProperties": false
+        },
+        "unique_position_vertices": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vertex_count_basis": {
+          "const": "sum_mesh_resource_primitive_positions;mesh_resources_once;instances_not_multiplied"
+        },
+        "vertex_count_verification": {
+          "const": "glb_binary_inspection;not_roblox_memory_measurement"
+        },
+        "mesh_nodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mesh_resources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unique_skin_joint_nodes": {"type": "integer", "minimum": 0},
+        "bone_budget_check": {
+          "type": "object",
+          "required": ["configured_limit", "observed_unique_glb_joint_nodes", "count_basis", "status", "verification"],
+          "properties": {
+            "configured_limit": {"type": ["integer", "null"], "minimum": 1},
+            "observed_unique_glb_joint_nodes": {"type": "integer", "minimum": 0},
+            "count_basis": {"const": "unique_joint_node_indices_across_glb_skins"},
+            "status": {"enum": ["not_configured", "invalid_configuration", "within_budget", "exceeds_budget"]},
+            "verification": {"const": "binary_glb_skin_joint_hierarchy"}
+          },
+          "additionalProperties": false
+        },
+        "texture_source_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "texture_unique_source_bytes": {"type": "integer", "minimum": 0},
+        "texture_unique_count": {"type": "integer", "minimum": 0},
+        "texture_duplicate_references": {"type": "integer", "minimum": 0},
+        "texture_decoded_rgba_bytes_estimate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "texture_rgba8_mip_chain_bytes_estimate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dimensions_m": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "texture_budget_check": {
+          "type": "object",
+          "required": [
+            "configured_limit",
+            "observed_rgba8_bytes_estimate",
+            "observed_rgba8_mip_chain_bytes_estimate",
+            "unresolved_dimensions",
+            "texture_count",
+            "scope",
+            "count_basis",
+            "status",
+            "verification"
+          ],
+          "properties": {
+            "configured_limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "observed_rgba8_bytes_estimate": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "observed_rgba8_mip_chain_bytes_estimate": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unresolved_dimensions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "texture_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unique_texture_count": {"type": "integer", "minimum": 0},
+            "duplicate_texture_references": {"type": "integer", "minimum": 0},
+            "unique_texture_source_bytes": {"type": "integer", "minimum": 0},
+            "scope": {
+              "const": "asset"
+            },
+            "count_basis": {
+              "const": "unique_sha256_content;unresolved_images_counted_per_index"
+            },
+            "status": {
+              "enum": [
+                "not_configured",
+                "invalid_configuration",
+                "exceeds_budget",
+                "incomplete",
+                "within_budget"
+              ]
+            },
+            "verification": {
+              "const": "glb_image_metadata_estimate_not_runtime_memory"
+            },
+            "mip_chain_estimate_basis": {
+              "const": "rgba8_full_mip_chain_approx_four_thirds_base_level"
+            }
+          },
+          "additionalProperties": false
+        },
+        "runtime_effect_budget_checks": {
+          "type": "object",
+          "required": ["max_roblox_lights", "max_roblox_effects", "max_neon_parts"],
+          "properties": {
+            "max_roblox_lights": {"$ref": "#/$defs/runtimeEffectBudgetCheck"},
+            "max_roblox_effects": {"$ref": "#/$defs/runtimeEffectBudgetCheck"},
+            "max_neon_parts": {"$ref": "#/$defs/runtimeEffectBudgetCheck"}
+          },
+          "additionalProperties": false
+        },
+        "mesh_part_count_basis": {
+          "const": "glb_mesh_nodes_proxy_pending_studio"
+        },
+        "mesh_part_budget_check": {
+          "type": "object",
+          "required": [
+            "configured_limit",
+            "observed_glb_mesh_nodes",
+            "count_basis",
+            "status",
+            "verification"
+          ],
+          "properties": {
+            "configured_limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "observed_glb_mesh_nodes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "count_basis": {
+              "const": "glb_mesh_nodes_proxy"
+            },
+            "status": {
+              "enum": [
+                "not_configured",
+                "proxy_within_budget_pending_studio",
+                "proxy_exceeds_budget_pending_studio",
+                "proxy_within_budget_not_applicable",
+                "proxy_exceeds_budget"
+              ]
+            },
+            "verification": {
+              "enum": [
+                "pending_studio_import",
+                "not_applicable"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "configured_dimensions_m": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "dimension_check": {
+          "type": "object",
+          "required": [
+            "status",
+            "target_m",
+            "tolerance_ratio"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "not_requested",
+                "pass",
+                "out_of_tolerance",
+                "unavailable"
+              ]
+            },
+            "target_m": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "observed_m": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "absolute_error_m": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "allowed_error_m": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "axes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "X",
+                  "Y",
+                  "Z"
+                ]
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "tolerance_ratio": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "environment": {
+      "type": "object",
+      "required": ["blender_version", "blender_version_tuple", "python_version", "platform", "export_scale", "source_up_axis", "roblox_axis_mapping", "render_report", "compatibility_status", "compatibility_matrix_sha256", "render_engine", "render_device"],
+      "properties": {
+        "blender_version": {"type": "string", "minLength": 1},
+        "blender_version_tuple": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer", "minimum": 0}},
+        "python_version": {"type": "string", "minLength": 1},
+        "platform": {"type": "string", "minLength": 1},
+        "export_scale": {"type": "number", "exclusiveMinimum": 0},
+        "source_up_axis": {"const": "Z"},
+        "roblox_axis_mapping": {"const": "Blender (x,y,z) -> Roblox (x,z,-y)"},
+        "render_report": {"const": "renders/render-report.json"},
+        "compatibility_status": {"enum": ["pending_render_report", "verified_current_tree", "not_in_matrix", "pending_current_tree_smoke", "historical_audit_only"]},
+        "compatibility_matrix_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "render_engine": {"type": ["string", "null"]},
+        "render_device": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "bytes",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "meshes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "node",
+          "node_index",
+          "mesh_resource_index",
+          "triangles",
+          "resource_triangles",
+          "resource_vertices",
+          "bounds",
+          "vertices_per_primitive",
+          "primitives",
+          "materials",
+          "skin_index"
+        ],
+        "properties": {
+          "node": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mesh": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mesh_resource_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "triangles": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Triángulos renderizados por instancia de nodo."
+          },
+          "resource_triangles": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Triángulos del recurso mesh GLB; base de los límites por malla."
+          },
+          "resource_vertices": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Vértices POSITION sumados en primitivas del recurso GLB, contado una vez aunque haya varios nodos."
+          },
+          "node_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bounds": {
+            "type": "object",
+            "required": [
+              "min",
+              "max"
+            ],
+            "properties": {
+              "min": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "max": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "additionalProperties": false
+          },
+          "vertices_per_primitive": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "primitives": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "skin_index": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "skinning_metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "max_influences",
+                "zero_influence_vertices",
+                "non_normalized_vertices",
+                "joint_indices_out_of_range",
+                "invalid_weights",
+                "weight_sum_tolerance",
+                "weight_sets"
+              ],
+              "properties": {
+                "max_influences": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "zero_influence_vertices": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "non_normalized_vertices": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "joint_indices_out_of_range": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "invalid_weights": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "weight_sum_tolerance": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "weight_sets": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "joint_weighted_vertices": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "roblox_mapping": {
+            "type": "object",
+            "required": [
+              "instance",
+              "node_index",
+              "source_path",
+              "roles",
+              "can_collide",
+              "anchored",
+              "collision_group",
+              "properties_status",
+              "status"
+            ],
+            "properties": {
+              "instance": {
+                "const": "MeshPart"
+              },
+              "node_index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "source_path": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Ruta jerárquica dentro del GLB, con índices de nodo para desambiguar nombres repetidos."
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "visual",
+                    "collision_candidate",
+                    "joint_endpoint",
+                    "root_candidate"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "can_collide": {
+                "type": "boolean"
+              },
+              "anchored": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "collision_group": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "properties_status": {
+                "const": "requires_studio_assembly_policy"
+              },
+              "status": {
+                "const": "pending_studio_import"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "capability_matrix": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["feature", "present", "classification", "status",
+                     "source_evidence", "format_evidence", "roblox_status"],
+        "properties": {
+          "feature": {"type": "string", "minLength": 1},
+          "present": {"type": "boolean"},
+          "classification": {"enum": ["direct_format", "bake_required",
+                                        "luau_reimplementation", "unsupported", "not_present"]},
+          "status": {"type": "string", "minLength": 1},
+          "source_evidence": {"type": "object"},
+          "format_evidence": {"type": "object"},
+          "roblox_status": {"enum": ["pending_studio_verification", "not_applicable",
+                                       "verified_in_studio"]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "rigs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "index",
+          "joints",
+          "joint_hierarchy",
+          "inverse_bind_matrices",
+          "root_influence_check",
+          "mapping_status"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "skeleton": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "joints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "joint_hierarchy": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "index",
+                "name",
+                "parent",
+                "translation",
+                "rotation",
+                "scale",
+                "roblox_mapping"
+              ],
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "name": {
+                  "type": "string"
+                },
+                "parent": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "translation": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "rotation": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                },
+                "scale": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "roblox_mapping": {
+                  "type": "object",
+                  "required": [
+                    "instance",
+                    "status"
+                  ],
+                  "properties": {
+                    "instance": {
+                      "const": "Bone"
+                    },
+                    "status": {
+                      "const": "pending_studio_import"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "inverse_bind_matrices": {
+            "type": "boolean"
+          },
+          "root_influence_check": {
+            "type": "object",
+            "required": [
+              "status",
+              "root_joints",
+              "weighted_vertices",
+              "verification"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "unavailable"
+                ]
+              },
+              "root_joints": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "weighted_vertices": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "verification": {
+                "const": "glb_binary_joint_weights"
+              }
+            },
+            "additionalProperties": false
+          },
+          "mapping_status": {
+            "const": "pending_studio_import"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "rig_contract": {
+      "type": "object",
+      "required": [
+        "declared_mode",
+        "observed_mode",
+        "skinned_resources",
+        "rigid_joints",
+        "skinning_check",
+        "status"
+      ],
+      "properties": {
+        "declared_mode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "static",
+            "rigid",
+            "skinned",
+            "hybrid",
+            null
+          ]
+        },
+        "observed_mode": {
+          "enum": [
+            "static",
+            "rigid",
+            "skinned",
+            "hybrid"
+          ]
+        },
+        "skinned_resources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rigid_joints": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skinning_check": {
+          "enum": [
+            "declared",
+            "not_declared"
+          ]
+        },
+        "regional_skinning": {
+          "enum": [
+            "verified_in_blender_source",
+            "not_required",
+            "unavailable",
+            "failed_in_blender_source"
+          ]
+        },
+        "regional_skinning_scope": {
+          "const": "blender_source_validation_only"
+        },
+        "status": {
+          "enum": [
+            "not_declared",
+            "pass",
+            "fail"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "colliders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "node",
+          "triangles",
+          "resource_triangles",
+          "status",
+          "can_collide",
+          "collision_group",
+          "geometry",
+          "skinned",
+          "topology",
+          "within_target_mesh_budget"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "node": {
+            "type": "string"
+          },
+          "triangles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "resource_triangles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string"
+          },
+          "can_collide": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "collision_group": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "geometry": {
+            "enum": [
+              "triangle_mesh",
+              "empty"
+            ]
+          },
+          "skinned": {
+            "type": "boolean"
+          },
+          "topology": {
+            "type": "object",
+            "required": [
+              "connected_components",
+              "closed_shells",
+              "shells",
+              "status"
+            ],
+            "properties": {
+              "connected_components": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "closed_shells": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "shells": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "status": {
+                "enum": [
+                  "inspected",
+                  "unavailable"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "within_target_mesh_budget": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "collider_policy": {
+      "enum": [
+        "declared",
+        "not_declared"
+      ]
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "source_node",
+          "kind",
+          "position_studs",
+          "rotation_quaternion_xyzw",
+          "transform_status",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source_node": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source_anchor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blender_frame": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "position_studs": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "allOf": [
+              {
+                "if": {
+                  "type": "null"
+                },
+                "then": {
+                  "type": "null"
+                }
+              }
+            ]
+          },
+          "rotation_quaternion_xyzw": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "transform_status": {
+            "enum": [
+              "explicit_roblox_local_frame",
+              "derived_from_blender_anchor_pending_studio",
+              "frame_not_declared"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "transform_status": {
+                  "enum": [
+                    "explicit_roblox_local_frame",
+                    "derived_from_blender_anchor_pending_studio"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "position_studs": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "rotation_quaternion_xyzw": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "attachment_policy": {
+      "enum": [
+        "declared",
+        "not_declared"
+      ]
+    },
+    "rigid_joints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "class",
+          "part0",
+          "part1",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "class": {
+            "enum": [
+              "Motor6D",
+              "WeldConstraint"
+            ]
+          },
+          "part0": {
+            "type": "string"
+          },
+          "part1": {
+            "type": "string"
+          },
+          "attachment0": {
+            "type": "string"
+          },
+          "attachment1": {
+            "type": "string"
+          },
+          "animation_node": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "const": "pending_studio_mapping"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "rigid_assembly": {
+      "type": "object",
+      "required": [
+        "luau",
+        "root_part",
+        "status"
+      ],
+      "properties": {
+        "luau": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "root_part": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "not_requested",
+            "generated_pending_studio_mapping"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "textures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "logical_id",
+          "index",
+          "name",
+          "sha256",
+          "source_uri",
+          "embedded",
+          "resource_id",
+          "status"
+        ],
+        "properties": {
+          "logical_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "source_uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "embedded": {
+            "type": "boolean"
+          },
+          "content_id": {"type": "string", "minLength": 1},
+          "content_unique": {"type": "boolean"},
+          "duplicate_of_index": {"type": ["integer", "null"], "minimum": 0},
+          "bytes": {"type": ["integer", "null"], "minimum": 0},
+          "mime_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dimensions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "resource_id": {
+            "type": "null"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "design_plan_check": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "status",
+        "components",
+        "relations",
+        "relations_verified",
+        "limitation"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "mapped",
+            "partial_mapping"
+          ]
+        },
+        "component_transforms_status": {
+          "enum": ["not_declared", "pass", "fail"]
+        },
+        "failed_component_transforms": {
+          "type": "array",
+          "items": {"type": "object"}
+        },
+        "required_relations_status": {
+          "enum": [
+            "pass",
+            "fail",
+            "not_required"
+          ]
+        },
+        "required_relation_failures": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "required_components_status": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "required_component_failures": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "object",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "object": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "mapped",
+                  "unmapped",
+                  "explicit_mapping_missing",
+                    "required_mapping_missing",
+                    "ambiguous_semantic_mapping"
+                ]
+              },
+                "candidates": {
+                  "type": "array",
+                  "items": {"type": "string", "minLength": 1}
+                },
+              "required": {
+                "type": "boolean"
+              },
+              "object_type": {
+                "type": "string"
+              },
+              "mapping": {
+                "enum": [
+                  "explicit",
+                  "matched_by_id"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "type",
+              "from",
+              "to",
+              "from_object",
+              "to_object",
+              "mapping_status",
+              "verification_status"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "from_object": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "to_object": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mapping_status": {
+                "enum": [
+                  "endpoints_mapped",
+                  "endpoint_mapping_pending"
+                ]
+              },
+              "verification_status": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "pending_motion_samples",
+                  "not_implemented"
+                ]
+              },
+              "gate_status": {
+                "enum": [
+                  "pass",
+                  "blocking_failure",
+                  "diagnostic_only"
+                ]
+              },
+              "attachment_hierarchy": {
+                "enum": [
+                  "descendant",
+                  "not_descendant"
+                ]
+              },
+              "anchor_from": {
+                "type": "string"
+              },
+              "anchor_to": {
+                "type": "string"
+              },
+              "anchors_belong_to_components": {
+                "type": "boolean"
+              },
+              "anchors_aligned": {
+                "type": "boolean"
+              },
+              "position_error": {
+                "type": "number",
+                "minimum": 0
+              },
+              "position_tolerance": {
+                "type": "number",
+                "minimum": 0
+              },
+              "orientation_error_degrees": {
+                "type": "number",
+                "minimum": 0
+              },
+              "orientation_tolerance_degrees": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 180
+              },
+              "max_position_error": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "max_orientation_error_degrees": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "sampled_frames": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "anchor_samples": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "frame",
+                    "position_error",
+                    "orientation_error_degrees",
+                    "finite",
+                    "pass"
+                  ],
+                  "properties": {
+                    "frame": {
+                      "type": "integer"
+                    },
+                    "position_error": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "orientation_error_degrees": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "finite": {
+                      "type": "boolean"
+                    },
+                    "pass": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "shared_armature_targets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "shared_weighted_deform_groups": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "deformation_evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "armature",
+                    "follower_weighted_deform_groups",
+                    "driver_weighted_deform_groups",
+                    "follower_weighted_vertices",
+                    "driver_weighted_vertices"
+                  ],
+                  "properties": {
+                    "armature": {
+                      "type": "string"
+                    },
+                    "follower_weighted_deform_groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "driver_weighted_deform_groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "follower_weighted_vertices": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "driver_weighted_vertices": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "sampled_deformation": {
+                "type": "object",
+                "required": [
+                  "shared_weighted_deform_groups",
+                  "minimum_displacement",
+                  "follower",
+                  "driver"
+                ],
+                "properties": {
+                  "shared_weighted_deform_groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "minimum_displacement": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "follower": {
+                    "$ref": "#/$defs/deformationSample"
+                  },
+                  "driver": {
+                    "$ref": "#/$defs/deformationSample"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "relations_verified": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "limitation": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "validation": {
+      "type": "object",
+      "required": [
+        "status",
+        "file",
+        "report_sha256",
+        "dimension_check",
+        "material_validation",
+        "mesh_topology",
+        "diagnostics",
+        "warnings",
+        "skinning_check"
+      ],
+      "properties": {
+        "status": {
+          "const": "pass"
+        },
+        "file": {
+          "const": "validation.json"
+        },
+        "report_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "dimension_check": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "material_validation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "mesh_topology": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "object",
+              "connected_components",
+              "triangles",
+              "boundary_edges",
+              "nonmanifold_edges",
+              "wire_edges",
+              "surface_policy"
+            ],
+            "properties": {
+              "object": {"type": "string"},
+              "connected_components": {"type": "integer", "minimum": 0},
+              "triangles": {"type": "integer", "minimum": 0},
+              "boundary_edges": {"type": "integer", "minimum": 0},
+              "nonmanifold_edges": {"type": "integer", "minimum": 0},
+              "wire_edges": {"type": "integer", "minimum": 0},
+              "loose_vertices": {"type": "integer", "minimum": 0},
+              "inconsistent_winding_edges": {"type": "integer", "minimum": 0},
+              "degenerate_triangles": {"type": "integer", "minimum": 0},
+              "nonfinite_triangles": {"type": "integer", "minimum": 0},
+              "surface_policy": {"enum": ["solid", "open", "unclassified"]},
+              "shells": {"type": "array", "items": {"type": "object"}}
+            },
+            "additionalProperties": true
+          }
+        },
+        "geometry_generation_reports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["object", "report", "current_mesh"],
+            "properties": {
+              "object": {"type": "string", "minLength": 1},
+              "report": {"type": "object", "additionalProperties": true},
+              "current_mesh": {
+                "type": "object",
+                "required": ["vertices", "faces", "geometry_sha256", "object_world_matrix"],
+                "properties": {
+                  "vertices": {"type": "integer", "minimum": 0},
+                  "faces": {"type": "integer", "minimum": 0},
+                  "geometry_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                  "object_world_matrix": {
+                    "type": "array", "items": {"type": "number"},
+                    "minItems": 16, "maxItems": 16
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skinning_check": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "pass",
+                "fail"
+              ]
+            },
+            "region_validation": {
+              "type": "object",
+              "required": [
+                "status",
+                "attribute",
+                "armature",
+                "region_count",
+                "leaked_assignments",
+                "metadata_error"
+              ],
+              "properties": {
+                "status": {
+                  "enum": [
+                    "pass",
+                    "fail",
+                    "unavailable"
+                  ]
+                },
+                "attribute": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "armature": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "region_count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "leaked_assignments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "metadata_error": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "export_validation": {
+      "type": "object",
+      "required": [
+        "status",
+        "target",
+        "diagnostics",
+        "warnings"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "target": {
+          "type": "string"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "severity"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "severity": {
+                "enum": [
+                  "error",
+                  "warning"
+                ]
+              },
+              "metric": {
+                "type": "string"
+              },
+              "observed": {},
+              "value": {},
+              "limit": {},
+              "node": {
+                "type": "string"
+              },
+              "mesh": {
+                "type": "string"
+              },
+              "policy": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "object": {
+                "type": "string"
+              },
+              "shell_index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "orientation": {
+                "type": "string"
+              },
+              "suggestion": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "severity"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "severity": {
+                "enum": [
+                  "warning",
+                  "info"
+                ]
+              },
+              "metric": {
+                "type": "string"
+              },
+              "observed": {},
+              "limit": {},
+              "scope": {
+                "type": "string"
+              },
+              "policy": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "object": {
+                "type": "string"
+              },
+              "shell_index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "orientation": {
+                "type": "string"
+              },
+              "suggestion": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "animations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "logical_id",
+          "name",
+          "format",
+          "file",
+          "file_bytes",
+          "file_sha256",
+          "duration_seconds",
+          "bindings",
+          "resource_id",
+          "status"
+        ],
+        "properties": {
+          "logical_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "format": {
+            "enum": [
+              "glb",
+              "fbx"
+            ]
+          },
+          "file": {
+            "type": "string"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "looped": {
+            "type": "boolean"
+          },
+          "time_range_seconds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "fps_expected": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "time_origin_seconds": {
+            "type": "number"
+          },
+          "verification": {
+            "type": "object",
+            "required": ["round_trip_status", "binding_count", "verified_binding_count", "bindings", "frame_range"],
+            "properties": {
+              "round_trip_status": {"enum": ["verified_in_glb", "pass", "partial", "not_checked"]},
+              "binding_count": {"type": "integer", "minimum": 0},
+              "verified_binding_count": {"type": "integer", "minimum": 0},
+              "bindings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["source_node", "source_node_index", "path", "round_trip_status"],
+                  "properties": {
+                    "source_node": {"type": "string", "minLength": 1},
+                    "source_node_index": {"type": ["integer", "null"], "minimum": 0},
+                    "path": {"enum": ["location", "translation", "rotation", "rotation_euler", "rotation_quaternion", "scale", "weights"]},
+                    "round_trip_status": {"enum": ["verified_in_glb", "verified_in_fbx_round_trip", "comparison_failed", "source_channel_unresolved", "not_checked"]}
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "frame_range": {"type": ["object", "null"]}
+            },
+            "additionalProperties": false
+          },
+          "file_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "file_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "channels": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "root_motion": {
+            "enum": [
+              "preserve",
+              "in_place"
+            ]
+          },
+          "root_motion_check": {
+            "type": "object",
+            "required": [
+              "status",
+              "mode",
+              "armatures",
+              "rigid_rigs",
+              "explicit_delta"
+            ],
+            "properties": {
+              "status": {
+                "const": "pass"
+              },
+              "mode": {
+                "enum": [
+                  "preserve",
+                  "in_place"
+                ]
+              },
+              "armatures": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "object_max_translation",
+                    "root_bone_max_translation",
+                    "tolerance",
+                    "sample_frames",
+                    "samples_capped"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "object_max_translation": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "root_bone_max_translation": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "tolerance": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "sample_frames": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "samples_capped": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "rigid_rigs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "root",
+                    "max_local_translation",
+                    "tolerance",
+                    "sample_frames",
+                    "samples_capped"
+                  ],
+                  "properties": {
+                    "root": {
+                      "type": "string"
+                    },
+                    "max_local_translation": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "tolerance": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "sample_frames": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "samples_capped": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "explicit_delta": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false
+          },
+          "frame_range": {
+            "type": "object",
+            "required": [
+              "expected",
+              "observed_actions",
+              "verified"
+            ],
+            "properties": {
+              "expected": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "observed_actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "object",
+                    "start",
+                    "end"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string"
+                    },
+                    "start": {
+                      "type": "number"
+                    },
+                    "end": {
+                      "type": "number"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "verified": {
+                "const": true
+              }
+            },
+            "additionalProperties": false
+          },
+          "fps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "fps_expected": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "fps_tolerance": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fps_evidence": {
+            "const": "reimported_scene_fps_from_fbx_global_settings"
+          },
+          "expected_animated_objects": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "observed_animated_objects": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "bindings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source_object",
+                "source_node",
+                "source_action",
+                "path",
+                "status",
+                "round_trip_status"
+              ],
+              "properties": {
+                "source_object": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source_node": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source_node_index": {
+                  "type": ["integer", "null"],
+                  "minimum": 0
+                },
+                "source_action": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "path": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "translation",
+                    "rotation",
+                    "scale",
+                    "weights",
+                    null
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "pending_studio_mapping",
+                    "source_channel_unresolved"
+                  ]
+                },
+                "round_trip_status": {
+                  "enum": [
+                    "verified_in_glb",
+                    "verified_in_fbx_round_trip",
+                    "source_channel_unresolved",
+                    "not_checked",
+                    "comparison_failed"
+                  ]
+                },
+                "imported_action": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source_metrics": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "curve_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "keyframe_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "frame_range": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "max_component_step": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "transform_samples": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["frame", "value"],
+                        "properties": {
+                          "frame": {"type": "integer"},
+                          "value": {
+                            "type": "array",
+                            "items": {"type": "number"},
+                            "minItems": 3,
+                            "maxItems": 4
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "metric_space": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "round_trip_metrics": {
+                  "type": "object",
+                  "properties": {
+                    "curve_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "imported_curve_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "keyframe_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "frame_range": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "source_curve_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "source_frame_range": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "source_max_component_step": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "max_component_step": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "frame_range_error": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "max_component_step_error": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "tolerance": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.1
+                    },
+                    "comparison_status": {
+                      "enum": [
+                        "pass",
+                        "fail"
+                      ]
+                    },
+                    "metric_space": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "round_trip_status": {
+            "enum": [
+              "pass",
+              "partial",
+              "not_checked"
+            ]
+          },
+          "resource_id": {
+            "type": "null"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "format": {
+                  "const": "fbx"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "root_motion",
+                "root_motion_check",
+                "frame_range",
+                "fps",
+                "fps_expected",
+                "fps_tolerance",
+                "fps_evidence",
+                "expected_animated_objects",
+                "observed_animated_objects"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "animation_player": {
+      "type": "object",
+      "required": [
+        "module",
+        "status"
+      ],
+      "properties": {
+        "module": {
+          "const": "animations/animation-player.luau"
+        },
+        "status": {
+          "const": "generated_pending_uploaded_ids"
+        }
+      },
+      "additionalProperties": false
+    },
+    "effects": {
+      "type": "object",
+      "required": [
+        "json",
+        "luau",
+        "status"
+      ],
+      "properties": {
+        "json": {
+          "type": "string"
+        },
+        "luau": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": [
+        "blender_valid",
+        "visual_review",
+        "exchange_valid",
+        "glb_inspection",
+        "static_fbx_round_trip",
+        "fbx_clip_round_trip",
+        "roblox_verified",
+        "export_validation"
+      ],
+      "properties": {
+        "blender_valid": {
+          "enum": [
+            "pass",
+            "fail",
+            "not_run"
+          ]
+        },
+        "visual_review": {
+          "enum": [
+            "current",
+            "stale",
+            "not_reviewed"
+          ]
+        },
+        "exchange_valid": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "glb_inspection": {
+          "enum": [
+            "pass",
+            "metadata_only"
+          ]
+        },
+        "static_fbx_round_trip": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "fbx_clip_round_trip": {
+          "enum": [
+            "pass",
+            "partial",
+            "not_applicable"
+          ]
+        },
+        "roblox_verified": {
+          "enum": [
+            "verified",
+            "failed",
+            "not_run"
+          ]
+        },
+        "export_validation": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "studio_checklist": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "exported_utc",
+        "platform",
+        "source_sha256",
+        "asset_metadata_sha256",
+        "asset_provenance",
+        "asset_provenance_sha256",
+        "model_blend_sha256",
+        "build_input_sha256",
+        "blender",
+        "export_pipeline_sha256",
+        "export_tools_sha256",
+        "target_profile_sha256",
+        "target_profile_values",
+        "import_manifest_schema_sha256",
+        "repository_worktree"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "exported_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "repository_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "platform": {
+          "type": "string"
+        },
+        "repository_worktree": {
+          "type": "object",
+          "required": [
+            "dirty",
+            "changed_paths"
+          ],
+          "properties": {
+            "dirty": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "changed_paths": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "asset_metadata_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "asset_provenance": {
+          "type": "object"
+        },
+        "asset_provenance_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "model_blend_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "build_input_sha256": {
+          "type": "object",
+          "minProperties": 2,
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "blender": {
+          "type": "object",
+          "required": [
+            "path",
+            "size",
+            "mtime_ns",
+            "version"
+          ],
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "mtime_ns": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "version": {
+              "type": "string"
+            },
+            "compatibility_status": {
+              "type": "string"
+            },
+            "compatibility_supported": {
+              "type": "boolean"
+            },
+            "compatibility_matrix_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "export_pipeline_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "export_tools_sha256": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "target_profile_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "target_profile_values": {
+          "type": "object"
+        },
+        "import_manifest_schema_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "runtimeEffectBudgetCheck": {
+      "type": "object",
+      "required": ["configured_limit", "observed", "scope", "count_basis", "status", "verification"],
+      "properties": {
+        "configured_limit": {"type": ["integer", "null"], "minimum": 0},
+        "observed": {"type": "integer", "minimum": 0},
+        "scope": {"const": "asset"},
+        "count_basis": {"type": "string", "minLength": 1},
+        "status": {"enum": ["not_configured", "invalid_configuration", "within_budget", "exceeds_budget"]},
+        "verification": {"const": "roblox_effect_sidecar_manifest"}
+      },
+      "additionalProperties": false
+    },
+    "deformationSample": {
+      "type": "object",
+      "required": [
+        "status",
+        "max_displacement",
+        "sampled_vertices"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_sampled",
+            "no_weighted_vertices",
+            "topology_changed",
+            "nonfinite_position",
+            "nonfinite_displacement",
+            "pass",
+            "no_motion"
+          ]
+        },
+        "max_displacement": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sampled_vertices": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

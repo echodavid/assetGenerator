@@ -19,49 +19,82 @@
       "id": "Eiffel_Foundation_and_Pedestals",
       "parent": "EiffelTowerRoot",
       "role": "stone foundation and four leg pedestals",
-      "strategy": "procedural-truss-mesh"
+      "strategy": "procedural-truss-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Eiffel_Main_Leg_Chords",
       "parent": "EiffelTowerRoot",
       "role": "four continuous curved main-leg chords",
-      "strategy": "procedural-truss-mesh"
+      "strategy": "procedural-truss-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Eiffel_Repeating_Lattice_Trusses",
       "parent": "EiffelTowerRoot",
       "role": "cross-braced four-face lattice and upper web",
-      "strategy": "procedural-truss-mesh"
+      "strategy": "procedural-truss-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Eiffel_Parabolic_Base_Arches",
       "parent": "EiffelTowerRoot",
       "role": "four parabolic arches above the lower legs",
-      "strategy": "procedural-truss-mesh"
+      "strategy": "procedural-truss-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Eiffel_Observation_Platforms",
       "parent": "EiffelTowerRoot",
       "role": "four open ring observation decks",
-      "strategy": "procedural-truss-mesh"
+      "strategy": "procedural-truss-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Eiffel_Platform_Railings",
       "parent": "EiffelTowerRoot",
       "role": "perimeter handrails and evenly spaced posts",
-      "strategy": "procedural-truss-mesh"
+      "strategy": "procedural-truss-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Eiffel_Elevator_Guide_Frames",
       "parent": "EiffelTowerRoot",
       "role": "two nonfunctional elevator guide frames",
-      "strategy": "procedural-truss-mesh"
+      "strategy": "procedural-truss-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Eiffel_Summit_and_Antenna",
       "parent": "EiffelTowerRoot",
       "role": "tapered summit frame and antenna mast",
-      "strategy": "procedural-truss-mesh"
+      "strategy": "procedural-truss-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Eiffel_Repeating_Lattice_Trusses_02",
+      "parent": "EiffelTowerRoot",
+      "role": "cross-braced four-face lattice and upper web continuation",
+      "strategy": "procedural-truss-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [

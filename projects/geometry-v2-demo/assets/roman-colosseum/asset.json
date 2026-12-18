@@ -24,115 +24,172 @@
       "id": "Colosseum_Continuous_Spandrel_Walls",
       "parent": "ColosseumRoot",
       "role": "continuous masonry joining arcade storeys and plinth",
-      "strategy": "continuous-story-walls"
+      "strategy": "continuous-story-walls",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Hypogeum_Passages",
       "parent": "ColosseumRoot",
       "role": "underground passage and twelve service chambers",
-      "strategy": "underground-circulation"
+      "strategy": "underground-circulation",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Foundation_Slab",
       "parent": "ColosseumRoot",
       "role": "load-bearing oval arena foundation slab",
-      "strategy": "elliptical-solid-foundation"
+      "strategy": "elliptical-solid-foundation",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Hypogeum_Roof_Covers",
       "parent": "ColosseumRoot",
       "role": "stone roof slabs over the hypogeum chambers",
-      "strategy": "chamber-roof-covers"
+      "strategy": "chamber-roof-covers",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Hypogeum_Shaft_Stairs",
       "parent": "ColosseumRoot",
       "role": "two spiral arena access stairways to the hypogeum",
-      "strategy": "spiral-hatch-access"
+      "strategy": "spiral-hatch-access",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Arena",
       "parent": "ColosseumRoot",
       "role": "open central arena floor",
-      "strategy": "elliptical-ground"
+      "strategy": "elliptical-ground",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Arena_Rings",
       "parent": "ColosseumRoot",
       "role": "arena competition markings",
-      "strategy": "procedural-mesh"
+      "strategy": "procedural-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Individual_Seats",
       "parent": "ColosseumRoot",
       "role": "individual stone seating blocks",
-      "strategy": "parametric-seating"
+      "strategy": "parametric-seating",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Radial_Aisle_Steps",
       "parent": "ColosseumRoot",
       "role": "clear radial access stairs",
-      "strategy": "radial-circulation"
+      "strategy": "radial-circulation",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Upper_Promenades",
       "parent": "ColosseumRoot",
       "role": "upper circulation galleries",
-      "strategy": "elliptical-rings"
+      "strategy": "elliptical-rings",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Arcade_Piers",
       "parent": "ColosseumRoot",
       "role": "three-level arcade supports",
-      "strategy": "repeated-structural-bays"
+      "strategy": "repeated-structural-bays",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Column_Capitals",
       "parent": "ColosseumRoot",
       "role": "capitals and continuous cornices",
-      "strategy": "classical-ornament"
+      "strategy": "classical-ornament",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Arcade_Arch_Blocks",
       "parent": "ColosseumRoot",
       "role": "curved voussoir arch rings",
-      "strategy": "segmented-arches"
+      "strategy": "segmented-arches",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Attic_and_Parapet",
       "parent": "ColosseumRoot",
       "role": "upper attic facade and parapet",
-      "strategy": "upper-facade"
+      "strategy": "upper-facade",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Attic_Recesses",
       "parent": "ColosseumRoot",
       "role": "recessed attic panels",
-      "strategy": "facade-detail"
+      "strategy": "facade-detail",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Brazier_Supports",
       "parent": "ColosseumRoot",
       "role": "brazier stands and light hosts",
-      "strategy": "repeated-light-props"
+      "strategy": "repeated-light-props",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Brazier_Charred_Cores",
       "parent": "ColosseumRoot",
       "role": "charred brazier cores",
-      "strategy": "procedural-mesh"
+      "strategy": "procedural-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Flames_Orange",
       "parent": "ColosseumRoot",
       "role": "outer orange fire mesh",
-      "strategy": "emissive-flame"
+      "strategy": "emissive-flame",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "Colosseum_Flames_Gold",
       "parent": "ColosseumRoot",
       "role": "inner gold fire mesh",
-      "strategy": "emissive-flame"
+      "strategy": "emissive-flame",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [
@@ -156,7 +213,7 @@
     "unit_scale_m": 0.28,
     "export_scale": 1.0,
     "max_triangles": 100000,
-    "max_vertices": 70000,
+    "max_vertices": 250000,
     "max_objects": 512,
     "fbx_apply_scale": "FBX_SCALE_UNITS",
     "fbx_bake_animation": false,
@@ -171,7 +228,7 @@
   "unit_scale_m": 0.28,
   "export_scale": 1.0,
   "max_triangles": 100000,
-  "max_vertices": 70000,
+  "max_vertices": 250000,
   "max_objects": 512,
   "fbx_apply_scale": "FBX_SCALE_UNITS",
   "fbx_bake_animation": false,

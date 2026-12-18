@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:asset-generator:blender-smoke:1",
+  "title": "Blender compatibility smoke report",
+  "type": "object",
+  "required": ["schema_version", "run_id", "repository", "status", "started_utc", "finished_utc", "host_python", "platform", "doctor", "compatibility_matrix_status", "version_consistency", "observed_versions", "compatibility_matrix_updated", "matrix_review", "required_operations", "commands", "pipeline_state", "operation_evidence", "artifact_evidence", "artifact_checks", "asset", "report_path", "project_preserved", "limitations"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "run_id": {"type": "string", "minLength": 1},
+    "repository": {"type": "object", "required": ["head", "worktree", "compatibility_matrix_sha256"], "properties": {
+      "head": {"type": ["string", "null"]},
+      "worktree": {"type": "object", "required": ["dirty", "changed_paths"], "properties": {
+        "dirty": {"type": ["boolean", "null"]},
+        "changed_paths": {"type": "array", "items": {"type": "string"}}
+      }, "additionalProperties": false},
+      "compatibility_matrix_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+    }, "additionalProperties": false},
+    "status": {"enum": ["pass", "fail"]},
+    "started_utc": {"type": "string", "format": "date-time"},
+    "finished_utc": {"type": "string", "format": "date-time"},
+    "host_python": {"type": "string", "minLength": 1},
+    "platform": {"type": "string", "minLength": 1},
+    "doctor": {"type": ["object", "null"], "additionalProperties": true},
+    "compatibility_matrix_status": {"type": ["string", "null"]},
+    "version_consistency": {"enum": ["pass", "mismatch", "unverified"]},
+    "observed_versions": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+    "compatibility_matrix_updated": {"const": false},
+    "matrix_review": {"enum": ["required_manual_review", "not_eligible"]},
+    "required_operations": {"const": ["doctor", "build", "validate", "render", "export"]},
+    "commands": {"type": "array", "items": {"type": "object", "required": ["name", "command", "started_utc", "finished_utc", "status", "exit_code"], "properties": {
+      "name": {"type": "string"}, "command": {"type": "array", "items": {"type": "string"}},
+      "started_utc": {"type": "string", "format": "date-time"},
+      "finished_utc": {"type": "string", "format": "date-time"},
+      "status": {"enum": ["pass", "fail", "timeout", "error"]},
+      "exit_code": {"type": ["integer", "null"]}, "stdout": {"type": "string"},
+      "stderr": {"type": "string"}, "error": {"type": "string"}}, "additionalProperties": true}},
+    "pipeline_state": {"type": ["object", "null"], "additionalProperties": true},
+    "operation_evidence": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": true}},
+    "artifact_evidence": {"type": "object", "required": ["validation", "render", "glb_inspection", "fbx_inspection", "import_manifest"], "properties": {
+      "validation": {"$ref": "#/$defs/artifact"}, "render": {"$ref": "#/$defs/artifact"},
+      "glb_inspection": {"$ref": "#/$defs/artifact"}, "fbx_inspection": {"$ref": "#/$defs/artifact"},
+      "import_manifest": {"$ref": "#/$defs/artifact"}}, "additionalProperties": false},
+    "artifact_checks": {"type": "object", "required": ["validation", "render", "glb_inspection", "fbx_inspection", "import_manifest"], "properties": {
+      "validation": {"type": ["string", "null"]}, "render": {"type": ["string", "null"]},
+      "glb_inspection": {"type": ["string", "null"]}, "fbx_inspection": {"type": ["string", "null"]},
+      "import_manifest": {"type": ["string", "null"]}}, "additionalProperties": false},
+    "asset": {"type": ["string", "null"]},
+    "report_path": {"type": "string", "minLength": 1},
+    "project_preserved": {"type": "boolean"},
+    "limitations": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "$defs": {
+    "artifact": {"type": ["object", "null"], "required": ["path", "bytes", "sha256"], "properties": {
+      "path": {"type": "string", "minLength": 1}, "bytes": {"type": "integer", "minimum": 0},
+      "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}, "additionalProperties": false}
+  },
+  "additionalProperties": false
+}

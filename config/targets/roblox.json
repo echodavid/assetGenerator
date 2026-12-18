@@ -5,46 +5,184 @@
   "dimensions_unit": "stud",
   "dimensions_m_field": "dimensions_m",
   "budget_basis": "project_starter_presets_not_platform_limits",
+  "max_triangles_per_mesh": 20000,
+  "max_bones": 128,
   "budgets": {
     "default": {
       "max_triangles": 20000,
       "max_vertices": 15000,
-      "max_objects": 64
+      "max_texture_decoded_bytes": 33554432,
+      "max_objects": 64,
+      "max_mesh_parts": 64,
+      "max_bones": 128,
+      "max_roblox_lights": 16,
+      "max_roblox_effects": 32,
+      "max_neon_parts": 32
     },
     "nature": {
       "max_triangles": 8000,
       "max_vertices": 6000,
-      "max_objects": 16
+      "max_texture_decoded_bytes": 16777216,
+      "max_objects": 16,
+      "max_mesh_parts": 16,
+      "max_bones": 48
     },
     "character": {
       "max_triangles": 12000,
       "max_vertices": 9000,
-      "max_objects": 32
+      "max_texture_decoded_bytes": 33554432,
+      "max_objects": 32,
+      "max_mesh_parts": 32,
+      "max_bones": 64
+    },
+    "creature": {
+      "max_triangles": 20000,
+      "max_vertices": 15000,
+      "max_texture_decoded_bytes": 33554432,
+      "max_objects": 48,
+      "max_mesh_parts": 48,
+      "max_bones": 128,
+      "max_roblox_lights": 8,
+      "max_roblox_effects": 16,
+      "max_neon_parts": 16
+    },
+    "crowd": {
+      "max_triangles": 5000,
+      "max_vertices": 4000,
+      "max_texture_decoded_bytes": 16777216,
+      "max_objects": 24,
+      "max_mesh_parts": 24,
+      "max_bones": 64
     },
     "prop": {
       "max_triangles": 12000,
       "max_vertices": 9000,
-      "max_objects": 32
+      "max_texture_decoded_bytes": 16777216,
+      "max_objects": 32,
+      "max_mesh_parts": 32,
+      "max_bones": 48
     },
     "vehicle": {
       "max_triangles": 30000,
       "max_vertices": 22000,
-      "max_objects": 96
+      "max_texture_decoded_bytes": 33554432,
+      "max_objects": 96,
+      "max_mesh_parts": 96,
+      "max_bones": 64
     },
     "machinery": {
       "max_triangles": 30000,
       "max_vertices": 22000,
-      "max_objects": 96
+      "max_texture_decoded_bytes": 33554432,
+      "max_objects": 96,
+      "max_mesh_parts": 96,
+      "max_bones": 96
     },
     "architecture": {
       "max_triangles": 50000,
       "max_vertices": 35000,
-      "max_objects": 128
+      "max_texture_decoded_bytes": 67108864,
+      "max_objects": 128,
+      "max_mesh_parts": 128,
+      "max_bones": 32
     },
     "scene": {
       "max_triangles": 100000,
-      "max_vertices": 70000,
-      "max_objects": 512
+      "max_vertices": 250000,
+      "max_texture_decoded_bytes": 67108864,
+      "max_objects": 512,
+      "max_mesh_parts": 512,
+      "max_bones": 256
+    }
+  },
+  "subprofiles": {
+    "low_poly": {
+      "max_triangles": 4000,
+      "max_vertices": 3000,
+      "max_texture_decoded_bytes": 8388608,
+      "max_bones": 32,
+      "max_roblox_lights": 4,
+      "max_roblox_effects": 8,
+      "max_neon_parts": 8
+    },
+    "stylized": {
+      "max_triangles": 12000,
+      "max_vertices": 9000,
+      "max_texture_decoded_bytes": 16777216,
+      "max_bones": 64,
+      "max_roblox_lights": 8,
+      "max_roblox_effects": 16,
+      "max_neon_parts": 16
+    },
+    "hero": {
+      "max_triangles": 30000,
+      "max_vertices": 22000,
+      "max_texture_decoded_bytes": 67108864,
+      "max_bones": 192,
+      "max_roblox_lights": 16,
+      "max_roblox_effects": 48,
+      "max_neon_parts": 32
+    },
+    "crowd": {
+      "max_triangles": 5000,
+      "max_vertices": 4000,
+      "max_texture_decoded_bytes": 16777216,
+      "max_objects": 24,
+      "max_mesh_parts": 24,
+      "max_bones": 64,
+      "max_roblox_lights": 2,
+      "max_roblox_effects": 4,
+      "max_neon_parts": 4
+    },
+    "scenery": {
+      "max_triangles": 50000,
+      "max_vertices": 35000,
+      "max_texture_decoded_bytes": 67108864,
+      "max_bones": 48
+    },
+    "emissive": {
+      "max_triangles": 12000,
+      "max_vertices": 9000,
+      "max_texture_decoded_bytes": 16777216,
+      "max_objects": 32,
+      "max_mesh_parts": 32,
+      "max_bones": 48,
+      "max_roblox_lights": 24,
+      "max_roblox_effects": 48,
+      "max_neon_parts": 48
+    },
+    "vfx": {
+      "max_triangles": 8000,
+      "max_vertices": 6000,
+      "max_texture_decoded_bytes": 16777216,
+      "max_objects": 48,
+      "max_mesh_parts": 48,
+      "max_bones": 48,
+      "max_roblox_lights": 8,
+      "max_roblox_effects": 64,
+      "max_neon_parts": 16
+    },
+    "skinned_npc": {
+      "max_triangles": 12000,
+      "max_vertices": 9000,
+      "max_texture_decoded_bytes": 33554432,
+      "max_objects": 16,
+      "max_mesh_parts": 16,
+      "max_bones": 64,
+      "max_roblox_lights": 4,
+      "max_roblox_effects": 8,
+      "max_neon_parts": 8
+    },
+    "rigid_rig": {
+      "max_triangles": 20000,
+      "max_vertices": 15000,
+      "max_texture_decoded_bytes": 33554432,
+      "max_objects": 64,
+      "max_mesh_parts": 64,
+      "max_bones": 96,
+      "max_roblox_lights": 8,
+      "max_roblox_effects": 24,
+      "max_neon_parts": 16
     }
   },
   "fbx_apply_scale": "FBX_SCALE_UNITS",

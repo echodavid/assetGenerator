@@ -1,0 +1,150 @@
+{
+  "id": "scar-l",
+  "request": "Crea una carabina SCAR-L estilizada como prop de videojuego y como Tool utilizable dentro de Roblox.",
+  "category": "prop",
+  "project": "geometry-v2-demo",
+  "purpose": "Asset modular para probar ensamblaje, escala Roblox y combate ficticio con autoridad de servidor.",
+  "style": {
+    "id": "generic-stylized",
+    "palette": {
+      "primary": "#4F6D7A",
+      "secondary": "#C0D6DF",
+      "accent": "#D4A373",
+      "dark": "#293241",
+      "light": "#F4F1DE"
+    }
+  },
+  "strategy": "procedural",
+  "description": "SCAR-L-inspired stylized game carbine, designed as a nonfunctional real-world prop and a server-validated Roblox Tool.",
+  "dimensions_m": [
+    1.0,
+    0.13,
+    0.34
+  ],
+  "coordinate_system": "Blender Z-up; long axis +X, Roblox barrel direction -Z",
+  "components": [
+    {
+      "id": "upper_receiver",
+      "role": "receiver superior y tapa de eyección"
+    },
+    {
+      "id": "lower_receiver",
+      "role": "receiver inferior y pozo del cargador"
+    },
+    {
+      "id": "handguard",
+      "role": "guardamanos ventilado y rieles laterales"
+    },
+    {
+      "id": "barrel",
+      "role": "cañón, bloque de gases y freno de boca"
+    },
+    {
+      "id": "stock",
+      "role": "culata esquelética plegable"
+    },
+    {
+      "id": "magazine_grip",
+      "role": "cargador, empuñadura y guardamonte"
+    },
+    {
+      "id": "sights",
+      "role": "miras plegables y óptica compacta"
+    },
+    {
+      "id": "controls",
+      "role": "palancas, pernos y controles externos"
+    }
+  ],
+  "silhouette": "Carabina compacta: culata esquelética, cuerpo monolítico, guardamanos con rieles, cañón largo, óptica elevada, cargador y empuñadura inclinados.",
+  "materials": [
+    {
+      "role": "polímero FDE",
+      "description": "arena tostada mate para culata, guardamanos y empuñadura"
+    },
+    {
+      "role": "metal",
+      "description": "gris carbón para receivers, cañón y rieles"
+    },
+    {
+      "role": "óptica",
+      "description": "vidrio ahumado azul verdoso"
+    },
+    {
+      "role": "controles",
+      "description": "acento ámbar discreto y legible"
+    }
+  ],
+  "detail_level": "high",
+  "target": "roblox",
+  "roblox_function": {
+    "container": "StarterPack.Tool",
+    "input": "hold mouse/touch activation for automatic fire",
+    "server": "server raycast, hit validation, rate limit, damage, finite ammo and automatic reload",
+    "damage": "20 body / 30 head per hit; game balancing defaults, not real weapon specifications",
+    "limits": "500 stud range; 30-round magazine; 90 reserve; 0.11 second cadence; 1.45 second reload"
+  },
+  "functional_requirements": [
+    "mantener la activación sostenida para fuego automático en mouse y toque",
+    "mostrar munición y recarga manual en HUD",
+    "el servidor valida equipamiento, alcance, cadencia, munición y raycast antes de aplicar daño",
+    "las partes visuales están soldadas al Handle y no colisionan con el jugador"
+  ],
+  "acceptance_criteria": [
+    "la silueta muestra receiver, rieles, culata, cargador, cañón y óptica en vistas cercanas",
+    "la geometría pasa los presupuestos Roblox y conserva escala/dimensiones en exportación",
+    "un disparo legítimo reduce salud del objetivo; un disparo adelantado por cadencia se ignora",
+    "el cargador se recarga automáticamente al agotarse y manualmente desde el HUD",
+    "el Tool se instala en StarterPack sin texturas o meshes publicados y se prueba en Studio"
+  ],
+  "constraints": [
+    "game_prop_only",
+    "connected_visual_assembly",
+    "server_authoritative_damage",
+    "no_external_textures",
+    "roblox_tool_handle",
+    "under_12000_triangles"
+  ],
+  "schema_version": 1,
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "prop",
+    "budget": {
+      "max_triangles": 12000,
+      "max_vertices": 9000,
+      "max_objects": 32
+    }
+  },
+  "generator_candidates": [
+    {
+      "id": "tool-cabinet",
+      "name": "Modular tool cabinet",
+      "category": "prop",
+      "symbol": "tool_cabinet",
+      "score": 6,
+      "category_match": true,
+      "matched_terms": [
+        "prop",
+        "tool"
+      ],
+      "dimension_fit_percent": 194.12
+    },
+    {
+      "id": "workbench",
+      "name": "Modular workshop workbench",
+      "category": "prop",
+      "symbol": "workbench",
+      "score": 6,
+      "category_match": true,
+      "matched_terms": [
+        "prop",
+        "tapa"
+      ],
+      "dimension_fit_percent": 408.24
+    }
+  ],
+  "status": "design-ready"
+}

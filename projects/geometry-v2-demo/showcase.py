@@ -6,6 +6,7 @@ from mathutils import Vector
 from geometry import box, cylinder, sphere, torus, material, cone
 from curves import tube_mesh
 from morphology import EntityGraph
+from assembly import parent_keep_world
 from articulated import float_cycle, rigid_chain, oscillate_joints
 from roblox_effects import (add_roblox_light, add_roblox_particles,
                             add_roblox_beam, mark_roblox_neon)
@@ -123,8 +124,10 @@ def _dragon_claw_mesh(name, paws, mat, sides=5, scale=1.0):
             # Talons point forward and slightly down, with a hooked tip.
             verts.append((toe_x, toe_y + direction * .17 * scale, z - .075 * scale))
             tip = base + sides
-            faces.append(tuple(base + i for i in reversed(range(sides))))
-            faces.extend((base + i, base + (i + 1) % sides, tip) for i in range(sides))
+            # The tip lies below the XY base ring, so its outward winding is
+            # the inverse of the upward-facing dorsal spikes.
+            faces.append(tuple(base + i for i in range(sides)))
+            faces.extend((base + (i + 1) % sides, base + i, tip) for i in range(sides))
     mesh = bpy.data.meshes.new(name + '_mesh')
     mesh.from_pydata(verts, [], faces)
     mesh.materials.append(mat)
@@ -181,10 +184,13 @@ def dragon(parameters=None):
             [.135,.115,.065,.004],gold)
         graph.add('horn_'+str(side),horn,'back-swept tapered cranial horn','organic-curve-mesh')
         socket=_ellipsoid('dragon_eye_socket_'+str(side),(side*.255,-1.975,1.79),(.098,.047,.084),_mat('Dragon eye socket rim',(.025,.065,.045),.05,.62))
+        parent_keep_world(socket,root)
         eye = sphere('dragon_eye_' + str(side), .058, 16, 10, (side*.255,-2.012,1.79)); eye.data.materials.append(_mat('Dragon eye light ' + str(side), (1,.3,.04), emission=1.0)); mark_roblox_neon(eye,'#FF7A19'); graph.add('eye_'+str(side),eye,'recessed emissive eye','emissive-sphere')
         pupil=sphere('dragon_eye_slit_'+str(side),.034,12,8,(side*.255,-2.066,1.79)); pupil.scale=(.32,.22,1.0); pupil.data.materials.append(_mat('Dragon vertical pupil',(.008,.012,.008),roughness=.24))
+        parent_keep_world(pupil,root)
         add_roblox_light(eye,'dragon_eye_glow_'+str(side),color='#FF7212',brightness=1.5,range_studs=8)
         nostril=sphere('dragon_nostril_'+str(side),.038,10,8,(side*.14,-2.30,1.48)); nostril.scale=(1,.4,.62); nostril.data.materials.append(_mat('Dragon nostril shadow',(.012,.035,.022),roughness=.8))
+        parent_keep_world(nostril,root)
         # Broad, swept bat wing: enlarge the span well beyond the torso and
         # keep its membrane in a readable X/Z plane from the declared front.
         span_factor=wing_span/2.32
@@ -192,33 +198,63 @@ def dragon(parameters=None):
              (side*1.95*span_factor,.60,1.57),(side*1.73*span_factor,.62,1.90),
              (side*1.36*span_factor,.54,1.35),(side*1.15*span_factor,.50,1.70),
              (side*.48,.44,1.37),(side*1.20*span_factor,.43,1.70)]
+        wing_joint = bpy.data.objects.new('dragon_wing_joint_'+str(side), None)
+        bpy.context.collection.objects.link(wing_joint)
+        wing_joint.location = pts[0]
+        wing_component = 'wing-pivot_'+str(side)
+        graph.add(wing_component, wing_joint, 'shoulder flap pivot', 'rigid-joint')
         mesh=bpy.data.meshes.new('dragon_wing_'+str(side)+'_membrane_mesh')
         faces=[(8,i,(i+1)%8) for i in range(8)]
         if side < 0:
             faces=[tuple(reversed(face)) for face in faces]
         mesh.from_pydata(pts,[],faces); mesh.update()
         membrane=bpy.data.objects.new('dragon_wing_'+str(side),mesh); bpy.context.collection.objects.link(membrane)
-        membrane.data.materials.append(wing); graph.add('wing_'+str(side),membrane,'wing membrane','surface-mesh')
+        membrane.data.materials.append(wing); graph.add('wing_'+str(side),membrane,'wing membrane','surface-mesh',parent_id=wing_component)
+        ribs=[]
         for rib_i,path in enumerate(((0,1,2),(0,1,4),(0,1,6),(0,1,7))):
-            rib=_tube('dragon_wing_rib_{}_{}'.format(side,rib_i), [pts[index] for index in path], .028, gold, True); graph.add('wing_rib_{}_{}'.format(side,rib_i),rib,'wing finger and support rib','curve-tube')
+            ribs.append(_tube('dragon_wing_rib_{}_{}'.format(side,rib_i),
+                              [pts[index] for index in path], .028, gold, True))
+        bpy.ops.object.select_all(action='DESELECT')
+        for rib in ribs:
+            rib.select_set(True)
+        bpy.context.view_layer.objects.active=ribs[0]
+        bpy.ops.object.join()
+        ribs[0].name='dragon_wing_ribs_'+('L' if side < 0 else 'R')
+        graph.add('wing-ribs_'+('L' if side < 0 else 'R'),ribs[0],
+                  'batched wing fingers and support ribs','curve-tubes',parent_id=wing_component)
+        for frame in (1, 7, 13, 19, 25):
+            phase = 2 * math.pi * (frame - 1) / 24
+            wing_joint.rotation_euler.y = side * 0.22 * math.sin(phase)
+            wing_joint.keyframe_insert(data_path='rotation_euler', index=1, frame=frame)
+        wing_joint.animation_data.action.name = 'dragon_wing_idle_' + ('L' if side < 0 else 'R')
     tail_pts=[(0,1.0,1.26),(0,1.75,1.08),(0,2.45,.91),(0,3.05,.80),(0,3.5,.72)]
     tail,joints,segs=rigid_chain('dragon_tail',tail_pts,.135,10)
     for seg in segs: seg.data.materials.append(hide)
     graph.add('tail',tail,'articulated tail','rigid-chain')
     tip=cone('dragon_tail_spade',.25,.48,6,location=(0,3.58,.72)); tip.rotation_euler[0]=-math.pi/2; tip.data.materials.append(gold); graph.add('tail_tip',tip,'spaded tail tip','hard-surface-detail')
+    bpy.context.view_layer.update()
+    parent_keep_world(tip, joints[-1])
     dorsal=[]
     for index in range(7):
         t=index/6
         y=-.92+2.18*t
         z=1.20+.43*math.sqrt(max(.05,1-(y-.05)**2/(1.36**2)))
         dorsal.append((0,y,z-.015,.09*(1-.3*t),.22*(1-.38*t)))
+    tail_dorsal = [[] for _ in joints]
     for index in range(8):
         t=index/7
         y=1.18+2.12*t
         z=1.19-.46*t
-        dorsal.append((0,y,z-.025,.074*(1-.58*t),.17*(1-.62*t)))
+        segment = min(range(len(joints)), key=lambda i: abs(y - (tail_pts[i][1] + tail_pts[i+1][1]) / 2))
+        tail_dorsal[segment].append((0,y,z-.025,.074*(1-.58*t),.17*(1-.62*t)))
     dorsal_obj=_dragon_spike_mesh('dragon_dorsal_spines',dorsal,gold)
     graph.add('dorsal-spines',dorsal_obj,'tapered dorsal spines','batched-cones')
+    for index, spines in enumerate(tail_dorsal):
+        if spines:
+            tail_spines = _dragon_spike_mesh('dragon_tail_spines_{}'.format(index), spines, gold)
+            graph.add('tail-spines-{}'.format(index), tail_spines, 'tail segment spines', 'batched-cones')
+            bpy.context.view_layer.update()
+            parent_keep_world(tail_spines, joints[index])
     mouth=_tube('dragon_mouth_line',[(-.24,-2.31,1.29),(-.12,-2.34,1.27),(0,-2.35,1.265),(.12,-2.34,1.27),(.24,-2.31,1.29)],.014,_mat('Dragon mouth crease',(.045,.035,.025),roughness=.84))
     graph.add('mouth',mouth,'visible mouth crease','curve-detail')
     jaw=_ellipsoid('dragon_lower_jaw',(0,-2.01,1.285),(.235,.20,.075),belly)
@@ -227,6 +263,8 @@ def dragon(parameters=None):
         fang=cone('dragon_fang_'+str(side),.035,.14,6,location=(side*.19,-2.29,1.31)); fang.rotation_euler[0]=math.pi/2; fang.data.materials.append(gold)
         graph.add('fang_'+str(side),fang,'small visible fang','hard-surface-detail')
     oscillate_joints(joints,[.12]*len(joints),period=24,axis='Z')
+    for joint in joints:
+        joint.animation_data.action.name = 'dragon_tail_idle_' + joint.name
     claw_roots=[]
     for side in (-1,1):
         for label,points in (

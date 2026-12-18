@@ -31,17 +31,276 @@
       "minItems": 3,
       "maxItems": 3
     },
+    "dimension_tolerance": {"type": "number", "minimum": 0, "maximum": 0.5},
     "silhouette": {"type": "string", "minLength": 1},
     "components": {
       "type": "array",
       "minItems": 1,
+      "maxItems": 256,
       "items": {
         "type": "object",
         "required": ["id", "role"],
         "properties": {
-          "id": {"type": "string", "minLength": 1},
-          "role": {"type": "string", "minLength": 1}
+          "id": {"type": "string", "pattern": "^[a-z0-9]+(?:[_-][a-z0-9]+)*$", "maxLength": 128},
+          "role": {"type": "string", "minLength": 1},
+          "required": {"type": "boolean", "default": true},
+          "object": {"type": "string", "minLength": 1},
+          "strategy": {"type": "string", "minLength": 1},
+          "params": {"type": "object"},
+          "priority": {"type": "integer", "minimum": 0, "maximum": 100},
+          "physical_role": {"type": "string", "minLength": 1},
+          "visual_role": {"type": "string", "minLength": 1},
+          "depends_on": {"type": "array", "uniqueItems": true,
+                          "items": {"type": "string", "minLength": 1}},
+          "transform": {
+            "type": "object",
+            "description": "Transform esperado del componente en espacio mundial Blender; position_m se expresa en metros físicos.",
+            "properties": {
+              "position_m": {"$ref": "#/$defs/vector3"},
+              "rotation_euler_degrees": {"$ref": "#/$defs/vector3"},
+              "scale": {"$ref": "#/$defs/positiveVector3"},
+              "position_tolerance_m": {"type": "number", "minimum": 0, "default": 0.005},
+              "rotation_tolerance_degrees": {"type": "number", "minimum": 0, "maximum": 180, "default": 1},
+              "scale_tolerance_ratio": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.01}
+            }, "additionalProperties": false
+          },
+          "acceptance_criteria": {"type": "array", "items": {"type": "string", "minLength": 1}}
         },
+        "additionalProperties": true
+      }
+    },
+    "relations": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "type": "object", "required": ["type", "from", "to"],
+        "properties": {
+          "type": {"enum": ["attach", "follow_deformation", "align", "contact", "symmetry", "separation", "support", "containment", "hinge", "slide", "rotate", "socket"]},
+          "from": {"type": "string", "pattern": "^[a-z0-9]+(?:[_-][a-z0-9]+)*(?:\\.[a-z0-9]+(?:[_-][a-z0-9]+)*)*$", "maxLength": 256},
+          "to": {"type": "string", "pattern": "^[a-z0-9]+(?:[_-][a-z0-9]+)*(?:\\.[a-z0-9]+(?:[_-][a-z0-9]+)*)*$", "maxLength": 256},
+          "tolerance_m": {"type": "number", "minimum": 0},
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "frames": {"type": "array", "items": {"type": "integer"},
+                         "minItems": 2, "maxItems": 101, "uniqueItems": true},
+              "distance_tolerance": {"type": "number", "minimum": 0, "maximum": 1000},
+              "minimum_distance": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000},
+              "plane_point": {"$ref": "#/$defs/vector3"},
+              "plane_normal": {"$ref": "#/$defs/vector3"},
+              "max_angle_degrees": {"type": "number", "minimum": 0, "maximum": 90},
+              "max_samples": {"type": "integer", "minimum": 16, "maximum": 4096},
+              "max_triangles": {"type": "integer", "minimum": 1, "maximum": 250000},
+              "max_surface_vertices": {"type": "integer", "minimum": 16, "maximum": 10000},
+              "min_displacement": {"type": "number", "exclusiveMinimum": 0},
+              "max_vertices": {"type": "integer", "minimum": 1, "maximum": 4096},
+              "anchor_from": {"type": "string", "minLength": 1},
+              "anchor_to": {"type": "string", "minLength": 1},
+              "position_tolerance": {"type": "number", "minimum": 0},
+              "orientation_tolerance_degrees": {"type": "number", "minimum": 0, "maximum": 180},
+              "axis": {"$ref": "#/$defs/vector3"},
+              "min_motion": {"type": "number", "exclusiveMinimum": 0},
+              "max_motion": {"type": "number", "exclusiveMinimum": 0}
+            }
+          },
+          "required": {"type": "boolean", "default": false}
+        },
+        "allOf": [{
+          "if": {
+            "properties": {
+              "type": {"const": "follow_deformation"},
+              "required": {"const": true}
+            },
+            "required": ["type", "required"]
+          },
+          "then": {
+            "required": ["parameters"],
+            "properties": {"parameters": {"required": ["frames"]}}
+          }
+        }, {
+          "if": {
+            "properties": {
+              "type": {"const": "attach"},
+              "required": {"const": true},
+              "parameters": {"required": ["anchor_from", "anchor_to"]}
+            },
+            "required": ["type", "required", "parameters"]
+          },
+          "then": {"properties": {"parameters": {"required": ["frames"]}}}
+        }, {
+          "if": {"properties": {"parameters": {"required": ["anchor_from"]}}},
+          "then": {"properties": {"parameters": {"required": ["anchor_to"]}}}
+        }, {
+          "if": {"properties": {"parameters": {"required": ["anchor_to"]}}},
+          "then": {"properties": {"parameters": {"required": ["anchor_from"]}}}
+        }, {
+          "if": {
+            "properties": {
+              "type": {"not": {"enum": ["attach", "align", "socket", "hinge", "slide", "rotate"]}},
+              "parameters": {"anyOf": [
+                {"required": ["anchor_from"]}, {"required": ["anchor_to"]},
+                {"required": ["position_tolerance"]},
+                {"required": ["orientation_tolerance_degrees"]}
+              ]}
+            },
+            "required": ["type", "parameters"]
+          },
+          "then": false
+        }, {
+          "if": {
+            "properties": {
+              "type": {"not": {"const": "follow_deformation"}},
+              "parameters": {"anyOf": [
+                {"required": ["min_displacement"]}, {"required": ["max_vertices"]}
+              ]}
+            },
+            "required": ["type", "parameters"]
+          },
+          "then": false
+        }, {
+          "if": {
+            "properties": {
+              "type": {"enum": ["attach", "align", "socket", "hinge", "slide", "rotate"]},
+              "parameters": {"anyOf": [
+                {"required": ["frames"]}, {"required": ["position_tolerance"]},
+                {"required": ["orientation_tolerance_degrees"]}
+              ]}
+            },
+            "required": ["type", "parameters"]
+          },
+          "then": {"properties": {"parameters": {"required": ["anchor_from", "anchor_to"]}}}
+        }, {
+          "if": {
+            "properties": {
+              "type": {"not": {"enum": ["attach", "align", "socket", "hinge", "slide", "rotate", "follow_deformation", "contact", "symmetry", "separation", "support"]}},
+              "parameters": {"required": ["frames"]}
+            },
+            "required": ["type", "parameters"]
+          },
+          "then": false
+        }, {
+          "if": {
+            "properties": {"type": {"const": "attach"}, "required": {"const": true}},
+            "required": ["type", "required"]
+          },
+          "then": {"required": ["parameters"], "properties": {"parameters": {
+            "required": ["anchor_from", "anchor_to", "frames"]
+          }}}
+        }, {
+          "if": {
+            "properties": {"type": {"const": "align"}, "required": {"const": true}},
+            "required": ["type", "required"]
+          },
+          "then": {"required": ["parameters"], "properties": {"parameters": {
+            "required": ["anchor_from", "anchor_to"]
+          }}}
+        }, {
+          "if": {
+            "properties": {"type": {"enum": ["hinge", "slide", "rotate"]},
+                           "required": {"const": true}},
+            "required": ["type", "required"]
+          },
+          "then": {"required": ["parameters"], "properties": {"parameters": {
+            "required": ["frames", "anchor_from", "anchor_to", "axis", "min_motion"]
+          }}}
+        }, {
+          "if": {
+            "properties": {"type": {"const": "socket"}, "required": {"const": true}},
+            "required": ["type", "required"]
+          },
+          "then": {"required": ["parameters"], "properties": {"parameters": {
+            "required": ["anchor_from", "anchor_to", "frames"]
+          }}}
+        }, {
+          "if": {"properties": {"parameters": {"required": ["max_motion"]}},
+                 "required": ["parameters"]},
+          "then": {"properties": {"parameters": {"required": ["min_motion"]}}}
+        }, {
+          "if": {
+            "properties": {
+              "type": {"not": {"enum": ["hinge", "slide", "rotate"]}},
+              "parameters": {"anyOf": [{"required": ["axis"]},
+                                         {"required": ["min_motion"]},
+                                         {"required": ["max_motion"]}]}
+            },
+            "required": ["type", "parameters"]
+          },
+          "then": false
+        }, {
+          "if": {
+            "properties": {"type": {"const": "contact"}, "required": {"const": true}},
+            "required": ["type", "required"]
+          },
+          "then": {"required": ["parameters"], "properties": {"parameters": {
+            "required": ["frames", "distance_tolerance"]
+          }}}
+        }, {
+          "if": {
+            "properties": {"type": {"const": "symmetry"}, "required": {"const": true}},
+            "required": ["type", "required"]
+          },
+          "then": {"required": ["parameters"], "properties": {"parameters": {
+            "required": ["frames", "plane_point", "plane_normal", "distance_tolerance", "max_samples"]
+          }}}
+        }, {
+          "if": {
+            "properties": {"type": {"const": "separation"}, "required": {"const": true}},
+            "required": ["type", "required"]
+          },
+          "then": {"required": ["parameters"], "properties": {"parameters": {
+            "required": ["frames", "minimum_distance"]
+          }}}
+        }, {
+          "if": {
+            "properties": {"type": {"const": "support"}, "required": {"const": true}},
+            "required": ["type", "required"]
+          },
+          "then": {"required": ["parameters"], "properties": {"parameters": {
+            "required": ["frames", "plane_point", "plane_normal", "distance_tolerance"]
+          }}}
+        }, {
+          "if": {
+            "properties": {"type": {"const": "containment"}, "required": {"const": true}},
+            "required": ["type", "required"]
+          },
+          "then": {"required": ["parameters"], "properties": {"parameters": {
+            "required": ["frames", "max_samples"]
+          }}}
+        }, {
+          "if": {
+            "properties": {
+              "type": {"not": {"enum": ["contact", "symmetry", "support", "containment"]}},
+              "parameters": {"anyOf": [
+                {"required": ["distance_tolerance"]}, {"required": ["max_samples"]}
+              ]}
+            },
+            "required": ["type", "parameters"]
+          },
+          "then": false
+        }, {
+          "if": {
+            "properties": {
+              "type": {"not": {"const": "separation"}},
+              "parameters": {"anyOf": [
+                {"required": ["minimum_distance"]}, {"required": ["max_surface_vertices"]}
+              ]}
+            },
+            "required": ["type", "parameters"]
+          },
+          "then": false
+        }, {
+          "if": {
+            "properties": {
+              "type": {"not": {"const": "support"}},
+              "parameters": {"anyOf": [
+                {"required": ["plane_point"]}, {"required": ["plane_normal"]},
+                {"required": ["max_angle_degrees"]}
+              ]}
+            },
+            "required": ["type", "parameters"]
+          },
+          "then": false
+        }],
         "additionalProperties": true
       }
     },
@@ -80,6 +339,10 @@
     "target_profile": {"type": ["object", "null"]},
     "generator_candidates": {"type": "array"},
     "status": {"type": "string"}
+  },
+  "$defs": {
+    "vector3": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "positiveVector3": {"type": "array", "items": {"type": "number", "exclusiveMinimum": 0}, "minItems": 3, "maxItems": 3}
   },
   "additionalProperties": true
 }

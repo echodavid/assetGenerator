@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:asset-generator:schema:gait:1",
+  "title": "Articulated limb gait specification",
+  "type": "object",
+  "required": ["version", "start_frame", "period_frames", "duty_factor", "stride_radians", "lift_radians", "samples_per_cycle", "sweep_axis", "lift_axis", "limbs"],
+  "properties": {
+    "version": {"const": 1},
+    "start_frame": {"type": "integer", "minimum": 1},
+    "period_frames": {"type": "integer", "minimum": 4, "multipleOf": 4},
+    "duty_factor": {"type": "number", "minimum": 0.05, "maximum": 0.95},
+    "stride_radians": {"type": "number", "minimum": 0},
+    "lift_radians": {"type": "number", "minimum": 0},
+    "samples_per_cycle": {"type": "integer", "minimum": 4, "maximum": 128},
+    "sweep_axis": {"enum": ["X", "Y", "Z"]},
+    "lift_axis": {"enum": ["X", "Y", "Z"]},
+    "limbs": {
+      "type": "array", "minItems": 1, "maxItems": 64,
+      "items": {
+        "type": "object", "required": ["role", "sweep_joint", "lift_joint", "phase"],
+        "properties": {
+          "role": {"type": "string", "minLength": 1},
+          "sweep_joint": {"type": "string", "minLength": 1},
+          "lift_joint": {"type": "string", "minLength": 1},
+          "phase": {"type": "number", "minimum": 0, "exclusiveMaximum": 1}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

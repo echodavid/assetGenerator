@@ -1,5 +1,17 @@
 [
   {
+    "id": "collision-box-proxy",
+    "name": "Rigid mesh AABB collision proxy",
+    "category": "optimization",
+    "kind": "utility",
+    "description": "Genera una caja collider cerrada y editable que sigue el transform de una malla rígida",
+    "tags": ["collision", "collider", "physics", "roblox", "rigid", "aabb"],
+    "path": "library/blender/collision.py",
+    "symbol": "box_collider_from_mesh",
+    "approval": "draft",
+    "provenance": {"origin": "project", "license": null}
+  },
+  {
     "id": "mesh-lod",
     "name": "Non-destructive mesh LOD copy",
     "category": "optimization",
@@ -623,6 +635,51 @@
     ]
   },
   {
+    "id": "asset-material-specs",
+    "name": "Declarative asset material specs",
+    "category": "material",
+    "kind": "utility",
+    "description": "Crea mapas de material nombrados desde paletas, colores hex o ruido procedural empacado",
+    "tags": [
+      "material",
+      "material-spec",
+      "texture",
+      "pbr",
+      "palette",
+      "seeded"
+    ],
+    "path": "library/blender/materials.py",
+    "symbol": "create_material_specs",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "material-atlas-bake",
+    "name": "Per-mesh PBR atlas bake",
+    "category": "material",
+    "kind": "utility",
+    "description": "Hornea mapas PBR de materiales Principled a un atlas UV por malla para la exportación, con PNGs y manifiesto de hashes",
+    "tags": [
+      "material",
+      "texture",
+      "pbr",
+      "uv",
+      "atlas",
+      "bake",
+      "export"
+    ],
+    "path": "library/blender/materials.py",
+    "symbol": "bake_material_atlases",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
     "id": "pipe-run",
     "name": "Polyline pipe run",
     "category": "industrial-component",
@@ -909,6 +966,27 @@
     }
   },
   {
+    "id": "surface-membrane",
+    "name": "Parametric open membrane",
+    "category": "geometry",
+    "kind": "utility",
+    "description": "Interpola bordes 3D correspondientes para generar una membrana abierta con subdivisión de cuerda, span, camber y presupuesto previo de vértices",
+    "tags": [
+      "membrane",
+      "wing",
+      "surface",
+      "organic",
+      "camber"
+    ],
+    "path": "library/blender/surfaces.py",
+    "symbol": "membrane",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
     "id": "surface-revolve",
     "name": "Revolved profile mesh",
     "category": "geometry",
@@ -934,7 +1012,7 @@
     "name": "Profile sweep along path",
     "category": "geometry",
     "kind": "utility",
-    "description": "Barrido de perfil 2D a lo largo de una polilínea 3D con escala variable",
+    "description": "Barrido de perfil 2D a lo largo de una polilínea 3D con escala variable, subdivisión Catmull-Rom uniforme o adaptativa por error de cuerda y presupuesto previo de vértices",
     "tags": [
       "sweep",
       "profile",
@@ -944,6 +1022,27 @@
     ],
     "path": "library/blender/surfaces.py",
     "symbol": "sweep",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "surface-resample-sweep",
+    "name": "Longitudinal sweep retopology",
+    "category": "geometry",
+    "kind": "utility",
+    "description": "Re-muestrea secciones de un sweep a densidad longitudinal objetivo, conserva el parámetro de control y genera Smart UV",
+    "tags": [
+      "retopology",
+      "sweep",
+      "longitudinal",
+      "organic",
+      "pre-rig"
+    ],
+    "path": "library/blender/surfaces.py",
+    "symbol": "resample_sweep",
     "approval": "draft",
     "provenance": {
       "origin": "project",
@@ -992,16 +1091,170 @@
     }
   },
   {
+    "id": "articulated-two-bone-ik",
+    "name": "Two bone inverse kinematics",
+    "category": "animation",
+    "kind": "utility",
+    "description": "Resuelve una cadena IK de dos segmentos con pole vector y chequeo estricto de alcance",
+    "tags": [
+      "ik",
+      "fabrik",
+      "limb",
+      "leg",
+      "arm",
+      "solver"
+    ],
+    "path": "library/blender/articulated.py",
+    "symbol": "solve_two_bone_ik",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "articulated-limb-gait",
+    "name": "Cyclic stance and swing gait",
+    "category": "animation",
+    "kind": "utility",
+    "description": "Genera una marcha cíclica parametrizada por fase, apoyo y elevación para articulaciones rígidas",
+    "tags": [
+      "gait",
+      "locomotion",
+      "stance",
+      "swing",
+      "contact",
+      "limb",
+      "spider",
+      "quadruped"
+    ],
+    "path": "library/blender/articulated.py",
+    "symbol": "animate_limb_gait",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "articulated-gait-spec",
+    "name": "Declarative articulated gait",
+    "category": "animation",
+    "kind": "utility",
+    "description": "Aplica un GaitSpec versionado y resuelve articulaciones por nombre",
+    "tags": [
+      "gait",
+      "motion-spec",
+      "locomotion",
+      "articulation",
+      "animation"
+    ],
+    "path": "library/blender/articulated.py",
+    "symbol": "apply_limb_gait_spec",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "articulated-gait-phase-groups",
+    "name": "Grouped gait phase schedule",
+    "category": "animation",
+    "kind": "utility",
+    "description": "Asigna fases de marcha equiespaciadas a grupos explícitos de extremidades sin presuponer cantidad ni nombres",
+    "tags": ["gait", "phase-schedule", "tripod", "tetrapod", "locomotion", "limb-groups"],
+    "path": "library/blender/articulated.py",
+    "symbol": "gait_phases_from_groups",
+    "approval": "draft",
+    "provenance": {"origin": "project", "license": null}
+  },
+  {
+    "id": "articulated-rigid-gait-ik",
+    "name": "Rigid gait with planted feet and IK",
+    "category": "animation",
+    "kind": "utility",
+    "description": "Hornea root motion y una marcha cíclica con objetivos de apoyo fijos y FABRIK",
+    "tags": [
+      "gait",
+      "foot-locking",
+      "ik",
+      "fabrik",
+      "locomotion",
+      "robot",
+      "spider"
+    ],
+    "path": "library/blender/articulated.py",
+    "symbol": "animate_rigid_gait_ik",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "articulated-rigid-gait-spec",
+    "name": "Declarative rigid gait with IK",
+    "category": "animation",
+    "kind": "utility",
+    "description": "Resuelve y hornea un RigidGaitSpec por nombres de root, joints y segmentos",
+    "tags": [
+      "gait",
+      "motion-spec",
+      "foot-locking",
+      "locomotion",
+      "animation"
+    ],
+    "path": "library/blender/articulated.py",
+    "symbol": "apply_rigid_gait_spec",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "articulated-fabrik-chain-solver",
+    "name": "FABRIK chain solver",
+    "category": "animation",
+    "kind": "utility",
+    "description": "Resuelve cadenas IK N-segmentos preservando longitudes con iteraciones acotadas",
+    "tags": [
+      "fabrik",
+      "ik",
+      "tentacle",
+      "spine",
+      "limb",
+      "chain"
+    ],
+    "path": "library/blender/articulated.py",
+    "symbol": "solve_fabrik",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
     "id": "arbitrary-armature",
     "name": "Arbitrary hierarchical armature",
     "category": "rigging",
     "kind": "utility",
     "description": "Crea un armature Blender desde huesos con jerarquía y coordenadas locales declaradas",
-    "tags": ["rig", "armature", "skeleton", "hierarchy", "creature"],
+    "tags": [
+      "rig",
+      "armature",
+      "skeleton",
+      "hierarchy",
+      "creature"
+    ],
     "path": "library/blender/rigging.py",
     "symbol": "create_armature",
     "approval": "draft",
-    "provenance": {"origin": "project", "license": null}
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
   },
   {
     "id": "skinning-distance-weights",
@@ -1009,23 +1262,105 @@
     "category": "rigging",
     "kind": "utility",
     "description": "Asigna pesos normalizados limitados por distancia de vértices a segmentos de hueso",
-    "tags": ["skinning", "weights", "distance", "mesh", "armature"],
+    "tags": [
+      "skinning",
+      "weights",
+      "distance",
+      "mesh",
+      "armature"
+    ],
     "path": "library/blender/rigging.py",
     "symbol": "bind_weights_by_distance",
     "approval": "draft",
-    "provenance": {"origin": "project", "license": null}
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "skinning-section-weights",
+    "name": "Longitudinal section skinning",
+    "category": "rigging",
+    "kind": "utility",
+    "description": "Asigna pesos por parámetro de anillo y spans de huesos, con mezcla en articulaciones",
+    "tags": [
+      "skinning",
+      "weights",
+      "sweep",
+      "section",
+      "semantic",
+      "tail"
+    ],
+    "path": "library/blender/rigging.py",
+    "symbol": "bind_weights_by_sections",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "skinning-semantic-regions",
+    "name": "SkeletonSpec region skinning",
+    "category": "rigging",
+    "kind": "utility",
+    "description": "Asigna pesos por región de SkeletonSpec, persiste etiquetas POINT en la malla y valida que las influencias no crucen a huesos de otra región",
+    "tags": [
+      "skinning",
+      "weights",
+      "semantic",
+      "regions",
+      "armature"
+    ],
+    "path": "library/blender/rigging.py",
+    "symbol": "bind_weights_by_regions",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "rig-motion-spec-builder",
+    "name": "Rig and motion specification builder",
+    "category": "rigging",
+    "kind": "utility",
+    "description": "Construye armature Blender y acciones editables desde un rig y MotionSpec versionados",
+    "tags": [
+      "rig",
+      "skeleton",
+      "motion",
+      "clips",
+      "animation",
+      "schema"
+    ],
+    "path": "library/blender/rigging.py",
+    "symbol": "build_rig_motion",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
   },
   {
     "id": "skinning-normalize-weights",
     "name": "Normalize mesh skin weights",
     "category": "rigging",
     "kind": "utility",
-    "description": "Normaliza grupos de pesos de vértices asociados a huesos deformables",
-    "tags": ["skinning", "weights", "normalize", "armature"],
+    "description": "Valida, poda determinísticamente al máximo de influencias y normaliza pesos de huesos deformables",
+    "tags": [
+      "skinning",
+      "weights",
+      "normalize",
+      "armature"
+    ],
     "path": "library/blender/rigging.py",
     "symbol": "normalize_weights",
     "approval": "draft",
-    "provenance": {"origin": "project", "license": null}
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
   },
   {
     "id": "skinning-validator",
@@ -1033,11 +1368,19 @@
     "category": "validation",
     "kind": "utility",
     "description": "Detecta vértices sin pesos, sumas no normalizadas, influencias extra y límite excedido",
-    "tags": ["skinning", "weights", "validation", "armature"],
+    "tags": [
+      "skinning",
+      "weights",
+      "validation",
+      "armature"
+    ],
     "path": "library/blender/rigging.py",
     "symbol": "validate_skinning",
     "approval": "draft",
-    "provenance": {"origin": "project", "license": null}
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
   },
   {
     "id": "articulated-joint-oscillation",
@@ -1080,11 +1423,32 @@
     }
   },
   {
+    "id": "animation-inspect-motion",
+    "name": "Inspect sampled motion and anchors",
+    "category": "validation",
+    "kind": "utility",
+    "description": "Mide movimiento articular y distancias entre anclajes durante frames muestreados",
+    "tags": [
+      "animation",
+      "motion",
+      "anchor",
+      "validation",
+      "pose"
+    ],
+    "path": "library/blender/animation_validation.py",
+    "symbol": "inspect_motion",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
     "id": "organic-voxel-union",
     "name": "Static voxel union",
     "category": "geometry",
     "kind": "utility",
-    "description": "Fusiona copias de mallas mediante remallado voxel limitado",
+    "description": "Fusiona mallas evaluadas en mundo mediante remallado voxel acotado y valida shell cerrado outward con reporte de procedencia/topología",
     "tags": [
       "organic",
       "voxel",
@@ -1160,6 +1524,18 @@
     }
   },
   {
+    "id": "emissive-neon-text",
+    "name": "Configurable Roblox neon text",
+    "category": "lighting",
+    "kind": "utility",
+    "description": "Crea texto extruido configurable, lo convierte a Mesh para exportación y conserva emisión y estado Neon ON/OFF",
+    "tags": ["lighting", "neon", "text", "sign", "roblox", "emission"],
+    "path": "library/blender/lighting.py",
+    "symbol": "neon_text",
+    "approval": "draft",
+    "provenance": {"origin": "project", "license": null}
+  },
+  {
     "id": "roblox-beam",
     "name": "Roblox Beam effect marker",
     "category": "vfx",
@@ -1214,6 +1590,67 @@
     ],
     "path": "library/blender/morphology.py",
     "symbol": "create_entity_graph",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "implicit-sdf-mesh",
+    "name": "Bounded implicit SDF mesh",
+    "category": "geometry",
+    "kind": "utility",
+    "description": "Combina campos de distancia locales y extrae una malla triangular con límites de celdas, vértices y triángulos",
+    "tags": [
+      "sdf",
+      "implicit",
+      "organic",
+      "mesh",
+      "marching-tetrahedra"
+    ],
+    "path": "library/blender/implicit_geometry.py",
+    "symbol": "mesh_from_sdf",
+    "symbols": [
+      "sphere",
+      "ellipsoid",
+      "capsule",
+      "torus",
+      "rounded_box",
+      "transformed",
+      "union",
+      "intersection",
+      "subtract",
+      "smooth_union",
+      "offset",
+      "vertex_regions_from_fields",
+      "bind_weights_from_sdf_regions",
+      "mesh_from_sdf"
+    ],
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
+  },
+  {
+    "id": "repair-closed-shell-winding",
+    "name": "Repair closed-shell winding",
+    "category": "geometry",
+    "kind": "utility",
+    "description": "Recalcula normales y orienta hacia fuera shells cerrados manifold sin tapar ni soldar geometría",
+    "tags": [
+      "topology",
+      "winding",
+      "normals",
+      "repair",
+      "manifold"
+    ],
+    "path": "library/blender/mesh_repair.py",
+    "symbol": "repair_closed_shell_winding",
+    "symbols": [
+      "repair_closed_shell_winding"
+    ],
     "approval": "draft",
     "provenance": {
       "origin": "project",

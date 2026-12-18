@@ -1,6 +1,7 @@
 """Procedural historical Lower Manhattan blockout, including original WTC towers."""
 import math
 import bpy
+import bmesh
 
 from assembly import parent_keep_world
 from materials import palette_material
@@ -104,6 +105,10 @@ def make_object(name, builder, materials, location_m=(0, 0, 0), parent=ROOT):
         mesh.materials.append(material)
     for polygon, material_id in zip(mesh.polygons, builder.material_ids):
         polygon.material_index = material_id
+    bm=bmesh.new(); bm.from_mesh(mesh)
+    if bm.faces:
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.to_mesh(mesh); bm.free(); mesh.update()
     obj.location = tuple(value * TO_STUD for value in location_m)
     if parent:
         parent_keep_world(obj, parent)

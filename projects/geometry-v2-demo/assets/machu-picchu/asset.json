@@ -19,55 +19,82 @@
       "id": "MachuPicchu_Mountain_Terrain",
       "parent": "MachuPicchuRoot",
       "role": "closed Andean mountain terrain with two summits",
-      "strategy": "closed-terrain-and-terrace-assembly"
+      "strategy": "closed-terrain-and-terrace-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "MachuPicchu_Terrace_01",
       "parent": "MachuPicchuRoot",
       "role": "first continuous agricultural terrace",
-      "strategy": "closed-terrain-and-terrace-assembly"
+      "strategy": "closed-terrain-and-terrace-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "MachuPicchu_Terrace_02",
       "parent": "MachuPicchuRoot",
       "role": "second continuous agricultural terrace",
-      "strategy": "closed-terrain-and-terrace-assembly"
+      "strategy": "closed-terrain-and-terrace-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "MachuPicchu_Terrace_03",
       "parent": "MachuPicchuRoot",
       "role": "third continuous agricultural terrace",
-      "strategy": "closed-terrain-and-terrace-assembly"
+      "strategy": "closed-terrain-and-terrace-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "MachuPicchu_Terrace_04",
       "parent": "MachuPicchuRoot",
       "role": "upper citadel terrace",
-      "strategy": "closed-terrain-and-terrace-assembly"
+      "strategy": "closed-terrain-and-terrace-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "MachuPicchu_Stone_Connecting_Stairs",
       "parent": "MachuPicchuRoot",
       "role": "switchback stone stairs between terrace elevations",
-      "strategy": "closed-terrain-and-terrace-assembly"
+      "strategy": "closed-terrain-and-terrace-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "MachuPicchu_Stone_Buildings_and_Temple",
       "parent": "MachuPicchuRoot",
       "role": "twelve stone buildings, open doors and Sun Temple",
-      "strategy": "closed-terrain-and-terrace-assembly"
+      "strategy": "closed-terrain-and-terrace-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "MachuPicchu_Gabled_Thatch_Roofs",
       "parent": "MachuPicchuRoot",
       "role": "pitched roofs over the citadel houses",
-      "strategy": "closed-terrain-and-terrace-assembly"
+      "strategy": "closed-terrain-and-terrace-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "MachuPicchu_Summit_Marker",
       "parent": "MachuPicchuRoot",
       "role": "summit monument placed at sampled terrain surface",
-      "strategy": "closed-terrain-and-terrace-assembly"
+      "strategy": "closed-terrain-and-terrace-assembly",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [

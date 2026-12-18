@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "support_policy": "Una versión sólo se considera soportada cuando su estado es verified_current_tree.",
+  "matrix": [
+    {
+      "version": "5.2.2",
+      "role": "primary_environment",
+      "status": "verified_current_tree",
+      "verified_operations": ["doctor", "build", "validate", "render", "export"],
+      "evidence": "Smoke revisado manualmente: blender-smoke-reports/20261218T135704-b8a7ca8d.json. Doctor, build, validate, render y export en Blender 5.2.2 LTS; artefactos GLB binario y FBX reimportado aprobados. La imagen de contacto fue revisada; no certifica importación o reproducción en Studio."
+    },
+    {
+      "version": "4.3.2",
+      "role": "audit_baseline",
+      "status": "historical_audit_only",
+      "verified_operations": [],
+      "evidence": "ASSET_GENERATOR_V3_GOAL.md documenta la auditoría inicial, no una ejecución de la suite sobre el árbol actual."
+    }
+  ],
+  "required_smoke_operations": ["doctor", "build", "validate", "render", "export"]
+}

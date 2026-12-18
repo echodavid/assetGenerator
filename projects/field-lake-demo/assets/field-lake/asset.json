@@ -24,17 +24,26 @@
     {
       "id": "field_ground",
       "parent": "field-lake",
-      "role": "ground"
+      "role": "ground",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "field_lake_shore",
       "parent": "field-lake",
-      "role": "shore"
+      "role": "shore",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "field_lake_water",
       "parent": "field-lake",
-      "role": "water"
+      "role": "water",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "field_tree",
@@ -124,8 +133,15 @@
     "unit_scale_m": 0.28,
     "export_scale": 1.0,
     "max_triangles": 100000,
-    "max_vertices": 70000,
+    "max_vertices": 250000,
+    "max_texture_decoded_bytes": 67108864,
     "max_objects": 512,
+    "max_mesh_parts": 512,
+    "max_bones": 256,
+    "max_roblox_lights": 16,
+    "max_roblox_effects": 32,
+    "max_neon_parts": 32,
+    "max_triangles_per_mesh": 20000,
     "fbx_apply_scale": "FBX_SCALE_UNITS",
     "fbx_bake_animation": false,
     "fbx_path_mode": "COPY",
@@ -133,7 +149,7 @@
     "fbx_axis_forward": "Z",
     "fbx_axis_up": "Y"
   },
-  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
   "target_budget_basis": "project_starter_presets_not_platform_limits",
   "design_dimensions_m": [
     32.0,
@@ -148,12 +164,32 @@
   "unit_scale_m": 0.28,
   "export_scale": 1.0,
   "max_triangles": 100000,
-  "max_vertices": 70000,
+  "max_vertices": 250000,
+  "max_texture_decoded_bytes": 67108864,
   "max_objects": 512,
+  "max_mesh_parts": 512,
+  "max_bones": 256,
+  "max_roblox_lights": 16,
+  "max_roblox_effects": 32,
+  "max_neon_parts": 32,
+  "max_triangles_per_mesh": 20000,
   "fbx_apply_scale": "FBX_SCALE_UNITS",
   "fbx_bake_animation": false,
   "fbx_path_mode": "COPY",
   "fbx_embed_textures": true,
   "fbx_axis_forward": "Z",
-  "fbx_axis_up": "Y"
+  "fbx_axis_up": "Y",
+  "target_profile_key": "scene",
+  "target_profile_history": [
+    {
+      "from_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+      "to_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+      "from_profile_key": "scene",
+      "to_profile_key": "scene",
+      "preserved_budget_overrides": [],
+      "reset_budget_overrides": [],
+      "override_reason": null,
+      "applied_utc": "2026-12-18T16:51:19.157233+00:00"
+    }
+  ]
 }

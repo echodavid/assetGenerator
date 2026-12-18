@@ -10,75 +10,129 @@
   "parts": [
     {
       "id": "quarry-yard",
-      "role": "root"
+      "role": "root",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_ground",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "yard_road",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "yard_crossing",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     },
     {
       "id": "yard_office",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_cart",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_tree",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_extraction_pad",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_extraction_limit_left",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_extraction_limit_right",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_extraction_limit_front",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_extraction_limit_rear",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_extraction_conveyor",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_control_cabinet",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_sales_shelter",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_sales_counter",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_sales_sign_board",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     },
     {
       "id": "yard_sales_sign_text",
-      "parent": "quarry-yard"
+      "parent": "quarry-yard",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
     }
   ],
   "dependencies": [

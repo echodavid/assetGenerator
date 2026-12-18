@@ -1,0 +1,117 @@
+{
+  "id": "rocket-launcher",
+  "project": "geometry-v2-demo",
+  "category": "prop",
+  "description": "Bazuca estilizada de videojuego con tubo abierto, miras, empuñaduras, cohete, proyectil server-authoritative y explosión radial en Roblox.",
+  "strategy": "procedural-assembly",
+  "dimensions_m": [
+    1.79,
+    0.67,
+    1.11
+  ],
+  "seed": 20261217,
+  "parameters": {
+    "style": "olive",
+    "units": "studs",
+    "projectile_range": 350,
+    "blast_radius": 11
+  },
+  "parts": [
+    {
+      "id": "LaunchTube",
+      "role": "tubo principal verde oliva"
+    },
+    {
+      "id": "MuzzleAssembly",
+      "parent": "LaunchTube",
+      "role": "bocacha reforzada y ánima oscura"
+    },
+    {
+      "id": "ReinforcementBands",
+      "parent": "LaunchTube",
+      "role": "bandas metálicas del tubo"
+    },
+    {
+      "id": "CarryHandle",
+      "parent": "LaunchTube",
+      "role": "asa superior y miras alineadas"
+    },
+    {
+      "id": "RearGrip",
+      "parent": "LaunchTube",
+      "role": "gatillo, guardamonte y empuñadura posterior"
+    },
+    {
+      "id": "ForwardGrip",
+      "parent": "LaunchTube",
+      "role": "apoyo delantero de sujeción"
+    },
+    {
+      "id": "LauncherRocket",
+      "parent": "Server",
+      "role": "cohete visual replicado durante el vuelo"
+    },
+    {
+      "id": "Blast",
+      "parent": "Server",
+      "role": "efecto visual y daño radial con línea de visión"
+    }
+  ],
+  "tags": [
+    "rocket-launcher",
+    "bazooka",
+    "game-prop",
+    "roblox-tool",
+    "projectile",
+    "stylized"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "Original procedural fictional game prop",
+    "license": null
+  },
+  "target": "roblox",
+  "design_reference": "designs/rocket-launcher.json",
+  "design_id": "rocket-launcher",
+  "dependencies": [
+    "designs/rocket-launcher.json",
+    "assets/rocket-launcher/roblox/ServerScript.server.luau",
+    "assets/rocket-launcher/roblox/ClientScript.client.luau",
+    "assets/rocket-launcher/roblox/install_template.luau",
+    "assets/rocket-launcher/roblox/build_installer.py",
+    "assets/rocket-launcher/source.py",
+    "assets/rocket-launcher/README.md",
+    "assets/rocket-launcher/provenance.json",
+    "assets/rocket-launcher/CHANGELOG.md"
+  ],
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 12000,
+    "max_vertices": 9000,
+    "max_objects": 32,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "a9c82eeeb2a8b1628c3c9182129b82cfb1ab22617aea9101689dcdc913f78daa",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 12000,
+  "max_vertices": 9000,
+  "max_objects": 32,
+  "collision_meshes": [
+    "Launcher_Collider_Barrel"
+  ],
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}
