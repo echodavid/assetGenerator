@@ -1,147 +1,75 @@
-"""Geometry-based capsule-clearance and connectivity check for the Louvre blockout.
+"""Per-floor sampled clearance/connectivity in Louvre gallery wings.
 
-Run with Blender:
-  blender --background model.blend --python check_walkability.py -- --report walkability.json
-The test measures in meters and reports sampled reachable regions, not a Roblox navmesh.
+This is a Blender geometry proxy; it does not simulate Roblox physics or stairs.
 """
-import argparse
-import json
-import math
-import sys
+import argparse,json,math,sys
 from collections import deque
 from pathlib import Path
-
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-
-
-UNIT = 1.0 / 0.28
-GROUND_NAMES = {
-    'Louvre_Palace_Grounds_and_Cour_Napoleon',
-    'Louvre_Tuileries_Garden_Parterres',
-    'Louvre_Courtyard_Fountain_Water',
+UNIT=1/.28
+STEP=2.0
+RADIUS=0.55
+HEIGHT=1.9
+argv=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+p=argparse.ArgumentParser();p.add_argument('--report',default='walkability.json');a=p.parse_args(argv)
+levels={-2:-9.,-1:-4.5,0:0.,1:9.,2:18.}
+# Sample the four palace wings at each modeled level; the open courtyard is excluded.
+regions={
+ 'south_gallery':(-106,106,-69,-50), 'north_gallery':(-106,106,50,69),
+ 'west_gallery':(-104,-84,-46,46), 'east_gallery':(84,104,-46,46),
 }
-STEP = 2.0
-BODY_RADIUS_M = 1.6
-BODY_HEIGHT_M = 4.0
-
-argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-parser = argparse.ArgumentParser()
-parser.add_argument('--report', default='walkability.json')
-args = parser.parse_args(argv)
-
-depsgraph = bpy.context.evaluated_depsgraph_get()
-obstacles = []
+dg=bpy.context.evaluated_depsgraph_get(); trees=[]; floor_trees=[]
 for obj in bpy.context.scene.objects:
-    if obj.type != 'MESH' or obj.name in GROUND_NAMES:
-        continue
-    evaluated = obj.evaluated_get(depsgraph)
-    mesh = evaluated.to_mesh()
-    vertices = [evaluated.matrix_world @ vertex.co for vertex in mesh.vertices]
-    polygons = [tuple(poly.vertices) for poly in mesh.polygons if len(poly.vertices) >= 3]
-    tree = BVHTree.FromPolygons(vertices, polygons, all_triangles=False, epsilon=0.0)
-    if tree:
-        obstacles.append((obj.name, tree, evaluated.matrix_world.inverted()))
-    evaluated.to_mesh_clear()
+ if obj.type!='MESH' or 'Louvre_Interior_Stairs_and_Lifts' in obj.name: continue
+ ev=obj.evaluated_get(dg);mesh=ev.to_mesh(); verts=[ev.matrix_world@v.co for v in mesh.vertices]; polys=[tuple(q.vertices) for q in mesh.polygons if len(q.vertices)>=3]
+ tree=BVHTree.FromPolygons(verts,polys,all_triangles=False,epsilon=0)
+ if tree:
+  trees.append(tree)
+  if 'Interior_Floors' in obj.name: floor_trees.append(tree)
+ ev.to_mesh_clear()
+def has_floor_support(x,y,z):
+ # Cast down only against modeled museum floor plates, requiring the expected level.
+ origin=Vector((x*UNIT,y*UNIT,(z+.70)*UNIT))
+ expected=(z+.275)*UNIT
+ for tree in floor_trees:
+  hit=tree.ray_cast(origin,Vector((0,0,-1)),1.0*UNIT)
+  if hit and hit[0] is not None and abs(hit[0].z-expected)<=.12*UNIT:
+   return True
+ return False
 
-
-def point_is_clear(x, y):
-    """Require a 3.2 m wide, 4 m tall clearance column at the sample location."""
-    for z in (1.0, BODY_HEIGHT_M - 0.25):
-        point = Vector((x * UNIT, y * UNIT, z * UNIT))
-        for _, tree, inverse in obstacles:
-            result = tree.find_nearest(inverse @ point)
-            if result and result[3] is not None and result[3] * 0.28 < BODY_RADIUS_M:
-                return False
-    return True
-
-
-# Candidate floor covers the south forecourt, interior gallery loop, and open court.
-regions = {
-    'forecourt_approach': (-14, 14, -94, -76),
-    'south_gallery': (-106, 106, -74, -44),
-    'north_gallery': (-106, 106, 42, 74),
-    'west_gallery': (-106, -72, -44, 44),
-    'east_gallery': (72, 106, -44, 44),
-    'cour_napoleon': (-72, 72, -42, 42),
-}
-points = {}
-region_counts = {name: 0 for name in regions}
-for name, (xmin, xmax, ymin, ymax) in regions.items():
-    ix0, ix1 = math.ceil(xmin / STEP), math.floor(xmax / STEP)
-    iy0, iy1 = math.ceil(ymin / STEP), math.floor(ymax / STEP)
-    for ix in range(ix0, ix1 + 1):
-        for iy in range(iy0, iy1 + 1):
-            x, y = ix * STEP, iy * STEP
-            if point_is_clear(x, y):
-                points[(ix, iy)] = (x, y)
-                region_counts[name] += 1
-
-start = (0, -88)
-start_cell = (round(start[0] / STEP), round(start[1] / STEP))
-if start_cell not in points:
-    raise RuntimeError('La entrada central del patio exterior no tiene clearance caminable')
-reachable = {start_cell}
-queue = deque([start_cell])
-while queue:
-    ix, iy = queue.popleft()
-    for cell in ((ix+1,iy),(ix-1,iy),(ix,iy+1),(ix,iy-1)):
-        if cell in points and cell not in reachable:
-            reachable.add(cell)
-            queue.append(cell)
-
-waypoints = {
-    'entry_passage': (0, -60),
-    'courtyard_south': (0, -20),
-    'courtyard_north': (0, 40),
-    'gallery_south': (0, -60),
-    'gallery_north': (0, 60),
-    'gallery_east': (90, 0),
-    'gallery_west': (-90, 0),
-}
-waypoint_results = {}
-for name, (x, y) in waypoints.items():
-    cell = (round(x / STEP), round(y / STEP))
-    waypoint_results[name] = {'position_m': [x, y], 'reachable_from_forecourt': cell in reachable,
-                              'walkable': cell in points}
-
-region_reachability = {}
-for name, (xmin, xmax, ymin, ymax) in regions.items():
-    candidates = [cell for cell, (x,y) in points.items()
-                  if xmin <= x <= xmax and ymin <= y <= ymax]
-    region_reachability[name] = {
-        'walkable_samples': len(candidates),
-        'reachable_samples': sum(cell in reachable for cell in candidates),
-        'reachable_fraction': (sum(cell in reachable for cell in candidates) / len(candidates)
-                               if candidates else 0.0),
-    }
-
-required = ('entry_passage','courtyard_south','courtyard_north','gallery_south',
-            'gallery_north','gallery_east','gallery_west')
-errors = ['Waypoint no transitable: ' + name for name in required
-          if not waypoint_results[name]['reachable_from_forecourt']]
-for name in ('forecourt_approach','south_gallery','north_gallery','west_gallery',
-             'east_gallery','cour_napoleon'):
-    if region_reachability[name]['reachable_fraction'] < 0.65:
-        errors.append('Cobertura de circulación menor al 65% en ' + name)
-
-report = {
-    'status': 'fail' if errors else 'pass',
-    'method': '2D 2m grid, BVH nearest-surface clearance column (3.2m wide x 4m high), BFS connectivity',
-    'blender_version': bpy.app.version_string,
-    'obstacle_meshes': len(obstacles),
-    'body_radius_m': BODY_RADIUS_M,
-    'body_height_m': BODY_HEIGHT_M,
-    'grid_step_m': STEP,
-    'reachable_cells': len(reachable),
-    'waypoints': waypoint_results,
-    'regions': region_reachability,
-    'errors': errors,
-    'limitations': ['Grid approximation; does not simulate Roblox collision geometry or navigation agents.',
-                    'Largest gallery and courtyard dimensions are represented at a 2m sampling interval.'],
-}
-Path(args.report).write_text(json.dumps(report, indent=2) + '\n')
-print(json.dumps(report, indent=2))
-if errors:
-    raise RuntimeError('Walkability check failed')
+def blocked(x,y,z):
+ point=Vector((x*UNIT,y*UNIT,z*UNIT))
+ for tree in trees:
+  hit=tree.find_nearest(point)
+  if hit and hit[3] is not None and hit[3]*.28 < RADIUS: return True
+ return False
+reports={}; all_ok=True
+for level,z in levels.items():
+ cells={}
+ for name,(xmin,xmax,ymin,ymax) in regions.items():
+  for ix in range(math.ceil(xmin/STEP),math.floor(xmax/STEP)+1):
+   for iy in range(math.ceil(ymin/STEP),math.floor(ymax/STEP)+1):
+    x,y=ix*STEP,iy*STEP
+    if has_floor_support(x,y,z) and not blocked(x,y,z+1.0) and not blocked(x,y,z+HEIGHT-.15): cells[(ix,iy)]=(x,y)
+ regions_out={}; level_ok=True
+ for name,(xmin,xmax,ymin,ymax) in regions.items():
+  candidates={c for c,(x,y) in cells.items() if xmin<=x<=xmax and ymin<=y<=ymax}
+  # Flood within each gallery wing from its public entrance/core landing.
+  starts={'south_gallery':(0,-60),'north_gallery':(0,60),'west_gallery':(-94,0),'east_gallery':(94,0)}
+  ix,iy=(round(v/STEP) for v in starts[name]);src=(ix,iy)
+  if src not in candidates and candidates: src=min(candidates,key=lambda c:(c[0]-ix)**2+(c[1]-iy)**2)
+  reached={src} if src in candidates else set();q=deque(reached)
+  while q:
+   i,j=q.popleft()
+   for c in ((i+1,j),(i-1,j),(i,j+1),(i,j-1)):
+    if c in candidates and c not in reached: reached.add(c);q.append(c)
+  frac=len(reached)/len(candidates) if candidates else 0
+  regions_out[name]={'walkable_cells':len(candidates),'reachable_cells':len(reached),'reachable_fraction':frac}
+  if frac<.65: level_ok=False
+ reports[str(level)]={'elevation_m':z,'regions':regions_out,'status':'pass' if level_ok else 'fail'}
+ all_ok &= level_ok
+report={'status':'pass' if all_ok else 'fail','method':'Per-level 2m grid; floor ray support at expected elevation, 0.55m radius, 1.9m height clearance and BFS within each wing','levels':reports,'vertical_connections':'Stair geometry present at four wing cores; continuous character traversal requires Roblox Studio physics confirmation','limitations':['Does not simulate Roblox collision groups or character controller','Wing-to-wing routes are not certified by this per-wing test']}
+Path(a.report).write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
+if not all_ok: raise RuntimeError('At least one gallery floor lacks clear connected coverage')

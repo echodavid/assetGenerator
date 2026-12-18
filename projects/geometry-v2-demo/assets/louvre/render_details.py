@@ -31,10 +31,10 @@ views = [
     ('detail-pyramid', (34,-48,72), (0,0,10), 46),
     ('detail-courtyard-plan', (0,0,125), (0,0,0), 30),
     ('detail-main-gateway', (0,-190,54), (0,-68,12), 22),
-    ('detail-gallery-entry', (0,-68,10), (0,-28,8), 38),
+    ('detail-gallery-entry', (0,-58,3.5), (0,-35,3.0), 42),
     ('detail-interior-section', (0,-116,14), (0,-58,1), 46),
-    ('detail-underground-hall', (18,-35,-1), (0,0,-8), 38),
-    ('detail-upper-gallery', (0,48,27), (0,62,14), 44),
+    ('detail-underground-hall', (28,-34,-7.0), (0,0,-8.5), 42),
+    ('detail-upper-gallery', (55,60,22), (0,60,21), 48),
 ]
 manifest = []
 for name, location, target, lens in views:
@@ -42,7 +42,7 @@ for name, location, target, lens in views:
     if name == 'detail-interior-section':
         # Render-only cutaway: hide roof and outer facade shells while retaining all gallery content.
         for obj in scene.objects:
-            if obj.type == 'MESH' and any(token in obj.name for token in ('Mansard_Roofs', 'Pavilion_Caps', 'Palace_Wing_Masonry', 'French_Windows', 'Window_Glazing', 'Stone_Surrounds')):
+            if obj.type == 'MESH' and any(token in obj.name for token in ('Mansard_Roofs', 'Pavilion_Caps', 'Palace_Wing_Masonry', 'French_Windows', 'Window_Glazing', 'Stone_Surrounds', 'Garden_Tree')):
                 hidden_for_cut.append((obj, obj.hide_render))
                 obj.hide_render = True
     if name in ('detail-interior-section', 'detail-underground-hall', 'detail-upper-gallery'):
@@ -53,11 +53,17 @@ for name, location, target, lens in views:
     else:
         scene.view_settings.view_transform = 'AgX'
         scene.view_settings.exposure = 0.0
-    if name == 'detail-underground-hall':
-        # Isolate the actual under-pyramid entrance level for a readable interior view.
+    if name in ('detail-underground-hall', 'detail-upper-gallery'):
+        # Isolate gallery cutaways by hiding the exterior shell and roof mass.
         for obj in scene.objects:
             if obj.type == 'MESH' and not any(token in obj.name for token in ('Interior_Floors', 'Stairs_and_Lifts', 'Artworks_and_Vases', 'Ceramic_Vases', 'Visitors_and_Cameras', 'Visitor_Heads', 'Visitor_Cameras')):
                 hidden_for_cut.append((obj, obj.hide_render))
+                obj.hide_render = True
+    if name == 'detail-upper-gallery':
+        for obj in scene.objects:
+            if obj.type == 'MESH' and any(token in obj.name for token in ('Mansard_Roofs', 'Pavilion_Caps', 'Palace_Wing_Masonry', 'French_Windows', 'Window_Glazing', 'Stone_Surrounds', 'Monumental_Pavilions', 'Pavilion_Carved', 'Cornices_and_Pilasters', 'Facade_Pilasters')):
+                if (obj, obj.hide_render) not in hidden_for_cut:
+                    hidden_for_cut.append((obj, obj.hide_render))
                 obj.hide_render = True
     camera.location = Vector(location) / 0.28
     camera.rotation_euler = (Vector(target) / 0.28 - camera.location).to_track_quat('-Z', 'Y').to_euler()

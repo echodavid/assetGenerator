@@ -1,105 +1,141 @@
 {
   "status": "pass",
-  "method": "2D 2m grid, BVH nearest-surface clearance column (3.2m wide x 4m high), BFS connectivity",
-  "blender_version": "5.2.2 LTS",
-  "obstacle_meshes": 26,
-  "body_radius_m": 1.6,
-  "body_height_m": 4.0,
-  "grid_step_m": 2.0,
-  "reachable_cells": 5497,
-  "waypoints": {
-    "entry_passage": {
-      "position_m": [
-        0,
-        -60
-      ],
-      "reachable_from_forecourt": true,
-      "walkable": true
+  "method": "Per-level 2m grid; floor ray support at expected elevation, 0.55m radius, 1.9m height clearance and BFS within each wing",
+  "levels": {
+    "-2": {
+      "elevation_m": -9.0,
+      "regions": {
+        "south_gallery": {
+          "walkable_cells": 1050,
+          "reachable_cells": 1050,
+          "reachable_fraction": 1.0
+        },
+        "north_gallery": {
+          "walkable_cells": 1051,
+          "reachable_cells": 1051,
+          "reachable_fraction": 1.0
+        },
+        "west_gallery": {
+          "walkable_cells": 517,
+          "reachable_cells": 517,
+          "reachable_fraction": 1.0
+        },
+        "east_gallery": {
+          "walkable_cells": 516,
+          "reachable_cells": 516,
+          "reachable_fraction": 1.0
+        }
+      },
+      "status": "pass"
     },
-    "courtyard_south": {
-      "position_m": [
-        0,
-        -20
-      ],
-      "reachable_from_forecourt": true,
-      "walkable": true
+    "-1": {
+      "elevation_m": -4.5,
+      "regions": {
+        "south_gallery": {
+          "walkable_cells": 1050,
+          "reachable_cells": 1050,
+          "reachable_fraction": 1.0
+        },
+        "north_gallery": {
+          "walkable_cells": 1051,
+          "reachable_cells": 1051,
+          "reachable_fraction": 1.0
+        },
+        "west_gallery": {
+          "walkable_cells": 516,
+          "reachable_cells": 516,
+          "reachable_fraction": 1.0
+        },
+        "east_gallery": {
+          "walkable_cells": 517,
+          "reachable_cells": 517,
+          "reachable_fraction": 1.0
+        }
+      },
+      "status": "pass"
     },
-    "courtyard_north": {
-      "position_m": [
-        0,
-        40
-      ],
-      "reachable_from_forecourt": true,
-      "walkable": true
+    "0": {
+      "elevation_m": 0.0,
+      "regions": {
+        "south_gallery": {
+          "walkable_cells": 1058,
+          "reachable_cells": 1058,
+          "reachable_fraction": 1.0
+        },
+        "north_gallery": {
+          "walkable_cells": 1058,
+          "reachable_cells": 1058,
+          "reachable_fraction": 1.0
+        },
+        "west_gallery": {
+          "walkable_cells": 494,
+          "reachable_cells": 472,
+          "reachable_fraction": 0.9554655870445344
+        },
+        "east_gallery": {
+          "walkable_cells": 495,
+          "reachable_cells": 473,
+          "reachable_fraction": 0.9555555555555556
+        }
+      },
+      "status": "pass"
     },
-    "gallery_south": {
-      "position_m": [
-        0,
-        -60
-      ],
-      "reachable_from_forecourt": true,
-      "walkable": true
+    "1": {
+      "elevation_m": 9.0,
+      "regions": {
+        "south_gallery": {
+          "walkable_cells": 1050,
+          "reachable_cells": 1050,
+          "reachable_fraction": 1.0
+        },
+        "north_gallery": {
+          "walkable_cells": 1050,
+          "reachable_cells": 1050,
+          "reachable_fraction": 1.0
+        },
+        "west_gallery": {
+          "walkable_cells": 473,
+          "reachable_cells": 451,
+          "reachable_fraction": 0.9534883720930233
+        },
+        "east_gallery": {
+          "walkable_cells": 473,
+          "reachable_cells": 451,
+          "reachable_fraction": 0.9534883720930233
+        }
+      },
+      "status": "pass"
     },
-    "gallery_north": {
-      "position_m": [
-        0,
-        60
-      ],
-      "reachable_from_forecourt": true,
-      "walkable": true
-    },
-    "gallery_east": {
-      "position_m": [
-        90,
-        0
-      ],
-      "reachable_from_forecourt": true,
-      "walkable": true
-    },
-    "gallery_west": {
-      "position_m": [
-        -90,
-        0
-      ],
-      "reachable_from_forecourt": true,
-      "walkable": true
+    "2": {
+      "elevation_m": 18.0,
+      "regions": {
+        "south_gallery": {
+          "walkable_cells": 1051,
+          "reachable_cells": 1051,
+          "reachable_fraction": 1.0
+        },
+        "north_gallery": {
+          "walkable_cells": 1051,
+          "reachable_cells": 1051,
+          "reachable_fraction": 1.0
+        },
+        "west_gallery": {
+          "walkable_cells": 473,
+          "reachable_cells": 451,
+          "reachable_fraction": 0.9534883720930233
+        },
+        "east_gallery": {
+          "walkable_cells": 472,
+          "reachable_cells": 450,
+          "reachable_fraction": 0.9533898305084746
+        }
+      },
+      "status": "pass"
     }
   },
-  "regions": {
-    "forecourt_approach": {
-      "walkable_samples": 106,
-      "reachable_samples": 106,
-      "reachable_fraction": 1.0
-    },
-    "south_gallery": {
-      "walkable_samples": 1121,
-      "reachable_samples": 1121,
-      "reachable_fraction": 1.0
-    },
-    "north_gallery": {
-      "walkable_samples": 1151,
-      "reachable_samples": 1151,
-      "reachable_fraction": 1.0
-    },
-    "west_gallery": {
-      "walkable_samples": 523,
-      "reachable_samples": 523,
-      "reachable_fraction": 1.0
-    },
-    "east_gallery": {
-      "walkable_samples": 525,
-      "reachable_samples": 525,
-      "reachable_fraction": 1.0
-    },
-    "cour_napoleon": {
-      "walkable_samples": 2252,
-      "reachable_samples": 2098,
-      "reachable_fraction": 0.9316163410301954
-    }
-  },
-  "errors": [],
+  "vertical_connections": "Stair geometry present at four wing cores; continuous character traversal requires Roblox Studio physics confirmation",
   "limitations": [
-    "Grid approximation; does not simulate Roblox collision geometry or navigation agents.",
-    "Largest gallery and courtyard dimensions are represented at a 2m sampling interval."
+    "Does not simulate Roblox collision groups or character controller",
+    "Wing-to-wing routes are not certified by this per-wing test"
   ]
 }

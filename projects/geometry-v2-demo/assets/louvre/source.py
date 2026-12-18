@@ -210,15 +210,16 @@ for y in (46.0,):
     walls.box((62.5, y, wall_height / 2), (105, wall_thickness, wall_height))
     walls.box((0, y, 24.0), (20, wall_thickness, 16.0))
 for y in (-74.0, -46.0):
-    walls.box((-62.5, y, wall_height / 2), (105, wall_thickness, wall_height))
-    walls.box((62.5, y, wall_height / 2), (105, wall_thickness, wall_height))
-    walls.box((0, y, 24.0), (20, wall_thickness, 16.0))  # aligned gateway lintels
-for x, length in ((-108.0,150), (108.0,150)):
-    walls.box((x, 0, wall_height / 2), (wall_thickness, length, wall_height))
-for x in (-72.0, 72.0):
-    for y in (-27.5, 27.5):
-        walls.box((x, y, wall_height / 2), (wall_thickness, 35, wall_height))
-    walls.box((x, 0, 24.0), (wall_thickness, 20, 16.0))
+    # Two portal openings into the south gallery remain clear above head height.
+    if y == -74.0:
+        for xa,xb in ((-115,-12),(12,115)):
+            walls.box(((xa+xb)/2,y,wall_height/2),(xb-xa,wall_thickness,wall_height))
+    else:
+        walls.box((-62.5,y,wall_height/2),(105,wall_thickness,wall_height))
+        walls.box((62.5,y,wall_height/2),(105,wall_thickness,wall_height))
+    walls.box((0,y,24.0),(20,wall_thickness,16.0))
+# Palace wing masses are segmented into four open, connected gallery wings.
+# Keep the main courtyard arcades open; the upper facade geometry supplies the silhouette.
 register(walls)
 
 # Basements, string courses, cornices and parapets articulate both faces of the wings.
@@ -367,56 +368,73 @@ register(roofs)
 register(roof_trim)
 
 # Exhibition floors and the underground Napoleon Hall; coordinates are meters.
-# Level 0 uses existing galleries; museum plan levels +1,+2,-1,-2 are explicit.
 interior = batch('Louvre_Interior_Floors_and_Gallery_Walls', interior_stone,
                  'walkable museum floors, gallery partitions and underground Hall Napoleon')
 floor_z = {-2: -9.0, -1: -4.5, 1: 9.0, 2: 18.0}
-for level, z in floor_z.items():
-    # Open court core remains empty; four wing bands form a continuous ring.
-    for y in (-60, 60):
-        interior.box((0, y, z), (224, 25, .55))
-    for x in (-95, 95):
-        interior.box((x, 0, z), (25, 94, .55))
-# Hall Napoléon reception under the great pyramid, with radial underground galleries.
-interior.box((0, 0, -9.0), (105, 74, .65))
-# Three 9 m clear routes lead from the hall toward Sully, Richelieu and Denon.
-for x in (-80, 80):
-    for y in (-4.8, 4.8):
-        interior.box((x, y, -6.55), (55, .42, 4.7))
-for y in (-57, 57):
-    for x in (-4.8, 4.8):
-        interior.box((x, y, -6.55), (.42, 40, 4.7))
-# Interior walls divide long wings into galleries while retaining 4 m door gaps.
-for level, z in floor_z.items():
-    wall_z = z + 2.35
-    for x in (-61, -31, 0, 31, 61):
-        for y in (-60, 60):
-            if x == 0:
-                continue
-            for ya, yb in ((-12, -3.2), (3.2, 12)):
-                interior.box((x, (ya+yb)/2, wall_z), (.42, yb-ya, 4.7))
-    for y in (-27, 27):
-        for x in (-95, 95):
-            for xa, xb in ((-12,-3.2),(3.2,12)):
-                interior.box((x+(0.0), (y), wall_z), (.42, 23.6, 4.7))
+core_centers = ((-73, -60), (73, -60), (-73, 60), (73, 60))
+# Gallery floor plates leave openings for stair/lift cores; no slab seals the central court.
+for level, z in {**floor_z, 0: 0.0}.items():
+    for y in (-60,60):
+        for xa,xb in ((-112,69),(77,112)):
+            interior.box(((xa+xb)/2,y,z),(xb-xa,25,.55))
+        # The stair opening is only 8 × 6 m; gallery floors continue around it.
+        for ya,yb in ((y-12.5,y-3.0),(y+3.0,y+12.5)):
+            interior.box((73,(ya+yb)/2,z),(8,yb-ya,.55))
+    for x in (-95,95):
+        interior.box((x,0,z),(25,145,.55))
+# Hall Napoléon beneath the pyramid, open at the center and joined to three tunnels.
+for x in (-80,80):
+    interior.box((x,0,-9.0),(15,74,.65))
+for y in (-57,57):
+    interior.box((0,y,-9.0),(105,10,.65))
+# Solid Hall Napoléon floor under the transparent pyramid, connected to the wing plates.
+interior.box((0,0,-9.0),(105,74,.65))
+# Hall Napoléon routes connect directly into the north, south, east and west galleries.
+for x in (-80,80):
+    interior.box((x,0,-9.0),(55,9,.65))
+for y in (-57,57):
+    interior.box((0,y,-9.0),(9,40,.65))
+for x in (-80,80):
+    for y in (-4.8,4.8):
+        interior.box((x,y,-6.55),(55,.42,4.7))
+for y in (-57,57):
+    for x in (-4.8,4.8):
+        interior.box((x,y,-6.55),(.42,40,4.7))
+# Room bays on every level retain generous openings to the gallery spine.
+for level,z in floor_z.items():
+    wall_z=z+2.35
+    for wing_y in (-60,60):
+        for x in (-61,-31,0,31,61):
+            for ya,yb in ((-12,-3.2),(3.2,12)):
+                interior.box((x,wing_y+(ya+yb)/2,wall_z),(.42,yb-ya,4.7))
+    for wing_x in (-95,95):
+        for y in (-27,27):
+            for xa,xb in ((-12,-3.2),(3.2,12)):
+                interior.box((wing_x+(xa+xb)/2,y,wall_z),(xb-xa,.42,4.7))
 register(interior)
 
-# Stair and lift cores link all five collection/reception levels.
-vertical = batch('Louvre_Interior_Stairs_and_Lifts', trim,
-                 'monumental stair flights and lift cores connecting five museum levels')
-for x, y in ((-73, 60), (73, 60), (-73, -60), (73, -60), (0, 0)):
-    for idx, level in enumerate((-2,-1,0,1,2)):
-        z = floor_z.get(level, 0.0)
-        # lift jambs and central shaft doors at each landing
-        vertical.box((x-1.5, y, z+1.2), (.28, 3.8, 2.4))
-        vertical.box((x+1.5, y, z+1.2), (.28, 3.8, 2.4))
-    for idx in range(4):
-        za = (-9.0, -4.5, 0.0, 9.0)[idx]
-        zb = (-4.5, 0.0, 9.0, 18.0)[idx]
-        for step in range(9):
-            t = (step + 1) / 9
-            vertical.box((x + (step-4)*.42, y+3.1, za + 1.0 + t*(zb-za)),
-                         (.58, 4.4, .28))
+# Stairs and lift cores connect each modeled level with human-scale risers.
+vertical=batch('Louvre_Interior_Stairs_and_Lifts',trim,
+               'monumental stair flights and lift cores connecting five museum levels')
+for x,y in core_centers:
+    for level in (-2,-1,0,1,2):
+        z=floor_z.get(level,0.0)
+        vertical.box((x-2.0,y,z+1.2),(.22,3.4,2.4))
+        vertical.box((x+2.0,y,z+1.2),(.22,3.4,2.4))
+    # U-shaped switchbacks: 18 cm risers, 28 cm treads, parallel 2 m flights.
+    levels=(-9.0,-4.5,0.0,9.0,18.0)
+    for za,zb in zip(levels,levels[1:]):
+        count=max(25,round((zb-za)/.18))
+        half=count//2
+        run=half*.28
+        for step in range(half):
+            x0=x-run/2+(step+.5)*.28
+            z0=za+(step+1)*(zb-za)/count
+            vertical.box((x0,y-1.25,z0),(.32,2.0,.18))
+            x1=x+run/2-(step+.5)*.28
+            z1=za+(half+step+1)*(zb-za)/count
+            vertical.box((x1,y+1.25,z1),(.32,2.0,.18))
+        vertical.box((x+run/2,y,za+(zb-za)/2),(1.0,4.5,.20))
 register(vertical)
 
 # Decorative galleries: framed paintings, pedestals and two-handled ceramic vases.
@@ -430,10 +448,10 @@ for level, z in floor_z.items():
             art.box((x, wing_y + (-11.8 if wing_y<0 else 11.8), z+2.9), (3.2,.22,2.1))
             art.box((x, wing_y + (-11.65 if wing_y<0 else 11.65), z+2.9), (2.75,.12,1.68))
         for x in (-45,45):
-            ceramics.box((x, wing_y, z+.72), (1.5,1.5,.45))
-            ceramics.sphere((x,wing_y,z+1.62),.65,12,8)
-            ceramics.box((x,wing_y,z+2.35), (.44,.44,1.1))
-            ceramics.box((x,wing_y,z+2.92), (.85,.85,.24))
+            ceramics.box((x,wing_y,z+.13),(.58,.58,.26))
+            ceramics.sphere((x,wing_y,z+.66),.40,12,8)
+            ceramics.box((x,wing_y,z+1.02),(.28,.28,.42))
+            ceramics.box((x,wing_y,z+1.28),(.52,.52,.12))
     for wing_x in (-95,95):
         for y in (-18,0,18):
             art.box((wing_x+(-11.8 if wing_x<0 else 11.8),y,z+2.9), (.22,3.2,2.1))
@@ -464,8 +482,16 @@ register(cameras)
 
 # Cour Napoléon paving, clipped garden parterres and approach axis.
 ground = batch('Louvre_Palace_Grounds_and_Cour_Napoleon', paving, 'courtyard paving, forecourt and museum grounds plinth')
-ground.box((0, 0, -.65), (260, 190, 1.3))
-ground.box((0, 0, .12), (139, 89, .24))
+# Perimeter apron only: omit the old continuous slab that sealed underground access.
+for x in (-122,122):
+    ground.box((x,0,-.05),(16,190,.3))
+for y in (-87,87):
+    ground.box((0,y,-.05),(228,16,.3))
+# Cour paving surrounds the pyramid footprint and leaves its central lightwell open.
+for x in (-49.5,49.5):
+    ground.box((x,0,.12),(40,89,.24))
+for y in (-34.5,34.5):
+    ground.box((0,y,.12),(59,20,.24))
 ground.box((0, -82, .14), (230, 22, .28))
 for x in (-45, 45):
     ground.box((x, -81, .30), (26, 11, .32))
@@ -479,8 +505,6 @@ for x in (-91, -58, 58, 91):
         hedges.box((x, y, .85), (24, .9, 1.3))
     for dx in (-12, 12):
         hedges.box((x + dx, -82, .85), (.9, 10, 1.3))
-for x in (-83, -28, 28, 83):
-    garden.box((x, 0, .27), (8, 74, .18))
 register(garden)
 register(hedges)
 
@@ -554,9 +578,9 @@ trunks = batch('Louvre_Garden_Tree_Trunks', trunk, 'tree trunks and lower branch
 for i in range(GARDEN_TREES):
     t = i / max(1, GARDEN_TREES - 1)
     x = -105 + 210 * t
-    y = -89 if i % 2 == 0 else -73
-    trunks.box((x, y, 2.4), (1.8, 1.8, 4.2))
-    trees.sphere((x, y, 5.9), 3.3, 10, 6)
+    y = -88
+    trunks.box((x,y,2.4),(1.8,1.8,4.2))
+    trees.sphere((x,y,4.5),3.3,10,6)
 register(trunks)
 register(trees)
 

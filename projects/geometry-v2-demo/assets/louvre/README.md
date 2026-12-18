@@ -1,6 +1,6 @@
 # Louvre — maqueta procedural de cinco niveles
 
-Maqueta editable a escala métrica inspirada en el complejo del Louvre: alas palaciegas alrededor de Cour Napoléon, pirámides acristaladas, galerías esquemáticas en los niveles −2, −1, 0, 1 y 2, salas con marcos, vasijas, figuras humanas estáticas de 1.72 m con cámaras y circulación vertical conceptual.
+Maqueta editable a escala métrica inspirada en el complejo del Louvre: alas palaciegas alrededor de Cour Napoléon, pirámides acristaladas, galerías procedurales de circulación y salas en los niveles −2, −1, 0, 1 y 2, salas con marcos, vasijas, figuras humanas estáticas de 1.72 m con cámaras y circulación vertical conceptual.
 
 ## Referencias y alcance
 
@@ -12,12 +12,14 @@ Fuentes: [plano oficial del Louvre, diciembre de 2026](https://api-www.louvre.fr
 
 - Envolvente declarada: 260 × 190 × 71 m, incluida la extensión bajo rasante; el área y el detalle son simplificaciones para Roblox.
 - Calidad Blender 5.2.2: `python3 tools/studio.py quality louvre --project geometry-v2-demo --target roblox --force-target` (build, validate, render y export: pass).
-- `check_walkability.py` comprueba clearance de 3.2 m × 4 m y conectividad de la planta exterior/patio a paso de 2 m. Último resultado: pass, 5,497 celdas alcanzables, 93.2% del patio y todas las galerías exteriores muestreadas alcanzables.
-- Esa prueba no valida todavía el navmesh entre cinco plantas, la rampa/escaleras en Roblox ni colisiones en Studio. Los visitantes son figuras de evidencia estáticas, no NPC con locomoción.
+- `check_walkability.py` exige suelo por raycast a la cota de cada nivel y comprueba clearance de radio 0.55 m y altura 1.9 m, a paso de 2 m, además de continuidad dentro de cada ala por separado en cinco niveles. Último resultado: pass; las galerías norte/sur llegan al 100% y las alas este/oeste superan 95% en sus muestreos.
+- No certifica conexiones entre alas, recorridos por escaleras/elevadores ni colisiones/CharacterController de Roblox; esas pruebas requieren Studio. Los visitantes son figuras de evidencia estáticas, no NPC con locomoción.
 - Las luces de galería y materiales PBR precisan inspección dentro de Roblox Studio; los renders Blender no certifican reflejos en el motor.
 
 ## Evidencia
 
-Las siete vistas reproducibles están en `renders/details/`; cámara y parámetros en `renders/details/views.json`. La hoja de cuatro vistas está en `evidence/louvre-20261218/louvre-vistas-estudio.png`. El corte del vestíbulo está etiquetado como esquemático porque no representa arquitectura subterránea exacta.
+Las siete vistas reproducibles están en `renders/details/`; cámara y parámetros en `renders/details/views.json`. La hoja de cuatro vistas está en `evidence/louvre-20261218/louvre-vistas-estudio.png`. El corte del vestíbulo es esquemático; la escena es un blockout procedural a escala aproximada, no una réplica arquitectónica verificable sala por sala. Los visitantes son utilería estática.
 
 Para reproducir: primero ejecutar `quality` para regenerar `model.blend`, después abrir ese archivo en Blender y lanzar `check_walkability.py` o `render_details.py`.
+
+La lámina de evidencia se regeneró el 18 de diciembre de 2026; contiene vistas exteriores y un corte conceptual del interior, no una certificación visual de arquitectura terminada.
