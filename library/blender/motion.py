@@ -158,8 +158,8 @@ def compile_mechanism(spec, axes):
         raise ValueError('axes must only name declared semantic bindings')
     effect_kinds = spec.get('effect_kinds', {})
     if (not isinstance(effect_kinds, dict) or set(effect_kinds) - set(compiled['bindings']) or
-            any(kind not in ('light', 'neon') for kind in effect_kinds.values())):
-        raise ValueError('effect_kinds must map declared bindings to light or neon')
+            any(kind not in ('light', 'neon', 'particles') for kind in effect_kinds.values())):
+        raise ValueError('effect_kinds must map declared bindings to light, neon or particles')
     result = {'joints': {}, 'effects': {}, 'clips': {}}
     for target, identifier in compiled['bindings'].items():
         kinds = {track['type'] for clip in compiled['clips'].values() for track in clip['tracks']
@@ -178,8 +178,8 @@ def compile_mechanism(spec, axes):
             result['joints'][target] = {'id': identifier, 'axis': axis, 'type': next(iter(kinds))}
         elif kinds == {'effect_state'}:
             kind = effect_kinds.get(target)
-            if kind not in ('light', 'neon'):
-                raise ValueError('effect_state binding requires effect_kinds light/neon: ' + target)
+            if kind not in ('light', 'neon', 'particles'):
+                raise ValueError('effect_state binding requires a supported effect kind: ' + target)
             result['effects'][target] = {'id': identifier, 'kind': kind}
         else:
             raise ValueError('mixed or unsupported target channel: ' + target)

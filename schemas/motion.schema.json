@@ -14,7 +14,7 @@
       "additionalProperties": {"type": "string", "minLength": 1}
     },
     "axes": {"type": "object", "additionalProperties": {"enum": ["x", "y", "z"]}},
-    "effect_kinds": {"type": "object", "additionalProperties": {"enum": ["light", "neon"]}},
+    "effect_kinds": {"type": "object", "additionalProperties": {"enum": ["light", "neon", "particles"]}},
     "preview_bindings": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
     "fps": {"type": "integer", "minimum": 1, "maximum": 120},
     "clips": {

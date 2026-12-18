@@ -3950,8 +3950,12 @@ elif command == 'export':
         motor_ids = {item['id'] for item in assembly_specs if item['class'] == 'Motor6D'}
         effects_payload = json.loads((output / 'roblox-effects.json').read_text())
         effect_ids = {record['id'] for record in effects_payload.get('effects', []) if isinstance(record, dict)}
-        effect_ids.update(record['host_id'] for record in effects_payload.get('neon_parts', [])
-                          if isinstance(record, dict) and isinstance(record.get('host_id'), str))
+        effect_kinds = {record['id']: record.get('kind') for record in effects_payload.get('effects', [])
+                        if isinstance(record, dict) and isinstance(record.get('id'), str)}
+        for record in effects_payload.get('neon_parts', []):
+            if isinstance(record, dict) and isinstance(record.get('host_id'), str):
+                effect_ids.add(record['host_id'])
+                effect_kinds[record['host_id']] = 'neon'
         for target, binding in mechanism.get('joints', {}).items():
             if (not isinstance(target, str) or not target or not isinstance(binding, dict) or
                     binding.get('id') not in motor_ids or binding.get('axis') not in ('x', 'y', 'z') or
@@ -3959,7 +3963,9 @@ elif command == 'export':
                 raise ValueError('mechanism_motion contiene binding inválido: ' + str(target))
         for target, binding in mechanism.get('effects', {}).items():
             if (not isinstance(target, str) or not target or not isinstance(binding, dict) or
-                    binding.get('id') not in effect_ids or binding.get('kind') not in ('light', 'neon')):
+                    binding.get('id') not in effect_ids or
+                    binding.get('kind') not in ('light', 'neon', 'particles') or
+                    effect_kinds.get(binding.get('id')) != binding.get('kind')):
                 raise ValueError('mechanism_motion contiene binding de efecto inválido: ' + str(target))
         if not (mechanism.get('joints') or mechanism.get('effects')) or not mechanism.get('clips'):
             raise ValueError('mechanism_motion requiere bindings y clips no vacíos')

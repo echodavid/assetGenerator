@@ -19,6 +19,9 @@ local function resolveEffect(model, spec)
         local matches = spec.kind == "light" and
             (item:GetAttribute("AssetGeneratorEffect") == spec.id or
              item:GetAttribute("AssetGeneratorEffectId") == spec.id) or
+            spec.kind == "particles" and
+            (item:GetAttribute("AssetGeneratorEffect") == spec.id or
+             item:GetAttribute("AssetGeneratorEffectId") == spec.id) or
             spec.kind == "neon" and item:GetAttribute("AssetGeneratorHostId") == spec.id
         if matches then
             assert(not found, "duplicate effect id: " .. spec.id)
@@ -31,6 +34,8 @@ local function resolveEffect(model, spec)
     elseif spec.kind == "neon" then
         assert(found:IsA("BasePart") and found:GetAttribute("AssetGeneratorNeonColor") ~= nil,
             "effect is not an AssetGenerator Neon part")
+    elseif spec.kind == "particles" then
+        assert(found:IsA("ParticleEmitter"), "effect is not a ParticleEmitter")
     else error("unsupported effect kind") end
     return found
 end
@@ -63,16 +68,33 @@ function Runtime.bind(model, config, options)
         model:GetAttribute("AssetGeneratorMasterEnabled") ~= false
     for target, spec in pairs(config.effects) do
         assert(type(target) == "string" and type(spec) == "table" and type(spec.id) == "string" and
-            (spec.kind == "light" or spec.kind == "neon"), "invalid effect binding")
+            (spec.kind == "light" or spec.kind == "neon" or spec.kind == "particles"),
+            "invalid effect binding")
         local effect = resolveEffect(model, spec)
         assert(not owners[effect], "effect already controlled")
         for _, resolved in pairs(effects) do
             assert(resolved ~= effect, "duplicate effect binding")
         end
         effects[target] = effect
-        local initialEnabled = effect:IsA("Light") and effect.Enabled or
-            (effect:IsA("BasePart") and effect.Transparency < 1)
+        local actualEnabled
+        if effect:IsA("Light") or effect:IsA("ParticleEmitter") then
+            actualEnabled = effect.Enabled
+        end
+        local intendedAttributeName = effect:IsA("BasePart") and
+            "AssetGeneratorNeonIntendedEnabled" or "AssetGeneratorIntendedEnabled"
+        local intendedAttribute = effect:GetAttribute(intendedAttributeName)
+        local initialEnabled
+        if type(intendedAttribute) == "boolean" then
+            initialEnabled = intendedAttribute
+        elseif effect:IsA("Light") or effect:IsA("ParticleEmitter") then
+            initialEnabled = actualEnabled
+        elseif effect:IsA("BasePart") then
+            initialEnabled = effect.Transparency < 1
+        end
         effectInitial[target] = {enabled = initialEnabled,
+            actualEnabled = actualEnabled,
+            intendedAttributeName = intendedAttributeName,
+            intendedAttribute = intendedAttribute,
             brightness = effect:IsA("Light") and effect.Brightness or nil,
             transparency = effect:IsA("BasePart") and effect.Transparency or nil}
         effectRequested[target] = initialEnabled
@@ -83,7 +105,9 @@ function Runtime.bind(model, config, options)
     for target, effect in pairs(effects) do
         owners[effect] = true
         if not masterEnabled then
-            if effect:IsA("Light") then effect.Enabled = false else effect.Transparency = 1 end
+            if effect:IsA("Light") or effect:IsA("ParticleEmitter") then
+                effect.Enabled = false
+            else effect.Transparency = 1 end
         end
     end
     local active, connection, destroyed, state = nil, nil, false, nil
@@ -106,9 +130,14 @@ function Runtime.bind(model, config, options)
         local effect = effects[target]
         assert(effect and type(enabled) == "boolean", "invalid effect state target")
         effectRequested[target] = enabled
+        local intendedAttributeName = effect:IsA("BasePart") and
+            "AssetGeneratorNeonIntendedEnabled" or "AssetGeneratorIntendedEnabled"
+        effect:SetAttribute(intendedAttributeName, enabled)
         if effect:IsA("Light") then
             effect.Enabled = masterEnabled and enabled
             effect.Brightness = enabled and (effectInitial[target].brightness or 1) or 0
+        elseif effect:IsA("ParticleEmitter") then
+            effect.Enabled = masterEnabled and enabled
         else
             effect.Transparency = masterEnabled and enabled and (effectInitial[target].transparency or 0) or 1
         end
@@ -118,7 +147,7 @@ function Runtime.bind(model, config, options)
         for target, spec in pairs(config.effects) do
             local requested = effectRequested[target]
             if requested == nil then requested = effectInitial[target].enabled end
-            if spec.kind == "light" then
+            if spec.kind == "light" or spec.kind == "particles" then
                 effects[target].Enabled = masterEnabled and requested
             else
                 effects[target].Transparency = masterEnabled and requested and
@@ -189,8 +218,11 @@ function Runtime.bind(model, config, options)
         stop()
         for target in pairs(joints) do apply(target, 0) end
         for target, initialValue in pairs(effectInitial) do
+            local effect = effects[target]
             if initialValue.enabled ~= nil then setEffect(target, initialValue.enabled)
-            else effects[target].Transparency = initialValue.transparency end
+            else effect.Transparency = initialValue.transparency end
+            effect:SetAttribute(initialValue.intendedAttributeName, initialValue.intendedAttribute)
+            if effect:IsA("Light") then effect.Brightness = initialValue.brightness end
         end
         state = nil
     end
@@ -209,8 +241,15 @@ function Runtime.bind(model, config, options)
         end
         for target, effect in pairs(effects) do
             local original = effectInitial[target]
-            if original.enabled ~= nil then effect.Enabled = original.enabled; effect.Brightness = original.brightness
-            else effect.Transparency = original.transparency end
+            effect:SetAttribute(original.intendedAttributeName, original.intendedAttribute)
+            if effect:IsA("Light") then
+                effect.Enabled = original.actualEnabled
+                effect.Brightness = original.brightness
+            elseif effect:IsA("ParticleEmitter") then
+                effect.Enabled = original.actualEnabled
+            else
+                effect.Transparency = original.transparency
+            end
             owners[effect] = nil
         end
         destroyed = true
