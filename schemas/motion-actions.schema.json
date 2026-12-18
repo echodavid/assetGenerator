@@ -116,9 +116,7 @@
       "type": "object",
       "required": [
         "type",
-        "bones",
-        "axis",
-        "amplitude"
+        "bones"
       ],
       "properties": {
         "type": {
@@ -128,7 +126,8 @@
             "open_close",
             "idle",
             "coil",
-            "hover"
+            "hover",
+            "look_at"
           ]
         },
         "bones": {
@@ -151,7 +150,7 @@
         "amplitude": {
           "type": "number",
           "minimum": 0,
-          "description": "Radians for rotation actions, Blender armature units for hover."
+          "description": "Radians for rotation, Blender units for hover, blend weight 0..1 for look_at."
         },
         "cycles": {
           "type": "integer",
@@ -163,6 +162,10 @@
         },
         "phase_step_radians": {
           "type": "number"
+        },
+        "target": {
+          "$ref": "#/$defs/vector3",
+          "description": "Punto objetivo en espacio local del armature; look_at transiciona desde la pose de reposo."
         }
       },
       "additionalProperties": false,
@@ -171,7 +174,10 @@
           "if": {
             "properties": {
               "type": {
-                "const": "hover"
+                "const": "hover",
+                "enum": [
+                  "hover"
+                ]
               }
             },
             "required": [
@@ -210,6 +216,73 @@
                 "const": 1
               }
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "look_at"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "amplitude": {
+                "minimum": 1e-07,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "axis",
+            "amplitude"
+          ],
+          "not": {
+            "required": [
+              "target"
+            ]
+          }
+        },
+        {
+          "required": [
+            "target"
+          ],
+          "properties": {
+            "type": {
+              "const": "look_at"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "axis"
+                ]
+              },
+              {
+                "required": [
+                  "cycles"
+                ]
+              },
+              {
+                "required": [
+                  "phase_radians"
+                ]
+              },
+              {
+                "required": [
+                  "phase_step_radians"
+                ]
+              }
+            ]
           }
         }
       ]
@@ -265,7 +338,37 @@
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "actions": {
+                "contains": {
+                  "properties": {
+                    "type": {
+                      "const": "look_at"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "actions"
+            ]
+          },
+          "then": {
+            "properties": {
+              "loop": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "additionalProperties": false,

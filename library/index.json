@@ -1692,7 +1692,7 @@
     "name": "Procedural motion actions compiler",
     "category": "rigging",
     "kind": "utility",
-    "description": "Compila acciones bend/flutter/open_close/idle/coil/hover por hueso en RigMotionSpec y clips Blender editables",
+    "description": "Compila acciones bend/flutter/open_close/hover/look_at por hueso en RigMotionSpec y clips Blender editables",
     "tags": [
       "motion",
       "animation",

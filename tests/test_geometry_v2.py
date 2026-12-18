@@ -1,4 +1,5 @@
 """Pruebas de geometría expresiva ejecutadas en Blender real."""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -144,6 +145,23 @@ for invalid in (
 
 
     def test_motion_action_compiler_builds_complete_editable_rig_clips(self):
+        from jsonschema import Draft202012Validator
+        schema = json.loads((ROOT / 'schemas' / 'motion-actions.schema.json').read_text())
+        Draft202012Validator.check_schema(schema)
+        schema_validator = Draft202012Validator(schema)
+        contract = {
+            'version': 1, 'mode': 'hybrid', 'root': 'root',
+            'bones': [
+                {'name': 'root', 'head': [0,0,0], 'tail': [0,0,0.1], 'deform': False},
+                {'name': 'head', 'head': [0,0,0], 'tail': [0,1,0], 'parent': 'root', 'deform': True},
+            ],
+            'clips': [{'name': 'turn', 'start': 1, 'end': 2, 'fps': 24, 'loop': False,
+                       'root_motion': 'in_place', 'sample_count': 2,
+                       'actions': [{'type': 'look_at', 'bones': ['head'], 'target': [1,0,0]}]}],
+        }
+        self.assertEqual(list(schema_validator.iter_errors(contract)), [])
+        contract['clips'][0]['loop'] = True
+        self.assertTrue(list(schema_validator.iter_errors(contract)))
         script = '''
 import sys
 from pathlib import Path
@@ -156,7 +174,7 @@ bones=[
  {'name':'body','head':(0,0,0),'tail':(0,0,1),'parent':'root','deform':True},
  {'name':'tail_1','head':(0,0,1),'tail':(0,0,2),'parent':'body','deform':True},
  {'name':'tail_2','head':(0,0,2),'tail':(0,0,3),'parent':'tail_1','deform':True},
- {'name':'wing','head':(0,0,1),'tail':(1,0,1),'parent':'body','deform':False},
+ {'name':'wing','head':(0,0,1),'tail':(1,0,1),'parent':'body','deform':False,'roll':.3},
  {'name':'jaw','head':(0,0,1),'tail':(0,1,1),'parent':'body','deform':False},
 ]
 spec={'version':1,'mode':'hybrid','root':'root','bones':bones,'clips':[
@@ -167,9 +185,12 @@ spec={'version':1,'mode':'hybrid','root':'root','bones':bones,'clips':[
   'actions':[{'type':'open_close','bones':['jaw'],'axis':'x','amplitude':.6}]},
  {'name':'hover','start':40,'end':48,'fps':24,'loop':True,'root_motion':'preserve','sample_count':9,
   'actions':[{'type':'hover','bones':['root'],'axis':'z','amplitude':.2}]},
+ {'name':'look','start':50,'end':58,'fps':24,'loop':False,'root_motion':'in_place','sample_count':5,
+  'actions':[{'type':'look_at','bones':['jaw'],'target':[1,0,1]},
+             {'type':'look_at','bones':['wing'],'target':[0,1,1]}]},
 ]}
 compiled=compile_motion_actions(spec)
-assert [clip['name'] for clip in compiled['clips']]==['walk','open-jaw','hover']
+assert [clip['name'] for clip in compiled['clips']]==['walk','open-jaw','hover','look']
 assert all(len(clip['tracks'])==len(bones) for clip in compiled['clips'])
 assert all(track['keys'][0]['frame']==clip['start'] and track['keys'][-1]['frame']==clip['end']
            for clip in compiled['clips'] for track in clip['tracks'])
@@ -184,6 +205,8 @@ for bad in (
  dict(spec, clips=[dict(spec['clips'][0], actions=[{'type':'teleport','bones':['root'],'axis':'x','amplitude':1}])]),
  dict(spec, clips=[dict(spec['clips'][0], actions=[{'type':'bend','bones':['missing'],'axis':'x','amplitude':1}])]),
  dict(spec, clips=[dict(spec['clips'][0], actions=[{'type':'hover','bones':['root'],'axis':'z','amplitude':1}])]),
+ dict(spec, clips=[dict(spec['clips'][0], loop=True, actions=[{'type':'look_at','bones':['jaw'],'target':[1,0,1]}])]),
+ dict(spec, clips=[dict(spec['clips'][0], loop=False, actions=[{'type':'look_at','bones':['jaw'],'target':[0,0,1]}])]),
 ):
  try: compile_motion_actions(bad); raise AssertionError('invalid action spec accepted')
  except ValueError: pass
@@ -201,7 +224,13 @@ assert rig.pose.bones['jaw'].rotation_euler.x>.59
 rig.animation_data.action=built['clips'][2]['action']
 scene.frame_set(42)
 assert rig.pose.bones['root'].location.z>.19
-assert len(built['clips'])==3 and all(item['tracks']==len(bones) for item in built['clips'])
+rig.animation_data.action=built['clips'][3]['action']
+scene.frame_set(58)
+jaw_direction=(rig.pose.bones['jaw'].tail-rig.pose.bones['jaw'].head).normalized()
+wing_direction=(rig.pose.bones['wing'].tail-rig.pose.bones['wing'].head).normalized()
+assert jaw_direction.x>.99, jaw_direction
+assert wing_direction.y>.99, wing_direction
+assert len(built['clips'])==4 and all(item['tracks']==len(bones) for item in built['clips'])
 '''
         with tempfile.TemporaryDirectory(prefix='assetgen-motion-actions-') as temporary:
             script_path=Path(temporary)/'motion_actions_check.py'

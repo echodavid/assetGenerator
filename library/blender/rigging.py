@@ -258,8 +258,9 @@ def compile_motion_actions(spec):
     clip_fields = {'name', 'start', 'end', 'fps', 'loop', 'root_motion',
                    'sample_count', 'actions'}
     action_fields = {'type', 'bones', 'axis', 'amplitude', 'cycles',
-                     'phase_radians', 'phase_step_radians'}
-    supported_actions = {'bend', 'flutter', 'open_close', 'idle', 'coil', 'hover'}
+                     'phase_radians', 'phase_step_radians', 'target'}
+    supported_actions = {'bend', 'flutter', 'open_close', 'idle', 'coil', 'hover', 'look_at'}
+    bones_by_name = {bone['name']: bone for bone in bones}
     compiled = []
     clip_names = set()
     for clip in clips:
@@ -290,40 +291,60 @@ def compile_motion_actions(spec):
 
         normalized_actions = []
         for action in actions:
-            if (not isinstance(action, dict) or set(action) - action_fields or
-                    not {'type', 'bones', 'axis', 'amplitude'}.issubset(action)):
-                raise ValueError('action requiere type, bones, axis y amplitude; sin campos extra')
+            if not isinstance(action, dict) or set(action) - action_fields:
+                raise ValueError('action contiene campos adicionales o no es un objeto')
             kind = action['type']
             targets = action['bones']
-            axis = action['axis']
-            amplitude = action['amplitude']
             if not isinstance(kind, str) or kind not in supported_actions:
                 raise ValueError('acción no soportada: ' + str(kind))
-            if not isinstance(axis, str) or axis not in ('x', 'y', 'z'):
-                raise ValueError('action axis debe ser x, y o z')
+            if kind == 'look_at':
+                if ('target' not in action or any(field in action for field in
+                        ('axis', 'cycles', 'phase_radians', 'phase_step_radians'))):
+                    raise ValueError('look_at requiere target y no admite axis, cycles ni phase_step_radians')
+                target = action['target']
+                if (not isinstance(target, (list, tuple)) or len(target) != 3 or
+                        any(not _is_finite_number(value) or abs(value) > 1e6 for value in target)):
+                    raise ValueError('look_at target debe ser un vector finito en espacio armature')
+                amplitude = action.get('amplitude', 1.0)
+                if not _is_finite_number(amplitude) or not 0 < amplitude <= 1:
+                    raise ValueError('look_at amplitude es el peso de mezcla entre 0 y 1')
+                if clip['loop']:
+                    raise ValueError('look_at produce una transición no cíclica; loop debe ser false')
+                axis = None
+            else:
+                if not {'axis', 'amplitude'}.issubset(action) or 'target' in action:
+                    raise ValueError('la acción requiere axis y amplitude, sin target')
+                axis = action['axis']
+                amplitude = action['amplitude']
+                if not isinstance(axis, str) or axis not in ('x', 'y', 'z'):
+                    raise ValueError('action axis debe ser x, y o z')
             if (not isinstance(targets, list) or not 1 <= len(targets) <= len(names) or
                     any(not isinstance(target, str) or target not in names for target in targets) or
                     len(targets) != len(set(targets))):
                 raise ValueError('action bones debe referir huesos únicos existentes')
-            amplitude_limit = 1000.0 if kind == 'hover' else 2 * math.pi
-            if not _is_finite_number(amplitude) or not 0 <= amplitude <= amplitude_limit:
-                raise ValueError('action amplitude fuera de rango o no finita')
             cycles = action.get('cycles', 1)
             phase = action.get('phase_radians', 0.0)
             phase_step = action.get('phase_step_radians', 0.0)
-            if (isinstance(cycles, bool) or not isinstance(cycles, int) or not 1 <= cycles <= 32 or
-                    not _is_finite_number(phase) or not _is_finite_number(phase_step) or
-                    abs(phase) > 1e6 or abs(phase_step) > 2 * math.pi):
-                raise ValueError('cycles o fase inválidos')
+            if kind != 'look_at':
+                amplitude_limit = 1000.0 if kind == 'hover' else 2 * math.pi
+                if not _is_finite_number(amplitude) or not 0 <= amplitude <= amplitude_limit:
+                    raise ValueError('action amplitude fuera de rango o no finita')
+                if (isinstance(cycles, bool) or not isinstance(cycles, int) or not 1 <= cycles <= 32 or
+                        not _is_finite_number(phase) or not _is_finite_number(phase_step) or
+                        abs(phase) > 1e6 or abs(phase_step) > 2 * math.pi):
+                    raise ValueError('cycles o fase inválidos')
             if kind == 'hover' and (targets != [root] or clip['root_motion'] != 'preserve'):
                 raise ValueError('hover requiere solo el root y root_motion preserve')
             if kind == 'open_close' and cycles != 1:
                 raise ValueError('open_close solo admite un ciclo suave por clip')
-            normalized_actions.append({
+            normalized = {
                 'type': kind, 'bones': targets, 'axis': axis, 'amplitude': float(amplitude),
                 'cycles': cycles, 'phase_radians': float(phase),
                 'phase_step_radians': float(phase_step),
-            })
+            }
+            if kind == 'look_at':
+                normalized['target'] = tuple(float(value) for value in target)
+            normalized_actions.append(normalized)
 
         tracks = []
         for bone_name in names:
@@ -335,6 +356,25 @@ def compile_motion_actions(spec):
                 translation = [0.0, 0.0, 0.0]
                 for action in normalized_actions:
                     if bone_name not in action['bones']:
+                        continue
+                    if action['type'] == 'look_at':
+                        bone = bones_by_name[bone_name]
+                        head = Vector(bone['head'])
+                        rest_direction = Vector(bone['tail']) - head
+                        target_direction = Vector(action['target']) - head
+                        if target_direction.length <= 1e-8 or rest_direction.length <= 1e-8:
+                            raise ValueError('look_at requiere target distinto del head y hueso con longitud')
+                        rest_direction.normalize()
+                        target_direction.normalize()
+                        rest_basis = Vector((0.0, 1.0, 0.0)).rotation_difference(rest_direction)
+                        roll = float(bone.get('roll', 0.0))
+                        rest_basis = rest_basis @ Quaternion((0.0, 1.0, 0.0), roll)
+                        world_delta = rest_direction.rotation_difference(target_direction)
+                        local_delta = rest_basis.inverted() @ world_delta @ rest_basis
+                        blend = action['amplitude'] * (t * t * (3.0 - 2.0 * t))
+                        local_rotation = Quaternion().slerp(local_delta, blend).to_euler('XYZ')
+                        for component in range(3):
+                            rotation[component] += local_rotation[component]
                         continue
                     index = action['bones'].index(bone_name)
                     angle = (2 * math.pi * action['cycles'] * t + action['phase_radians'] +
