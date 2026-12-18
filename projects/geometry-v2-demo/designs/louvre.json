@@ -1,0 +1,98 @@
+{
+  "request": "Museo del Louvre completo como maqueta arquitectónica reconocible: palacio histórico francés con alas y pabellones, patio Cour Napoléon con pirámide de vidrio, pavimentos, fuentes y jardines formales circundantes.",
+  "category": "architectural museum complex",
+  "purpose": "asset de exhibición y escenario arquitectónico editable para juego; no representa interiores visitables.",
+  "dimensions_m": [
+    260,
+    190,
+    54
+  ],
+  "silhouette": "palacio renacentista y Beaux-Arts de planta cuadrangular, alas simétricas, pabellones con cubiertas mansarda y pirámide de vidrio prominente en el patio central.",
+  "components": [
+    {
+      "id": "louvre_foundations",
+      "role": "plataforma y pavimento del complejo"
+    },
+    {
+      "id": "louvre_palace_wings",
+      "role": "alas históricas norte, este, sur y oeste con fachadas articuladas"
+    },
+    {
+      "id": "louvre_pavilions",
+      "role": "pabellones centrales elevados con cubiertas mansarda"
+    },
+    {
+      "id": "cour_napoleon",
+      "role": "patio abierto central con pirámide grande y tres pirámides menores"
+    },
+    {
+      "id": "louvre_gardens",
+      "role": "jardines formales, caminos, árboles bajos y fuentes exteriores"
+    }
+  ],
+  "materials": [
+    {
+      "role": "fachadas",
+      "description": "piedra caliza parisina crema clara"
+    },
+    {
+      "role": "cubiertas",
+      "description": "pizarra azul gris y remates metálicos"
+    },
+    {
+      "role": "pirámides",
+      "description": "vidrio azulado translúcido en estructura metálica oscura"
+    },
+    {
+      "role": "patios y jardines",
+      "description": "pavimento cálido, césped y agua azul verdosa"
+    }
+  ],
+  "detail_level": "high",
+  "target": "roblox",
+  "strategy": "procedural",
+  "functional_requirements": [
+    "partes semánticas y jerarquía bajo una raíz LouvreRoot",
+    "patio central visible desde vistas frontal y superior",
+    "respetar presupuesto de escena Roblox declarado"
+  ],
+  "acceptance_criteria": [
+    "dimensiones dentro de tolerancia de 240 × 180 × 52 m",
+    "pirámide central de vidrio identificable",
+    "cuatro alas y cuatro pabellones diferenciados",
+    "build, validate y render locales pasan"
+  ],
+  "schema_version": 1,
+  "id": "louvre",
+  "project": "geometry-v2-demo",
+  "style": {
+    "id": "generic-stylized",
+    "palette": {
+      "primary": "#4F6D7A",
+      "secondary": "#C0D6DF",
+      "accent": "#D4A373",
+      "dark": "#293241",
+      "light": "#F4F1DE"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "architectural museum complex",
+    "budget": {
+      "max_triangles": 20000,
+      "max_vertices": 15000,
+      "max_texture_decoded_bytes": 33554432,
+      "max_objects": 64,
+      "max_mesh_parts": 64,
+      "max_bones": 128,
+      "max_roblox_lights": 16,
+      "max_roblox_effects": 32,
+      "max_neon_parts": 32
+    }
+  },
+  "generator_candidates": [],
+  "status": "design-ready"
+}

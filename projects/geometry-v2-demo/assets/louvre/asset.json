@@ -1,0 +1,344 @@
+{
+  "id": "louvre",
+  "project": "geometry-v2-demo",
+  "category": "scene",
+  "description": "Maqueta procedural a escala métrica del Louvre: palacio, Cour Napoléon, pirámide transparente y cinco niveles conectados de galerías y recepción subterránea.",
+  "strategy": "procedural",
+  "dimensions_m": [
+    260,
+    190,
+    71
+  ],
+  "seed": 0,
+  "parameters": {
+    "window_spacing_m": 9.0,
+    "garden_trees": 20,
+    "pyramid_panels": 8,
+    "main_pyramid_base_m": 35,
+    "main_pyramid_height_m": 21
+  },
+  "parts": [
+    {
+      "id": "Louvre_Palace_Wing_Masonry",
+      "parent": "LouvreRoot",
+      "role": "four connected pale-limestone wings enclosing Cour Napoleon",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Deep_Set_French_Windows",
+      "parent": "LouvreRoot",
+      "role": "rows of recessed windows on outer and courtyard facades",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Facade_Pilasters",
+      "parent": "LouvreRoot",
+      "role": "vertical facade articulation and corner piers",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Cornices_and_Pilasters",
+      "parent": "LouvreRoot",
+      "role": "plinths, string courses and continuous cornices",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Cour_Napoleon_Entrance_Portico",
+      "parent": "LouvreRoot",
+      "role": "main south gateway with columns, open passage and pediment",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Monumental_Pavilions",
+      "parent": "LouvreRoot",
+      "role": "eight raised pavilion masses, including the central clock pavilion",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Pavilion_Carved_Cornices",
+      "parent": "LouvreRoot",
+      "role": "carved pavilion bands and clock lantern trim",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Mansard_Roofs_and_Pavilion_Caps",
+      "parent": "LouvreRoot",
+      "role": "mansard roof planes, dormers and caps",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Roof_Ridges_and_Dormers",
+      "parent": "LouvreRoot",
+      "role": "dark metal ridge lines and dormer accents",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Palace_Grounds_and_Cour_Napoleon",
+      "parent": "LouvreRoot",
+      "role": "ground plinth and central courtyard paving",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Tuileries_Garden_Parterres",
+      "parent": "LouvreRoot",
+      "role": "formal garden beds and paths",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Clipped_Hedges",
+      "parent": "LouvreRoot",
+      "role": "low box hedges defining the French parterre",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Glass_Pyramid_Panes",
+      "parent": "LouvreRoot",
+      "role": "translucent triangular panes of the great glass pyramid",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
+    },
+    {
+      "id": "Louvre_Glass_Pyramid_Alternating_Panes",
+      "parent": "LouvreRoot",
+      "role": "alternating colored glazing panels",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
+    },
+    {
+      "id": "Louvre_Glass_Pyramid_Metal_Grid",
+      "parent": "LouvreRoot",
+      "role": "structural metal ribs of four glass pyramids",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Courtyard_Fountain_Basins",
+      "parent": "LouvreRoot",
+      "role": "paired pale stone reflecting basins",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Courtyard_Fountain_Water",
+      "parent": "LouvreRoot",
+      "role": "still water planes in the basins",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "open"
+      }
+    },
+    {
+      "id": "Louvre_Fountain_Central_Finials",
+      "parent": "LouvreRoot",
+      "role": "fountain centerpieces",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Garden_Tree_Trunks",
+      "parent": "LouvreRoot",
+      "role": "symmetrically arranged garden tree trunks",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Garden_Tree_Canopies",
+      "parent": "LouvreRoot",
+      "role": "low-poly clipped tree crowns",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Reflective_French_Window_Glazing",
+      "parent": "LouvreRoot",
+      "role": "transparent blue reflective glazing for palace windows",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_French_Window_Stone_Surrounds",
+      "parent": "LouvreRoot",
+      "role": "limestone sills, lintels and side jambs around French windows",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Interior_Floors_and_Gallery_Walls",
+      "parent": "LouvreRoot",
+      "role": "walkable museum floor plates, open gallery partitions and Hall Napoleon reception",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Interior_Stairs_and_Lifts",
+      "parent": "LouvreRoot",
+      "role": "stair flights and lift landing markers between five levels",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Interior_Artworks_and_Vases",
+      "parent": "LouvreRoot",
+      "role": "gilt framed paintings and gallery sculpture plinths",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Interior_Ceramic_Vases",
+      "parent": "LouvreRoot",
+      "role": "decorative blue ceramic vessels on plinths",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Visitors_and_Cameras",
+      "parent": "LouvreRoot",
+      "role": "1.72m static visitor scale figures carrying cameras",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Visitor_Heads",
+      "parent": "LouvreRoot",
+      "role": "visitor heads and hands",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "Louvre_Visitor_Cameras",
+      "parent": "LouvreRoot",
+      "role": "compact cameras held by visitor figures",
+      "strategy": "batched-parametric-mesh",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    }
+  ],
+  "tags": [
+    "louvre",
+    "museum",
+    "paris",
+    "palace",
+    "cour-napoleon",
+    "glass-pyramid",
+    "architecture",
+    "landmark"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "procedural-project",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 100000,
+    "max_vertices": 250000,
+    "max_texture_decoded_bytes": 67108864,
+    "max_objects": 512,
+    "max_mesh_parts": 512,
+    "max_bones": 256,
+    "max_roblox_lights": 16,
+    "max_roblox_effects": 32,
+    "max_neon_parts": 32,
+    "max_triangles_per_mesh": 20000,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+  "target_profile_key": "scene",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "dependencies": [
+    "designs/louvre.json"
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 100000,
+  "max_vertices": 250000,
+  "max_texture_decoded_bytes": 67108864,
+  "max_objects": 512,
+  "max_mesh_parts": 512,
+  "max_bones": 256,
+  "max_roblox_lights": 16,
+  "max_roblox_effects": 32,
+  "max_neon_parts": 32,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

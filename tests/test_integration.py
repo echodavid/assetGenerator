@@ -2855,6 +2855,80 @@ assert image_nodes[0].image.size[0] == 64 and image_nodes[0].image.size[1] == 64
                                     capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_pbr_texture_bake_atlas_roundtrips_all_maps(self):
+        cycles_probe = subprocess.run(
+            [BLENDER, '--background', '--factory-startup', '--python-expr',
+             "import bpy; print('CYCLES_AVAILABLE' if 'CYCLES' in "
+             "bpy.context.scene.render.bl_rna.properties['engine'].enum_items.keys() "
+             "else 'CYCLES_UNAVAILABLE')"],
+            capture_output=True, text=True, timeout=60)
+        if cycles_probe.returncode or 'CYCLES_AVAILABLE' not in cycles_probe.stdout:
+            self.skipTest('El Blender instalado no expone el motor Cycles requerido por bake PBR')
+        self.cli('new', 'baked-pbr', '--project', 'test')
+        asset = self.root / 'projects/test/assets/baked-pbr'
+        metadata = json.loads((asset / 'asset.json').read_text())
+        metadata.update({
+            'dimensions_m': [2, 2, 2],
+            'material_specs': [{
+                'name': 'baked_rock',
+                'roughness': 0.61,
+                'metallic': 0.23,
+                'require_uv': True,
+                'required_maps': ['base_color', 'roughness', 'normal'],
+                'texture': {
+                    'type': 'noise', 'seed': 27, 'color_low': '#21334A',
+                    'color_high': '#CBA765', 'resolution': 32, 'scale': 3,
+                    'octaves': 2, 'maps': {
+                        'roughness': {'minimum': 0.3, 'maximum': 0.8},
+                        'normal': {'strength': 1.5},
+                    },
+                },
+            }],
+            'texture_bake': {
+                'objects': ['baked-cube'], 'uv_name': 'BakeUV',
+                'resolution': 256, 'margin': 8,
+                'maps': ['base_color', 'roughness', 'metallic', 'normal'],
+                'uv_angle_limit_degrees': 66,
+            },
+        })
+        (asset / 'asset.json').write_text(json.dumps(metadata))
+        (asset / 'source.py').write_text('''
+from geometry import box, smart_uv_unwrap
+obj = box('baked-cube', (2, 2, 2))
+smart_uv_unwrap(obj, uv_name='SourceUV', island_margin=0.03)
+obj.data.materials.append(MATERIALS['baked_rock'])
+''')
+        try:
+            self.cli('quality', 'baked-pbr', '--project', 'test')
+        except AssertionError as exc:
+            logs = '\n'.join(path.read_text(errors='replace') for path in
+                               sorted((asset / 'logs').glob('*.log')))
+            raise AssertionError(str(exc) + '\n' + logs) from exc
+
+        bake = json.loads((asset / 'exports/textures/manifest.json').read_text())
+        self.assertEqual(bake['status'], 'pass')
+        self.assertEqual(len(bake['objects']), 1)
+        record = bake['objects'][0]
+        self.assertEqual(record['object'], 'baked-cube')
+        self.assertEqual(record['uv_map'], 'BakeUV')
+        self.assertEqual(record['uv_validation']['status'], 'pass')
+        self.assertEqual(set(record['maps']), {'base_color', 'roughness', 'metallic', 'normal'})
+        for map_record in record['maps'].values():
+            self.assertEqual(map_record['dimensions'], [256, 256])
+            self.assertEqual(len(map_record['sha256']), 64)
+
+        glb = json.loads((asset / 'exports/glb-inspection.json').read_text())
+        self.assertEqual(glb['export_validation']['status'], 'pass')
+        self.assertEqual(glb['meshes'][0]['material_count'], 1)
+        baked_material = next(m for m in glb['material_details']
+                              if m['name'].startswith('baked-cube_Baked_Atlas'))
+        for name in ('base_color', 'roughness', 'metallic', 'normal'):
+            self.assertIsNotNone(baked_material['maps'][name])
+
+        staged = json.loads((asset / 'exports/roblox-import-manifest.json').read_text())
+        self.assertEqual(staged['texture_bake']['status'], 'pass')
+        self.assertEqual(staged['texture_bake']['objects'][0]['uv_name'], 'BakeUV')
+
     def test_project_palette_is_injected_and_tracked(self):
         project = self.root / 'projects/palette-test'
         project.mkdir(parents=True)

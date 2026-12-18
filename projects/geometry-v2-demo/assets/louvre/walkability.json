@@ -1,0 +1,105 @@
+{
+  "status": "pass",
+  "method": "2D 2m grid, BVH nearest-surface clearance column (3.2m wide x 4m high), BFS connectivity",
+  "blender_version": "5.2.2 LTS",
+  "obstacle_meshes": 26,
+  "body_radius_m": 1.6,
+  "body_height_m": 4.0,
+  "grid_step_m": 2.0,
+  "reachable_cells": 5497,
+  "waypoints": {
+    "entry_passage": {
+      "position_m": [
+        0,
+        -60
+      ],
+      "reachable_from_forecourt": true,
+      "walkable": true
+    },
+    "courtyard_south": {
+      "position_m": [
+        0,
+        -20
+      ],
+      "reachable_from_forecourt": true,
+      "walkable": true
+    },
+    "courtyard_north": {
+      "position_m": [
+        0,
+        40
+      ],
+      "reachable_from_forecourt": true,
+      "walkable": true
+    },
+    "gallery_south": {
+      "position_m": [
+        0,
+        -60
+      ],
+      "reachable_from_forecourt": true,
+      "walkable": true
+    },
+    "gallery_north": {
+      "position_m": [
+        0,
+        60
+      ],
+      "reachable_from_forecourt": true,
+      "walkable": true
+    },
+    "gallery_east": {
+      "position_m": [
+        90,
+        0
+      ],
+      "reachable_from_forecourt": true,
+      "walkable": true
+    },
+    "gallery_west": {
+      "position_m": [
+        -90,
+        0
+      ],
+      "reachable_from_forecourt": true,
+      "walkable": true
+    }
+  },
+  "regions": {
+    "forecourt_approach": {
+      "walkable_samples": 106,
+      "reachable_samples": 106,
+      "reachable_fraction": 1.0
+    },
+    "south_gallery": {
+      "walkable_samples": 1121,
+      "reachable_samples": 1121,
+      "reachable_fraction": 1.0
+    },
+    "north_gallery": {
+      "walkable_samples": 1151,
+      "reachable_samples": 1151,
+      "reachable_fraction": 1.0
+    },
+    "west_gallery": {
+      "walkable_samples": 523,
+      "reachable_samples": 523,
+      "reachable_fraction": 1.0
+    },
+    "east_gallery": {
+      "walkable_samples": 525,
+      "reachable_samples": 525,
+      "reachable_fraction": 1.0
+    },
+    "cour_napoleon": {
+      "walkable_samples": 2252,
+      "reachable_samples": 2098,
+      "reachable_fraction": 0.9316163410301954
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "Grid approximation; does not simulate Roblox collision geometry or navigation agents.",
+    "Largest gallery and courtyard dimensions are represented at a 2m sampling interval."
+  ]
+}
