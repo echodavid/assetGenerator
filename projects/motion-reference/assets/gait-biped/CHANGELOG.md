@@ -10,3 +10,4 @@
 
 - Added a one-shot `look` FBX clip: a local vertical-axis side glance with a smooth neutral return; neck is the only active Motor6D. All four clips pass Blender round-trip at 6 and 8 studs.
 - Added reusable `create_look_at_action` for rigid joints and a `look-at` clip that aims the biped neck toward a world-space target, blends in, and holds. Blender build/export, rendered direction, and FBX round-trip have not yet been checked; reserve those for Luna.
+- Added a `turn` clip that applies an isolated root Action to rotate the full rigid hierarchy 180°. Its inherited joint curves and round-trip are unverified; reserve Blender and Studio checks for Luna.

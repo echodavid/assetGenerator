@@ -153,7 +153,12 @@
       106,
       113,
       120,
-      127
+      127,
+      129,
+      136,
+      143,
+      150,
+      157
     ],
     "expected_rotation": 0.03,
     "require_all_joints_move": true
@@ -583,6 +588,25 @@
       ],
       "action": {
         "neck": "biped_lookAtAction"
+      }
+    },
+    {
+      "name": "turn",
+      "start": 129,
+      "end": 157,
+      "root_motion": "preserve",
+      "loop": false,
+      "active_joints": [
+        "left_leg_joint_0",
+        "left_leg_joint_1",
+        "left_shoulder",
+        "neck",
+        "right_leg_joint_0",
+        "right_leg_joint_1",
+        "right_shoulder"
+      ],
+      "action": {
+        "biped_root": "biped_turnAction"
       }
     }
   ],
