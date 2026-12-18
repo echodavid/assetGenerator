@@ -1,0 +1,272 @@
+{
+  "id": "industrial-door",
+  "project": "motion-reference",
+  "category": "prop",
+  "description": "Puerta industrial de una hoja con bisagra y clips abiertos/cerrados.",
+  "strategy": "procedural",
+  "dimensions_m": [
+    1.76,
+    0.24,
+    2.2
+  ],
+  "seed": 0,
+  "parameters": {},
+  "parts": [
+    {
+      "id": "door_frame",
+      "role": "root",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "door_leaf",
+      "role": "moving_leaf",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "warning_beacon",
+      "role": "warning_light_host",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    }
+  ],
+  "tags": [],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "original procedural",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 12000,
+    "max_vertices": 9000,
+    "max_texture_decoded_bytes": 16777216,
+    "max_objects": 32,
+    "max_mesh_parts": 32,
+    "max_bones": 48,
+    "max_roblox_lights": 16,
+    "max_roblox_effects": 32,
+    "max_neon_parts": 32,
+    "max_triangles_per_mesh": 20000,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+  "target_profile_key": "prop",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "attachments": [
+    {
+      "id": "hinge_frame",
+      "node": "door_frame",
+      "kind": "pivot",
+      "blender_anchor": "door_hinge_pivot",
+      "blender_frame": 1
+    },
+    {
+      "id": "hinge_leaf",
+      "node": "door_leaf",
+      "kind": "pivot",
+      "blender_anchor": "door_hinge_pivot",
+      "blender_frame": 1
+    }
+  ],
+  "roblox_joints": [
+    {
+      "id": "door-hinge",
+      "class": "Motor6D",
+      "part0": "door_frame",
+      "part1": "door_leaf",
+      "attachment0": "hinge_frame",
+      "attachment1": "hinge_leaf"
+    }
+  ],
+  "mechanism_motion": {
+    "joints": {
+      "leaf": {
+        "id": "door-hinge",
+        "axis": "y",
+        "type": "joint_angle"
+      }
+    },
+    "effects": {
+      "warning": {
+        "id": "ag-3ad5cbcec127af811baa0282::door_warning",
+        "kind": "light"
+      }
+    },
+    "clips": {
+      "open": {
+        "duration_s": 1.2,
+        "targets": {
+          "leaf": 1.5707963267948966
+        },
+        "effects": {},
+        "events": [
+          {
+            "id": "warning-on",
+            "time_s": 0.1,
+            "type": "effect_state",
+            "target": "warning",
+            "value": true
+          },
+          {
+            "id": "open-state",
+            "time_s": 1.2,
+            "type": "state",
+            "value": "open"
+          }
+        ],
+        "state": "open"
+      },
+      "close": {
+        "duration_s": 1.2,
+        "targets": {
+          "leaf": 0
+        },
+        "effects": {
+          "warning": {
+            "initial": true,
+            "final": false
+          }
+        },
+        "events": [
+          {
+            "id": "warning-off",
+            "time_s": 1.0,
+            "type": "effect_state",
+            "target": "warning",
+            "value": false
+          },
+          {
+            "id": "closed-state",
+            "time_s": 1.2,
+            "type": "state",
+            "value": "closed"
+          }
+        ],
+        "state": "closed"
+      }
+    }
+  },
+  "motion_source": {
+    "path": "assets/industrial-door/motion.json",
+    "sha256": "1b578f7f78686cd76cbd80aa8d8d1f150ea754f3ce5202a380a6d1cc237c71dd"
+  },
+  "dependencies": [
+    "assets/industrial-door/motion.json"
+  ],
+  "fbx_clips": [
+    {
+      "name": "open",
+      "start": 1,
+      "end": 30,
+      "root_motion": "preserve",
+      "action": {
+        "door_hinge_pivot": "AGMotion_open_0"
+      },
+      "loop": false
+    },
+    {
+      "name": "close",
+      "start": 32,
+      "end": 61,
+      "root_motion": "preserve",
+      "action": {
+        "door_hinge_pivot": "AGMotion_close_0"
+      },
+      "loop": false
+    }
+  ],
+  "motion_preview": {
+    "fps": 24,
+    "clips": [
+      {
+        "id": "open",
+        "duration_s": 1.2,
+        "start": 1,
+        "end": 30,
+        "loop": false,
+        "actions": {
+          "door_hinge_pivot": "AGMotion_open_0"
+        },
+        "tracks": [
+          {
+            "object": "door_hinge_pivot",
+            "target": "leaf",
+            "type": "joint_angle",
+            "axis": "y",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0
+              ],
+              [
+                1.2,
+                1.5707963267948966
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "close",
+        "duration_s": 1.2,
+        "start": 32,
+        "end": 61,
+        "loop": false,
+        "actions": {
+          "door_hinge_pivot": "AGMotion_close_0"
+        },
+        "tracks": [
+          {
+            "object": "door_hinge_pivot",
+            "target": "leaf",
+            "type": "joint_angle",
+            "axis": "y",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                1.5707963267948966
+              ],
+              [
+                1.2,
+                0
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 12000,
+  "max_vertices": 9000,
+  "max_texture_decoded_bytes": 16777216,
+  "max_objects": 32,
+  "max_mesh_parts": 32,
+  "max_bones": 48,
+  "max_roblox_lights": 16,
+  "max_roblox_effects": 32,
+  "max_neon_parts": 32,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

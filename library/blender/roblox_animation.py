@@ -48,6 +48,7 @@ def generate_animation_player(animations, output_path):
 local Player = {}
 local CONFIG = __ANIMATION_CONFIG__
 local RunService = game:GetService("RunService")
+local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local IDS = {}
 local tracks = setmetatable({}, {__mode = "k"})
 local cleanupEntry
@@ -199,6 +200,66 @@ function Player.play(model, logicalId, options)
     end
     print("[AssetGenerator] Playing " .. logicalId .. " (" .. tostring(track.Length) .. " seconds)")
     return track
+end
+
+-- Studio-only local preview. RegisterKeyframeSequence creates a temporary ID;
+-- it does not upload or publish an Animation asset.
+function Player.playPreview(model, sequence, options)
+    options = options or {}
+    assert(type(options) == "table", "options must be a table")
+    for _, key in ipairs({"fadeTime", "weight", "speed"}) do
+        local value = options[key]
+        if value ~= nil then
+            assert(type(value) == "number" and value == value and math.abs(value) < math.huge,
+                   key .. " must be finite")
+        end
+    end
+    assert(options.fadeTime == nil or options.fadeTime >= 0, "fadeTime must be non-negative")
+    assert(options.weight == nil or options.weight >= 0, "weight must be non-negative")
+    assert(options.speed == nil or options.speed > 0, "speed must be positive")
+    assert(sequence and sequence:IsA("KeyframeSequence"),
+           "playPreview expects a KeyframeSequence")
+    local animator = getAnimator(model)
+    local ok, temporaryId = pcall(function()
+        return KeyframeSequenceProvider:RegisterKeyframeSequence(sequence)
+    end)
+    if not ok then return nil, tostring(temporaryId) end
+    local animation = Instance.new("Animation")
+    animation.Name = sequence.Name .. "_LocalPreview"
+    animation.AnimationId = temporaryId
+    animation.Parent = animator
+    local loaded, trackOrError = pcall(function()
+        return animator:LoadAnimation(animation)
+    end)
+    if not loaded then
+        animation:Destroy()
+        return nil, tostring(trackOrError)
+    end
+    local track = trackOrError
+    local config = {looped = false, priority = "Action"}
+    local configured, configureError = configureTrack(track, config, options)
+    if not configured then
+        pcall(function() track:Stop(0) end)
+        animation:Destroy()
+        return nil, tostring(configureError)
+    end
+    local played, playError = pcall(function()
+        track:Play(options.fadeTime or 0.1, options.weight or 1, options.speed or 1)
+    end)
+    if not played then
+        pcall(function() track:Stop(0) end)
+        animation:Destroy()
+        return nil, tostring(playError)
+    end
+    local released = false
+    local function release()
+        if released then return false end
+        released = true
+        pcall(function() track:Stop(0) end)
+        animation:Destroy()
+        return true
+    end
+    return track, release
 end
 
 function Player.stop(model, logicalId, fadeTime)

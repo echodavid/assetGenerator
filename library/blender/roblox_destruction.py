@@ -1,0 +1,353 @@
+"""Generate a bounded, deterministic kinematic fragment playback module."""
+from pathlib import Path
+
+
+def generate_destruction_runtime(output_path):
+    """Write a standalone controller for prefractured Roblox BaseParts.
+
+    Paths in the configuration are model-relative name arrays. Every segment
+    must resolve uniquely. Offsets are local to each fragment's intact CFrame.
+    """
+    source = r'''-- Kinematic prefractured props. Does not simulate physical debris.
+local RunService = game:GetService("RunService")
+local Runtime = {}
+local owners = setmetatable({}, {__mode = "k"})
+local function finite(n)
+    return type(n) == "number" and n == n and math.abs(n) < math.huge
+end
+local function resolve(root, path)
+    assert(type(path) == "table" and #path > 0, "fragment path required")
+    local current = root
+    for _, name in ipairs(path) do
+        assert(type(name) == "string" and #name > 0, "invalid path segment")
+        local found
+        for _, child in ipairs(current:GetChildren()) do
+            if child.Name == name then
+                assert(not found, "ambiguous path segment: " .. name)
+                found = child
+            end
+        end
+        assert(found, "missing path segment: " .. name)
+        current = found
+    end
+    assert(current:IsA("BasePart"), "fragment must be a BasePart")
+    return current
+end
+function Runtime.bind(model, spec)
+    assert(RunService:IsServer(), "kinematic destruction must run on the server")
+    assert(model and model:IsA("Model") and model:IsDescendantOf(workspace), "model must be in Workspace")
+    assert(type(spec) == "table" and type(spec.fragments) == "table" and
+        #spec.fragments > 0 and #spec.fragments <= 64, "fragment budget is 1..64")
+    local parts, seen = {}, {}
+    for _, entry in ipairs(spec.fragments) do
+        assert(type(entry) == "table" and type(entry.keys) == "table" and #entry.keys >= 2 and #entry.keys <= 256,
+            "fragment needs 2..256 keys")
+        local part = resolve(model, entry.path)
+        assert(not seen[part] and not owners[part], "fragment already bound")
+        seen[part] = true
+        local keys, previous = {}, -1
+        for _, key in ipairs(entry.keys) do
+            assert(type(key) == "table" and finite(key.time_s) and key.time_s >= 0 and key.time_s > previous and
+                type(key.offset) == "table" and #key.offset == 3 and
+                type(key.rotation) == "table" and #key.rotation == 3, "invalid fragment key")
+            for i = 1, 3 do assert(finite(key.offset[i]) and finite(key.rotation[i]), "nonfinite fragment key") end
+            previous = key.time_s
+            table.insert(keys, {time = key.time_s, delta = CFrame.new(table.unpack(key.offset)) * CFrame.Angles(table.unpack(key.rotation))})
+        end
+        assert(keys[1].time == 0 and keys[1].delta == CFrame.identity, "first key must be intact pose at zero")
+        table.insert(parts, {part = part, keys = keys, origin = part.CFrame, anchored = part.Anchored,
+            collide = part.CanCollide, linear = part.AssemblyLinearVelocity, angular = part.AssemblyAngularVelocity})
+    end
+    for _, item in ipairs(parts) do owners[item.part] = true end
+    local state, connection, destroyed = "intact", nil, false
+    local controller = {}
+    local function stop()
+        if connection then connection:Disconnect(); connection = nil end
+    end
+    function controller:Play()
+        assert(not destroyed and state == "intact", "reset before playing again")
+        for _, item in ipairs(parts) do
+            assert(item.part:IsDescendantOf(model), "fragment removed from model")
+            item.part.Anchored = true
+            item.part.CanCollide = false
+        end
+        state = "playing"
+        local elapsed = 0
+        connection = RunService.Heartbeat:Connect(function(dt)
+            if not model:IsDescendantOf(workspace) then stop(); state = "interrupted"; return end
+            elapsed += dt
+            local complete = true
+            for _, item in ipairs(parts) do
+                local keys = item.keys
+                local value = keys[#keys].delta
+                if elapsed < keys[#keys].time then
+                    complete = false
+                    for i = 2, #keys do
+                        if elapsed <= keys[i].time then
+                            local a, b = keys[i-1], keys[i]
+                            local t = (elapsed - a.time) / (b.time - a.time)
+                            value = a.delta:Lerp(b.delta, math.clamp(t, 0, 1))
+                            break
+                        end
+                    end
+                end
+                item.part.CFrame = item.origin * value
+            end
+            if complete then stop(); state = "settled" end
+        end)
+    end
+    function controller:Reset()
+        assert(not destroyed, "controller destroyed")
+        stop()
+        for _, item in ipairs(parts) do
+            item.part.Anchored = true
+            item.part.CFrame = item.origin
+            item.part.CanCollide = item.collide
+            item.part.Anchored = item.anchored
+            if not item.anchored then
+                item.part.AssemblyLinearVelocity = item.linear
+                item.part.AssemblyAngularVelocity = item.angular
+            end
+        end
+        state = "intact"
+    end
+    function controller:GetState() return state end
+    function controller:Destroy()
+        if destroyed then return end
+        self:Reset()
+        for _, item in ipairs(parts) do owners[item.part] = nil end
+        destroyed = true
+    end
+    return controller
+end
+return Runtime
+'''
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(source, encoding='utf-8')
+
+
+def validate_destruction_spec(spec, exported_mesh_names):
+    """Validate bounded local trajectories and unambiguous exported endpoints."""
+    import math
+    if not isinstance(spec, dict) or set(spec) != {'fragments'}:
+        raise ValueError('destruction spec requires fragments')
+    fragments = spec['fragments']
+    if not isinstance(fragments, list) or not 1 <= len(fragments) <= 64:
+        raise ValueError('destruction requires 1..64 fragments')
+    names = list(exported_mesh_names)
+    seen_paths, seen_nodes = set(), set()
+    for fragment in fragments:
+        if not isinstance(fragment, dict) or set(fragment) != {'path', 'keys'}:
+            raise ValueError('fragment requires path and keys')
+        path, keys = fragment['path'], fragment['keys']
+        if (not isinstance(path, list) or not 1 <= len(path) <= 32 or
+                any(not isinstance(item, str) or not item for item in path)):
+            raise ValueError('fragment path must contain 1..32 names')
+        if tuple(path) in seen_paths or path[-1] in seen_nodes or names.count(path[-1]) != 1:
+            raise ValueError('fragment paths and exported mesh names must be unique')
+        seen_paths.add(tuple(path))
+        seen_nodes.add(path[-1])
+        if not isinstance(keys, list) or not 2 <= len(keys) <= 256:
+            raise ValueError('fragment requires 2..256 keys')
+        previous = -1
+        for key in keys:
+            if not isinstance(key, dict) or set(key) != {'time_s', 'offset', 'rotation'}:
+                raise ValueError('fragment key requires time_s, offset and rotation')
+            time_s = key['time_s']
+            if (isinstance(time_s, bool) or not isinstance(time_s, (int, float)) or
+                    not math.isfinite(time_s) or time_s <= previous or time_s > 3600):
+                raise ValueError('fragment key times must increase in 0..3600 seconds')
+            for field in ('offset', 'rotation'):
+                value = key[field]
+                if (not isinstance(value, list) or len(value) != 3 or
+                        any(isinstance(v, bool) or not isinstance(v, (int, float)) or
+                            not math.isfinite(v) for v in value)):
+                    raise ValueError('fragment transform vectors must be finite')
+            previous = time_s
+        if keys[0]['time_s'] != 0 or any(v != 0 for v in keys[0]['offset'] + keys[0]['rotation']):
+            raise ValueError('first fragment key must be the intact pose at zero')
+    return spec
+
+
+def generate_physical_release_runtime(output_path):
+    """Write a server controller for independent, initially anchored fragments."""
+    source = r'''-- Server-authoritative release of independent prefractured parts.
+local RunService = game:GetService("RunService")
+local Runtime = {}
+local owners = setmetatable({}, {__mode = "k"})
+local function resolve(root, path)
+    assert(type(path) == "table" and #path > 0, "fragment path required")
+    local current = root
+    for _, name in ipairs(path) do
+        assert(type(name) == "string" and #name > 0, "invalid path")
+        local found
+        for _, child in ipairs(current:GetChildren()) do
+            if child.Name == name then assert(not found, "ambiguous fragment path"); found = child end
+        end
+        assert(found, "fragment path not found: " .. name)
+        current = found
+    end
+    assert(current:IsA("BasePart"), "fragment must be a BasePart")
+    return current
+end
+function Runtime.bind(model, config)
+    assert(RunService:IsServer(), "release must run on server")
+    assert(model and model:IsA("Model") and model:IsDescendantOf(workspace), "model must be in Workspace")
+    assert(type(config) == "table" and type(config.fragments) == "table" and
+        #config.fragments > 0 and #config.fragments <= 32, "physical fragment budget is 1..32")
+    local parts, seen = {}, {}
+    for _, entry in ipairs(config.fragments) do
+        assert(type(entry) == "table", "invalid fragment")
+        local part = resolve(model, entry.path)
+        assert(not seen[part] and not owners[part], "fragment already bound")
+        assert(part.Anchored, "physical fragments must initially be anchored")
+        assert(#part:GetConnectedParts(true) == 0, "physical fragments must be independent of joints")
+        seen[part] = true
+        table.insert(parts, {part = part, origin = part.CFrame, collide = part.CanCollide,
+            canTouch = part.CanTouch, canQuery = part.CanQuery, massless = part.Massless,
+            collisionGroup = part.CollisionGroup, linear = part.AssemblyLinearVelocity,
+            angular = part.AssemblyAngularVelocity})
+    end
+    for _, item in ipairs(parts) do owners[item.part] = true end
+    local state, destroyed = "intact", false
+    local controller = {}
+    function controller:Release()
+        assert(not destroyed and state == "intact", "reset before release")
+        for _, item in ipairs(parts) do
+            assert(item.part:IsDescendantOf(model) and item.part.Anchored and
+                #item.part:GetConnectedParts(true) == 0, "fragment changed since bind")
+        end
+        local ok, err = pcall(function()
+            for _, item in ipairs(parts) do
+                item.part.Anchored = false
+                item.part:SetNetworkOwner(nil)
+            end
+        end)
+        if not ok then
+            local restored = pcall(function()
+                for _, item in ipairs(parts) do item.part.Anchored = true end
+                for _, item in ipairs(parts) do
+                    item.part.CFrame = item.origin
+                    item.part.CanCollide = item.collide
+                    item.part.CanTouch = item.canTouch
+                    item.part.CanQuery = item.canQuery
+                    item.part.Massless = item.massless
+                    item.part.CollisionGroup = item.collisionGroup
+                    item.part.AssemblyLinearVelocity = Vector3.zero
+                    item.part.AssemblyAngularVelocity = Vector3.zero
+                end
+            end)
+            state = restored and "intact" or "reset_failed"
+            error("physical release failed: " .. tostring(err))
+        end
+        state = "released"
+    end
+    function controller:Reset()
+        assert(not destroyed, "controller destroyed")
+        for _, item in ipairs(parts) do item.part.Anchored = true end
+        for _, item in ipairs(parts) do
+            item.part.CFrame = item.origin
+            item.part.CanCollide = item.collide
+            item.part.CanTouch = item.canTouch
+            item.part.CanQuery = item.canQuery
+            item.part.Massless = item.massless
+            item.part.CollisionGroup = item.collisionGroup
+            item.part.Anchored = true
+        end
+        state = "intact"
+    end
+    function controller:GetState() return state end
+    function controller:Destroy()
+        if destroyed then return end
+        self:Reset()
+        for _, item in ipairs(parts) do owners[item.part] = nil end
+        destroyed = true
+    end
+    return controller
+end
+return Runtime
+'''
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(source, encoding='utf-8')
+
+
+def validate_physical_release_spec(spec, exported_mesh_names, kinematic_spec=None):
+    """Check independent fragment paths and prevent conflicting controllers."""
+    if not isinstance(spec, dict) or set(spec) != {'fragments'}:
+        raise ValueError('physical release requires fragments')
+    fragments = spec['fragments']
+    if not isinstance(fragments, list) or not 1 <= len(fragments) <= 32:
+        raise ValueError('physical release requires 1..32 fragments')
+    names = list(exported_mesh_names)
+    used = set()
+    kinematic = {entry['path'][-1] for entry in (kinematic_spec or {}).get('fragments', [])}
+    for fragment in fragments:
+        if not isinstance(fragment, dict) or set(fragment) != {'path'}:
+            raise ValueError('physical fragment requires only path')
+        path = fragment['path']
+        if (not isinstance(path, list) or not 1 <= len(path) <= 32 or
+                any(not isinstance(name, str) or not name for name in path)):
+            raise ValueError('physical fragment path must contain 1..32 names')
+        node = path[-1]
+        if node in used or node in kinematic or names.count(node) != 1:
+            raise ValueError('physical fragment is ambiguous or owned by another controller: ' + node)
+        used.add(node)
+    return spec
+
+
+def generate_hybrid_destruction_runtime(output_path):
+    """Write a coordinator for separately bound physical and kinematic groups."""
+    source = r'''-- Hybrid coordinator. Pass the two generated modules and decoded configs.
+local Runtime = {}
+function Runtime.bind(model, kinematicModule, kinematicConfig, physicalModule, physicalConfig)
+    assert(type(kinematicModule) == "table" and type(physicalModule) == "table", "modules required")
+    local animated = kinematicModule.bind(model, kinematicConfig)
+    local ok, physical = pcall(function() return physicalModule.bind(model, physicalConfig) end)
+    if not ok then
+        animated:Destroy()
+        error(physical)
+    end
+    local controller = {}
+    local state, destroyed = "intact", false
+    function controller:Play()
+        assert(not destroyed and state == "intact", "reset before replay")
+        local success, err = pcall(function()
+            animated:Play()
+            physical:Release()
+        end)
+        if not success then
+            local restoredAnimated, animatedError = pcall(function() animated:Reset() end)
+            local restoredPhysical, physicalError = pcall(function() physical:Reset() end)
+            state = (restoredAnimated and restoredPhysical) and "intact" or "reset_failed"
+            error("hybrid start failed: " .. tostring(err) .. "; reset: " ..
+                tostring(animatedError) .. ", " .. tostring(physicalError))
+        end
+        state = "playing"
+    end
+    function controller:Reset()
+        assert(not destroyed, "controller destroyed")
+        local a, ae = pcall(function() animated:Reset() end)
+        local b, be = pcall(function() physical:Reset() end)
+        state = (a and b) and "intact" or "reset_failed"
+        if not a or not b then error("hybrid reset failed: " .. tostring(ae) .. ", " .. tostring(be)) end
+    end
+    function controller:GetState()
+        if state == "playing" and animated:GetState() == "settled" then return "animated_settled" end
+        return state
+    end
+    function controller:Destroy()
+        if destroyed then return end
+        local a, ae = pcall(function() animated:Destroy() end)
+        local b, be = pcall(function() physical:Destroy() end)
+        destroyed = a and b
+        if not destroyed then error("hybrid destroy failed: " .. tostring(ae) .. ", " .. tostring(be)) end
+    end
+    return controller
+end
+return Runtime
+'''
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(source, encoding='utf-8')

@@ -26,6 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 EXPORT_TOOL_PATHS = ('tools/glb_inspect.py', 'tools/blender/fbx_static_inspect.py',
                      'tools/blender/fbx_clip_inspect.py', 'library/blender/roblox_assembly.py',
                      'library/blender/roblox_animation.py',
+                     'library/blender/roblox_mechanism.py',
+                     'library/blender/roblox_destruction.py',
                      'schemas/roblox-import-manifest.schema.json',
                      'schemas/environment.schema.json',
                      'schemas/animation-manifest.schema.json',
@@ -77,6 +79,14 @@ def operation_outputs(directory, operation):
                               for part in metadata.get('parts', []))
         if metadata.get('roblox_joints') or has_roblox_root or metadata.get('collision_meshes'):
             outputs.append('exports/roblox-assembly.luau')
+        if metadata.get('mechanism_motion') is not None:
+            outputs.extend(('exports/motion-runtime.luau', 'exports/motion-runtime.json'))
+        if metadata.get('destruction_motion') is not None:
+            outputs.extend(('exports/destruction-runtime.luau', 'exports/destruction-runtime.json'))
+        if metadata.get('physical_release') is not None:
+            outputs.extend(('exports/physical-release.luau', 'exports/physical-release.json'))
+        if metadata.get('destruction_motion') is not None and metadata.get('physical_release') is not None:
+            outputs.append('exports/hybrid-destruction.luau')
         if clips:
             outputs.append('exports/animations/inspection.json')
             outputs.extend('exports/animations/{}.fbx'.format(name(clip['name'])) for clip in clips)
@@ -1255,6 +1265,29 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
     if not isinstance(data, dict):
         raise ValueError('asset.json debe contener un objeto')
     validate_schema(data, 'asset.schema.json', 'asset.json')
+    motion_source = data.get('motion_source')
+    if motion_source is not None:
+        import importlib.util
+        if not isinstance(motion_source, dict) or set(motion_source) != {'path', 'sha256'}:
+            raise ValueError('motion_source requiere path y sha256')
+        relative = motion_source['path']
+        if not isinstance(relative, str) or not relative or relative not in data.get('dependencies', []):
+            raise ValueError('motion_source debe estar declarado en dependencies')
+        project_root = directory.parent.parent.resolve()
+        source_path = (project_root / relative).resolve()
+        if not source_path.is_relative_to(project_root) or not source_path.is_file():
+            raise ValueError('motion_source debe estar dentro del proyecto')
+        if file_hash(source_path) != motion_source['sha256']:
+            raise ValueError('MotionSpec cambió; vuelve a ejecutar animate')
+        spec = json.loads(source_path.read_text())
+        validate_schema(spec, 'motion.schema.json', 'MotionSpec')
+        module_spec = importlib.util.spec_from_file_location('assetgenerator_motion', ROOT / 'library/blender/motion.py')
+        module = importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(module)
+        if (spec.get('asset') != data.get('id') or
+                module.compile_mechanism(spec, spec.get('axes')) != data.get('mechanism_motion') or
+                module.compile_blender_preview(spec) != data.get('motion_preview')):
+            raise ValueError('MotionSpec y mechanism_motion no coinciden; vuelve a ejecutar animate')
     gltf_animation_mode = data.get('gltf_animation_mode', 'ACTIONS')
     if gltf_animation_mode not in ('ACTIONS', 'NLA_TRACKS', 'SCENE'):
         raise ValueError('gltf_animation_mode debe ser ACTIONS, NLA_TRACKS o SCENE')
@@ -1629,6 +1662,15 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
                 if not (has_explicit_frame or has_blender_source):
                     raise ValueError('Motor6D {} requiere frame local explícito o blender_anchor para {}'.format(
                         joint['id'], joint[attachment_field]))
+    for clip in clips:
+        active_joints = clip.get('active_joints')
+        if active_joints is not None and (
+                not isinstance(active_joints, list) or not active_joints or
+                any(not isinstance(node, str) or not node for node in active_joints) or
+                len(active_joints) != len(set(active_joints))):
+            raise ValueError('active_joints debe ser una lista no vacía de nodos únicos: ' + clip['name'])
+        if active_joints is not None and not set(active_joints).issubset(motor_animation_nodes):
+            raise ValueError('active_joints refiere animation_node Motor6D no declarado: ' + clip['name'])
     regions = data.get('clearance_regions', [])
     if not isinstance(regions, list):
         raise ValueError('clearance_regions debe ser una lista')
@@ -2740,6 +2782,8 @@ def execute_operation(directory, operation):
                     'duration_seconds', 'looped', 'resource_id', 'status')}
                 for animation in manifest.get('animations', [])]
             for record, animation in zip(expected_animation_records, manifest.get('animations', [])):
+                if 'active_joints' in animation:
+                    record['active_joints'] = animation['active_joints']
                 for key in ('channels', 'fps_expected', 'time_origin_seconds', 'time_range_seconds'):
                     if key in animation:
                         record[key] = animation[key]
@@ -3903,6 +3947,10 @@ def main():
     design.add_argument('--project', default='stone-tycoon')
     design.add_argument('--file', required=True, help='Brief JSON interpretado por Codex')
     design.add_argument('--force', action='store_true', help='Reemplaza el brief existente')
+    animate = sub.add_parser('animate', help='Compila MotionSpec para un mecanismo Roblox')
+    animate.add_argument('asset')
+    animate.add_argument('--project', default='stone-tycoon')
+    animate.add_argument('--spec', required=True, help='JSON de motion dentro del proyecto')
     benchmark = sub.add_parser('benchmark', help='Registra ejecuciones del benchmark A/B/C/D')
     benchmark_commands = benchmark.add_subparsers(dest='benchmark_command', required=True)
     bench_start = benchmark_commands.add_parser('start')
@@ -4067,6 +4115,71 @@ def main():
                          ensure_ascii=False, indent=2))
         return 0
     directory = asset_dir(args.project, args.asset)
+    if args.command == 'animate':
+        import importlib.util
+        project_dir = (ROOT / 'projects' / name(args.project)).resolve()
+        spec_path = Path(args.spec).expanduser().resolve()
+        if not spec_path.is_relative_to(project_dir) or not spec_path.is_file():
+            raise ValueError('MotionSpec debe ser un archivo dentro del proyecto')
+        metadata_path = directory / 'asset.json'
+        metadata = json.loads(metadata_path.read_text())
+        spec = json.loads(spec_path.read_text())
+        validate_schema(spec, 'motion.schema.json', 'MotionSpec')
+        if spec.get('asset') != args.asset:
+            raise ValueError('El asset de MotionSpec no coincide')
+        module_spec = importlib.util.spec_from_file_location('assetgenerator_motion', ROOT / 'library/blender/motion.py')
+        module = importlib.util.module_from_spec(module_spec)
+        module_spec.loader.exec_module(module)
+        compiled_motion = module.compile_motion(spec)
+        # Effect IDs are authored from generated host IDs in Blender. Their exact
+        # existence is checked against the fresh roblox-effects.json during export,
+        # not against stale or absent metadata in asset.json here.
+        mechanism = module.compile_mechanism(spec, spec.get('axes'))
+        preview = module.compile_blender_preview(spec)
+        joint_ids = {joint['id'] for joint in metadata.get('roblox_joints', [])
+                     if joint.get('class') == 'Motor6D'}
+        if any(binding['id'] not in joint_ids for binding in mechanism['joints'].values()):
+            raise ValueError('MotionSpec refiere Motor6D no declarado en asset.json')
+        metadata['mechanism_motion'] = mechanism
+        previous_preview = metadata.get('motion_preview', {})
+        previous_generated = {clip.get('id') for clip in previous_preview.get('clips', [])
+                              if isinstance(clip, dict)} if isinstance(previous_preview, dict) else set()
+        fbx_clips = [clip for clip in metadata.get('fbx_clips', [])
+                     if clip.get('name') not in previous_generated]
+        existing_names = {clip.get('name') for clip in fbx_clips}
+        for clip in preview['clips']:
+            if clip['id'] in existing_names:
+                raise ValueError('MotionSpec clip ya existe en fbx_clips: ' + clip['id'])
+            fbx_clips.append({'name': clip['id'], 'start': clip['start'], 'end': clip['end'],
+                              'root_motion': 'preserve', 'action': clip['actions'],
+                              'loop': clip['loop']})
+        if fbx_clips:
+            metadata['fbx_clips'] = fbx_clips
+        else:
+            metadata.pop('fbx_clips', None)
+        metadata['motion_preview'] = preview
+        metadata['motion_source'] = {'path': spec_path.relative_to(project_dir).as_posix(),
+                                     'sha256': file_hash(spec_path)}
+        dependencies = metadata.setdefault('dependencies', [])
+        relative = spec_path.relative_to(project_dir).as_posix()
+        if relative not in dependencies:
+            dependencies.append(relative)
+        serialized = json.dumps(metadata, ensure_ascii=False, indent=2, allow_nan=False) + '\n'
+        descriptor, temporary = tempfile.mkstemp(prefix='.asset.motion-', dir=str(directory))
+        try:
+            with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
+                stream.write(serialized)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, metadata_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+        print(json.dumps({'status': 'compiled', 'asset': args.asset, 'clips': list(mechanism['clips']),
+                          'tracks': sum(len(c['targets']) + len(c.get('effects', {})) for c in mechanism['clips'].values()),
+                          'events': sum(len(c.get('events', [])) for c in mechanism['clips'].values()),
+                          'next': 'build, validate, render, export y revisión en Studio'}, ensure_ascii=False))
+        return 0
     if args.command == 'check':
         check_metadata(directory)
         print(json.dumps({'status': 'pass', 'asset': args.asset, 'project': args.project}))

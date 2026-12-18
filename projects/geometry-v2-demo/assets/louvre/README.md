@@ -32,3 +32,7 @@ La lámina de evidencia se regeneró el 18 de diciembre de 2026; contiene vistas
 - Las obras ahora tienen marcos, lienzos y pigmentos diferenciados. La hoja `evidence/louvre-20261218/louvre-vistas-estudio.png` reúne vista general, pirámide, planta abierta del patio, pórtico, túnel y detalle de galería.
 
 La comprobación Blender de caminabilidad vuelve a pasar en cinco cotas; la simulación de colisiones y subida de escaleras en Roblox Studio sigue pendiente.
+
+## Revisión de defectos — 18 dic 2026
+
+La inspección de los PNG regenerados encontró artefactos en la presentación interior que siguen abiertos: las tomas del túnel/pirámide invertida quedan bloqueadas por placas de piso; las galerías aisladas muestran figuras y obras diminutas al fondo y grandes superficies vacías; el render de sección exterior es un corte conceptual saturado de losas. Las iteraciones de cámara no corrigen la causa geométrica, así que estas vistas no deben usarse como evidencia de interior terminado. El chequeo de suelo por nivel sí pasa, pero solo demuestra cobertura muestreada y conectividad interna por ala. Pendiente: rehacer la disposición interior y su corte de render antes de volver a evaluar artefactos, habitación por habitación.

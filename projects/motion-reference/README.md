@@ -1,0 +1,41 @@
+# Motion reference
+
+Tres rutas reproducibles de animación V4. Usa Blender 5.2.2 y el perfil Roblox vigente.
+
+Vista comparativa de las seis muestras visuales disponibles: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png).
+
+## Puerta
+
+```bash
+python3 tools/studio.py animate industrial-door --project motion-reference --spec projects/motion-reference/assets/industrial-door/motion.json
+python3 tools/studio.py quality industrial-door --project motion-reference --target roblox --force-target
+```
+
+Produce `open`/`close`, preview Blender, FBX con round-trip y controlador Motor6D con estado de luz. Studio playback pendiente.
+
+## Bípedo
+
+```bash
+python3 tools/studio.py quality gait-biped --project motion-reference --target roblox --force-target
+```
+
+Gait IK con brazos, cuello `Motor6D` y retarget de 6 a 8 studs usando el mismo source. `walk` (1.0 s), `run` (0.75 s) e `idle` (1.0 s) pasan export y round-trip FBX; idle limita joints activos a hombros/cuello. Contactos y export pasan en Blender 5.2.2 en ambas escalas. Es un blockout: turn, mirada dirigida y playback Studio siguen pendientes.
+
+## Derrumbe híbrido
+
+```bash
+python3 tools/studio.py quality collapse-pavilion --project motion-reference --target roblox --force-target
+```
+
+Doce paneles se mueven por trayectorias y tres piezas de techo se entregan a release físico. Hay coordinador Play/Reset/Destroy; colisiones y comportamiento físico requieren Studio. Preview no es una simulación física.
+
+Las hojas y GIF/MP4 de poses están en `evidence/` por asset. Los GIF son muestras discretas del render Blender, no capturas de Roblox. El caso multipodal `giant-spider` se mantiene en `projects/geometry-v2-demo/assets/giant-spider/`.
+
+## Composición reutilizada
+
+- `projects/geometry-v2-demo/assets/giant-spider/evidence/`: marcha por fases para 8 patas; contactos en Blender.
+- `projects/geometry-v2-demo/assets/dragon/evidence/`: idle compuesto de cola y alas.
+- `projects/geometry-v2-demo/assets/serpent/evidence/`: onda de rig skinned en el clip idle.
+
+Estos ejemplos existentes pasan build/validate/render/export en Blender 5.2.2. Las vistas son previews Blender. Roblox Studio y el runtime importado siguen pendientes.
+- `projects/geometry-v2-demo/assets/mechanical-jellyfish/evidence/`: float del root verificado; los tentáculos permanecen estáticos.

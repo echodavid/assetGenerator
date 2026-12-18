@@ -1,0 +1,571 @@
+{
+  "id": "gait-biped",
+  "project": "motion-reference",
+  "category": "creature",
+  "description": "Bípedo rígido paramétrico con gait por cadenas IK.",
+  "strategy": "procedural",
+  "dimensions_m": [
+    0.68,
+    0.31,
+    1.68
+  ],
+  "seed": 0,
+  "parameters": {
+    "height_studs": 6.0,
+    "ik_tolerance": 0.0005
+  },
+  "parts": [
+    {
+      "id": "torso",
+      "role": "root",
+      "topology_validation": {
+        "surface_policy": "solid"
+      },
+      "root_container": "biped_root"
+    },
+    {
+      "id": "head",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "left_arm",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "right_arm",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "left_foot",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "right_foot",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "left_leg_segment_0",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "left_leg_segment_1",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "right_leg_segment_0",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "right_leg_segment_1",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    }
+  ],
+  "tags": [],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "original procedural",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 20000,
+    "max_vertices": 15000,
+    "max_texture_decoded_bytes": 33554432,
+    "max_objects": 48,
+    "max_mesh_parts": 48,
+    "max_bones": 128,
+    "max_roblox_lights": 8,
+    "max_roblox_effects": 16,
+    "max_neon_parts": 16,
+    "max_triangles_per_mesh": 20000,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+  "target_profile_key": "creature",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "motion_check": {
+    "joints": [
+      "left_leg_joint_0",
+      "left_leg_joint_1",
+      "right_leg_joint_0",
+      "right_leg_joint_1",
+      "left_shoulder",
+      "right_shoulder",
+      "neck"
+    ],
+    "frames": [
+      1,
+      7,
+      13,
+      19,
+      25,
+      27,
+      31,
+      36,
+      40,
+      45,
+      47,
+      53,
+      59,
+      65,
+      71
+    ],
+    "expected_rotation": 0.03,
+    "require_all_joints_move": true
+  },
+  "attachments": [
+    {
+      "id": "left_leg_joint_0_p0",
+      "node": "torso",
+      "kind": "pivot",
+      "blender_anchor": "left_leg_joint_0",
+      "blender_frame": 1
+    },
+    {
+      "id": "left_leg_joint_0_p1",
+      "node": "left_leg_segment_0",
+      "kind": "pivot",
+      "blender_anchor": "left_leg_joint_0",
+      "blender_frame": 1
+    },
+    {
+      "id": "left_leg_joint_1_p0",
+      "node": "left_leg_segment_0",
+      "kind": "pivot",
+      "blender_anchor": "left_leg_joint_1",
+      "blender_frame": 1
+    },
+    {
+      "id": "left_leg_joint_1_p1",
+      "node": "left_leg_segment_1",
+      "kind": "pivot",
+      "blender_anchor": "left_leg_joint_1",
+      "blender_frame": 1
+    },
+    {
+      "id": "right_leg_joint_0_p0",
+      "node": "torso",
+      "kind": "pivot",
+      "blender_anchor": "right_leg_joint_0",
+      "blender_frame": 1
+    },
+    {
+      "id": "right_leg_joint_0_p1",
+      "node": "right_leg_segment_0",
+      "kind": "pivot",
+      "blender_anchor": "right_leg_joint_0",
+      "blender_frame": 1
+    },
+    {
+      "id": "right_leg_joint_1_p0",
+      "node": "right_leg_segment_0",
+      "kind": "pivot",
+      "blender_anchor": "right_leg_joint_1",
+      "blender_frame": 1
+    },
+    {
+      "id": "right_leg_joint_1_p1",
+      "node": "right_leg_segment_1",
+      "kind": "pivot",
+      "blender_anchor": "right_leg_joint_1",
+      "blender_frame": 1
+    },
+    {
+      "id": "weld_left_arm_p0",
+      "node": "torso",
+      "kind": "pivot",
+      "position_studs": [
+        0,
+        0,
+        0
+      ],
+      "rotation_quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "weld_left_arm_p1",
+      "node": "left_arm",
+      "kind": "pivot",
+      "position_studs": [
+        0,
+        0,
+        0
+      ],
+      "rotation_quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "weld_right_arm_p0",
+      "node": "torso",
+      "kind": "pivot",
+      "position_studs": [
+        0,
+        0,
+        0
+      ],
+      "rotation_quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "weld_right_arm_p1",
+      "node": "right_arm",
+      "kind": "pivot",
+      "position_studs": [
+        0,
+        0,
+        0
+      ],
+      "rotation_quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "left_shoulder_p0",
+      "node": "torso",
+      "kind": "pivot",
+      "blender_anchor": "left_shoulder",
+      "blender_frame": 1
+    },
+    {
+      "id": "left_shoulder_p1",
+      "node": "left_arm",
+      "kind": "pivot",
+      "blender_anchor": "left_shoulder",
+      "blender_frame": 1
+    },
+    {
+      "id": "right_shoulder_p0",
+      "node": "torso",
+      "kind": "pivot",
+      "blender_anchor": "right_shoulder",
+      "blender_frame": 1
+    },
+    {
+      "id": "right_shoulder_p1",
+      "node": "right_arm",
+      "kind": "pivot",
+      "blender_anchor": "right_shoulder",
+      "blender_frame": 1
+    },
+    {
+      "id": "neck_p0",
+      "node": "torso",
+      "kind": "pivot",
+      "blender_anchor": "neck",
+      "blender_frame": 1
+    },
+    {
+      "id": "neck_p1",
+      "node": "head",
+      "kind": "pivot",
+      "blender_anchor": "neck",
+      "blender_frame": 1
+    }
+  ],
+  "roblox_joints": [
+    {
+      "id": "motor_left_leg_joint_0",
+      "class": "Motor6D",
+      "part0": "torso",
+      "part1": "left_leg_segment_0",
+      "attachment0": "left_leg_joint_0_p0",
+      "attachment1": "left_leg_joint_0_p1",
+      "animation_node": "left_leg_joint_0"
+    },
+    {
+      "id": "motor_left_leg_joint_1",
+      "class": "Motor6D",
+      "part0": "left_leg_segment_0",
+      "part1": "left_leg_segment_1",
+      "attachment0": "left_leg_joint_1_p0",
+      "attachment1": "left_leg_joint_1_p1",
+      "animation_node": "left_leg_joint_1"
+    },
+    {
+      "id": "weld_left_foot",
+      "class": "WeldConstraint",
+      "part0": "left_leg_segment_1",
+      "part1": "left_foot"
+    },
+    {
+      "id": "motor_right_leg_joint_0",
+      "class": "Motor6D",
+      "part0": "torso",
+      "part1": "right_leg_segment_0",
+      "attachment0": "right_leg_joint_0_p0",
+      "attachment1": "right_leg_joint_0_p1",
+      "animation_node": "right_leg_joint_0"
+    },
+    {
+      "id": "motor_right_leg_joint_1",
+      "class": "Motor6D",
+      "part0": "right_leg_segment_0",
+      "part1": "right_leg_segment_1",
+      "attachment0": "right_leg_joint_1_p0",
+      "attachment1": "right_leg_joint_1_p1",
+      "animation_node": "right_leg_joint_1"
+    },
+    {
+      "id": "weld_right_foot",
+      "class": "WeldConstraint",
+      "part0": "right_leg_segment_1",
+      "part1": "right_foot"
+    },
+    {
+      "id": "weld_left_arm",
+      "class": "WeldConstraint",
+      "part0": "torso",
+      "part1": "left_arm"
+    },
+    {
+      "id": "weld_right_arm",
+      "class": "WeldConstraint",
+      "part0": "torso",
+      "part1": "right_arm"
+    },
+    {
+      "id": "motor_left_shoulder",
+      "class": "Motor6D",
+      "part0": "torso",
+      "part1": "left_arm",
+      "attachment0": "left_shoulder_p0",
+      "attachment1": "left_shoulder_p1",
+      "animation_node": "left_shoulder"
+    },
+    {
+      "id": "motor_right_shoulder",
+      "class": "Motor6D",
+      "part0": "torso",
+      "part1": "right_arm",
+      "attachment0": "right_shoulder_p0",
+      "attachment1": "right_shoulder_p1",
+      "animation_node": "right_shoulder"
+    },
+    {
+      "id": "motor_neck",
+      "class": "Motor6D",
+      "part0": "torso",
+      "part1": "head",
+      "attachment0": "neck_p0",
+      "attachment1": "neck_p1",
+      "animation_node": "neck"
+    }
+  ],
+  "rig_mode": "rigid",
+  "root_part": "torso",
+  "gltf_animation_mode": "SCENE",
+  "glb_required_channels": [
+    {
+      "node": "left_leg_joint_0",
+      "path": "rotation"
+    },
+    {
+      "node": "left_leg_joint_1",
+      "path": "rotation"
+    },
+    {
+      "node": "right_leg_joint_0",
+      "path": "rotation"
+    },
+    {
+      "node": "right_leg_joint_1",
+      "path": "rotation"
+    },
+    {
+      "node": "left_shoulder",
+      "path": "rotation"
+    },
+    {
+      "node": "right_shoulder",
+      "path": "rotation"
+    },
+    {
+      "node": "neck",
+      "path": "rotation"
+    }
+  ],
+  "glb_motion_requirements": [
+    {
+      "node": "left_leg_joint_0",
+      "path": "rotation",
+      "minimum_step": 0.001,
+      "maximum_step": 1.2
+    },
+    {
+      "node": "left_leg_joint_1",
+      "path": "rotation",
+      "minimum_step": 0.001,
+      "maximum_step": 1.2
+    },
+    {
+      "node": "right_leg_joint_0",
+      "path": "rotation",
+      "minimum_step": 0.001,
+      "maximum_step": 1.2
+    },
+    {
+      "node": "right_leg_joint_1",
+      "path": "rotation",
+      "minimum_step": 0.001,
+      "maximum_step": 1.2
+    },
+    {
+      "node": "left_shoulder",
+      "path": "rotation",
+      "minimum_step": 0.001,
+      "maximum_step": 1.2
+    },
+    {
+      "node": "right_shoulder",
+      "path": "rotation",
+      "minimum_step": 0.001,
+      "maximum_step": 1.2
+    },
+    {
+      "node": "neck",
+      "path": "rotation",
+      "minimum_step": 0.001,
+      "maximum_step": 1.2
+    }
+  ],
+  "fbx_clips": [
+    {
+      "name": "walk",
+      "start": 1,
+      "end": 25,
+      "root_motion": "preserve",
+      "loop": true,
+      "root_motion_node": "biped_root",
+      "root_motion_delta": [
+        0,
+        -0.22,
+        0
+      ],
+      "loop_position_tolerance": 0.01,
+      "loop_angle_tolerance": 0.02,
+      "root_motion_tolerance": 0.02,
+      "active_joints": [
+        "left_leg_joint_0",
+        "left_leg_joint_1",
+        "left_shoulder",
+        "neck",
+        "right_leg_joint_0",
+        "right_leg_joint_1",
+        "right_shoulder"
+      ]
+    },
+    {
+      "name": "run",
+      "start": 27,
+      "end": 45,
+      "root_motion": "preserve",
+      "loop": true,
+      "root_motion_node": "biped_root",
+      "root_motion_delta": [
+        0,
+        -0.22,
+        0
+      ],
+      "loop_position_tolerance": 0.01,
+      "loop_angle_tolerance": 0.02,
+      "root_motion_tolerance": 0.02,
+      "active_joints": [
+        "left_leg_joint_0",
+        "left_leg_joint_1",
+        "left_shoulder",
+        "neck",
+        "right_leg_joint_0",
+        "right_leg_joint_1",
+        "right_shoulder"
+      ]
+    },
+    {
+      "name": "idle",
+      "start": 47,
+      "end": 71,
+      "root_motion": "preserve",
+      "loop": true,
+      "loop_position_tolerance": 0.01,
+      "loop_angle_tolerance": 0.02,
+      "loop_scale_tolerance": 0.01,
+      "action": {
+        "left_shoulder": "left_shoulderAction",
+        "right_shoulder": "right_shoulderAction",
+        "neck": "neckAction"
+      },
+      "active_joints": [
+        "left_shoulder",
+        "right_shoulder",
+        "neck"
+      ]
+    }
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 20000,
+  "max_vertices": 15000,
+  "max_texture_decoded_bytes": 33554432,
+  "max_objects": 48,
+  "max_mesh_parts": 48,
+  "max_bones": 128,
+  "max_roblox_lights": 8,
+  "max_roblox_effects": 16,
+  "max_neon_parts": 16,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

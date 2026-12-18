@@ -1,0 +1,9 @@
+# Changelog
+
+## V4 motion fixture
+
+- Added `idle` alongside `walk` and `run`; idle animates shoulders and neck while preserving stationary legs.
+- Declared active Motor6D joints per clip and carried the declaration through asset, import, and animation manifests. Legacy clips without the field still expect all Motor6D bindings.
+- Added exact active-joint round-trip gates; all three clips passed Blender 5.2.2 export and FBX reimport.
+- Refreshed 6-stud and 8-stud pose sheets, sampled GIF/MP4, and comparison image. Both scales passed full quality; asset restored to 6 studs.
+- Roblox Studio playback remains pending.

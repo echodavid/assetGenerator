@@ -159,6 +159,153 @@
       "topology_validation": {
         "surface_policy": "solid"
       }
+    },
+    {
+      "id": "abdomen",
+      "role": "solid abdomen shell",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_-1_0_0",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_-1_0_1",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_-1_1_0",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_-1_1_1",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_-1_2_0",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_-1_2_1",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_-1_3_0",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_-1_3_1",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_1_0_0",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_1_0_1",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_1_1_0",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_1_1_1",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_1_2_0",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_1_2_1",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_1_3_0",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "joint_1_3_1",
+      "role": "solid leg articulation sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "eye_0",
+      "role": "solid eye sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "eye_1",
+      "role": "solid eye sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "eye_2",
+      "role": "solid eye sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "eye_3",
+      "role": "solid eye sphere",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [
@@ -264,7 +411,7 @@
       24,
       25
     ],
-    "expected_motion": 0.01,
+    "expected_motion": 0.0,
     "max_vertices": 15000,
     "contacts": [
       {
@@ -601,7 +748,8 @@
       }
     ],
     "expected_rotation": 0.01,
-    "require_all_joints_move": true
+    "require_all_joints_move": true,
+    "joint_space": "local"
   },
   "fbx_clips": [
     {

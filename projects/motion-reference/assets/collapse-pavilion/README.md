@@ -1,0 +1,13 @@
+# Pabellón de derrumbe
+
+Pabellón modular de 16 piezas: 12 paneles de muro con liberación cinemática y tres piezas de techo con release físico; la base queda fija. El coordinador híbrido inicia ambos módulos, ofrece estado, reset y cleanup. La secuencia dura aproximadamente 2.3 s. El bake de Blender es un preview de trayectorias, no una simulación física. No hay polvo.
+
+## Regenerar
+
+```bash
+python3 tools/studio.py quality collapse-pavilion --project motion-reference --target roblox --force-target
+```
+
+Blender 5.2.2 build/validate/render/export pasó. `evidence/collapse-motion-sheet.png` y `evidence/collapse-sampled-poses.gif` muestran cuatro muestras del colapso. El GIF no simula el movimiento continuo ni el release físico.
+
+El runtime Luau está generado, pero no se ha ejecutado en Roblox Studio. Quedan por verificar el estado anclado al importar, rutas/nombres de piezas, colisiones y contactos en caída, release del techo, reset y cleanup. El módulo físico entrega piezas al motor Roblox; no garantiza que aterricen como el preview.

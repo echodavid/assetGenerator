@@ -26,6 +26,7 @@
           "time_origin_seconds": {"type": "number"},
           "time_range_seconds": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
           "looped": {"type": "boolean"},
+          "active_joints": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
           "channels": {"type": "integer", "minimum": 0},
           "verification": {"type": "object", "required": ["round_trip_status", "binding_count", "verified_binding_count", "bindings", "frame_range"], "properties": {
             "round_trip_status": {"enum": ["verified_in_glb", "pass", "partial", "not_checked"]},

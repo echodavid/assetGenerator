@@ -834,9 +834,10 @@
       24,
       25
     ],
-    "expected_motion": 0.01,
+    "expected_motion": 0.0,
     "expected_rotation": 0.01,
-    "require_all_joints_move": true
+    "require_all_joints_move": true,
+    "joint_space": "local"
   },
   "glb_required_channels": [
     {

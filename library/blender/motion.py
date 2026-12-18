@@ -1,0 +1,340 @@
+"""Deterministic, Blender-independent timeline evaluation for semantic motion.
+
+Times are seconds; numeric joint angles use radians and displacements use the
+asset's declared units. Bindings map semantic targets to backend identities.
+"""
+import math
+import re
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def compile_motion(spec):
+    """Validate and normalize a motion document without mutating its input.
+
+    Supported tracks are scalar mechanism channels and discrete effect states.
+    Overlapping writes require distinct priorities and explicit override mode.
+    Unsupported track kinds fail explicitly rather than pretending to export.
+    """
+    if not isinstance(spec, dict) or spec.get('version') != 1 or isinstance(spec.get('version'), bool):
+        raise ValueError('motion version must be 1')
+    asset = spec.get('asset')
+    bindings = spec.get('bindings')
+    clips = spec.get('clips')
+    if not isinstance(asset, str) or not asset.strip():
+        raise ValueError('asset must be a nonempty string')
+    if not isinstance(bindings, dict) or any(
+            not isinstance(k, str) or not k or not isinstance(v, str) or not v
+            for k, v in bindings.items()):
+        raise ValueError('bindings must map semantic targets to identities')
+    if not isinstance(clips, list) or not 1 <= len(clips) <= 128:
+        raise ValueError('clips must contain 1..128 entries')
+    result = {'version': 1, 'asset': asset, 'bindings': dict(bindings), 'clips': {}}
+    for clip in clips:
+        if not isinstance(clip, dict):
+            raise ValueError('clip must be an object')
+        name, duration = clip.get('id'), clip.get('duration_s')
+        if not isinstance(name, str) or not name or name in result['clips']:
+            raise ValueError('clip IDs must be unique nonempty strings')
+        if not _number(duration) or not 0 < duration <= 3600:
+            raise ValueError('duration_s must be finite and positive')
+        loop = clip.get('loop', False)
+        if not isinstance(loop, bool):
+            raise ValueError('loop must be boolean')
+        tracks, events = clip.get('tracks', []), clip.get('events', [])
+        if not isinstance(tracks, list) or len(tracks) > 512 or not isinstance(events, list) or len(events) > 512:
+            raise ValueError('tracks and events must be bounded lists')
+        normalized, channels = [], {}
+        for track in tracks:
+            if not isinstance(track, dict):
+                raise ValueError('track must be an object')
+            target, kind = track.get('target'), track.get('type')
+            if target not in bindings:
+                raise ValueError('unbound target: ' + str(target))
+            if kind not in ('joint_angle', 'joint_displacement', 'effect_state'):
+                raise ValueError('unsupported track type: ' + str(kind))
+            interpolation = track.get('interpolation', 'step' if kind == 'effect_state' else 'smooth')
+            if interpolation not in ('linear', 'smooth', 'step') or (kind == 'effect_state' and interpolation != 'step'):
+                raise ValueError('invalid interpolation')
+            priority, mode = track.get('priority', 0), track.get('blend', 'override')
+            if isinstance(priority, bool) or not isinstance(priority, int) or not -1000 <= priority <= 1000 or mode != 'override':
+                raise ValueError('tracks require an integer priority and override blend')
+            keys = track.get('keys')
+            if not isinstance(keys, list) or not 1 <= len(keys) <= 1024:
+                raise ValueError('track requires 1..1024 keys')
+            clean_keys = []
+            for key in keys:
+                if not isinstance(key, (list, tuple)) or len(key) != 2:
+                    raise ValueError('key must be [time, value]')
+                t, value = key
+                if not _number(t) or not 0 <= t <= duration or (clean_keys and t <= clean_keys[-1][0]):
+                    raise ValueError('key times must increase within the clip')
+                if (kind == 'effect_state' and not isinstance(value, bool)) or (kind != 'effect_state' and not _number(value)):
+                    raise ValueError('invalid key value')
+                clean_keys.append((float(t), value))
+            channel = (target, kind)
+            if priority in channels.setdefault(channel, set()):
+                raise ValueError('conflicting track priority for ' + target)
+            channels[channel].add(priority)
+            normalized.append({'target': target, 'type': kind, 'interpolation': interpolation,
+                               'priority': priority, 'keys': clean_keys})
+        normalized_events, event_ids = [], set()
+        for event in events:
+            if not isinstance(event, dict):
+                raise ValueError('event must be an object')
+            eid, t, kind = event.get('id'), event.get('time_s'), event.get('type')
+            if not isinstance(eid, str) or not eid or eid in event_ids or not _number(t) or not 0 <= t <= duration or not isinstance(kind, str) or not kind:
+                raise ValueError('event requires unique id, valid time and type')
+            if 'target' in event and event['target'] not in bindings:
+                raise ValueError('event target is unbound')
+            event_ids.add(eid)
+            normalized_events.append(dict(event))
+        normalized.sort(key=lambda x: (x['priority'], x['target'], x['type']))
+        normalized_events.sort(key=lambda x: (x['time_s'], x['id']))
+        root_motion = clip.get('root_motion', 'none')
+        if root_motion not in ('none', 'in_place', 'baked', 'runtime'):
+            raise ValueError('unsupported root_motion')
+        result['clips'][name] = {'duration_s': float(duration), 'loop': loop, 'root_motion': root_motion,
+                                 'tracks': normalized, 'events': normalized_events}
+    return result
+
+
+def evaluate_clip(compiled, clip_id, time_s):
+    """Return semantic channel values at time_s, clamped or wrapped by loop policy."""
+    if not _number(time_s):
+        raise ValueError('time_s must be finite')
+    clip = compiled['clips'][clip_id]
+    duration = clip['duration_s']
+    t = max(0.0, float(time_s))
+    t = t % duration if clip['loop'] else min(t, duration)
+    values = {}
+    for track in clip['tracks']:
+        keys = track['keys']
+        value = keys[0][1]
+        for index in range(1, len(keys)):
+            right_t, right_v = keys[index]
+            left_t, left_v = keys[index - 1]
+            if t < right_t:
+                if track['interpolation'] == 'step':
+                    value = left_v
+                else:
+                    alpha = max(0.0, (t - left_t) / (right_t - left_t))
+                    if track['interpolation'] == 'smooth':
+                        alpha = alpha * alpha * (3 - 2 * alpha)
+                    value = left_v + (right_v - left_v) * alpha
+                break
+            value = right_v
+        values[(track['target'], track['type'])] = value
+    return values
+
+
+def events_between(compiled, clip_id, start_s, end_s):
+    """Return events crossed in (start, end]; loop cycles may repeat events."""
+    if not _number(start_s) or not _number(end_s) or start_s < 0 or end_s < start_s:
+        raise ValueError('event interval must be finite and ordered')
+    clip = compiled['clips'][clip_id]
+    duration = clip['duration_s']
+    if not clip['loop']:
+        return [dict(e) for e in clip['events'] if start_s < e['time_s'] <= min(end_s, duration)]
+    first, last = int(start_s // duration), int(end_s // duration)
+    if last - first > 10000:
+        raise ValueError('event interval exceeds cycle budget')
+    return [dict(e, occurrence_s=cycle * duration + e['time_s'])
+            for cycle in range(first, last + 1) for e in clip['events']
+            if start_s < cycle * duration + e['time_s'] <= end_s]
+
+
+def compile_mechanism(spec, axes):
+    """Compile supported two-key transitions to the Motor6D runtime contract.
+
+    This backend starts each transition from its current value. It therefore
+    accepts a smooth two-key transition only; richer timelines must not be
+    silently reduced to their final key. Angles are radians and distances studs.
+    """
+    compiled = compile_motion(spec)
+    if not isinstance(axes, dict) or set(axes) - set(compiled['bindings']):
+        raise ValueError('axes must only name declared semantic bindings')
+    effect_kinds = spec.get('effect_kinds', {})
+    if (not isinstance(effect_kinds, dict) or set(effect_kinds) - set(compiled['bindings']) or
+            any(kind not in ('light', 'neon') for kind in effect_kinds.values())):
+        raise ValueError('effect_kinds must map declared bindings to light or neon')
+    result = {'joints': {}, 'effects': {}, 'clips': {}}
+    for target, identifier in compiled['bindings'].items():
+        kinds = {track['type'] for clip in compiled['clips'].values() for track in clip['tracks']
+                 if track['target'] == target}
+        # Event-only effect bindings are valid: many one-shot cues change state
+        # at a marker without needing an artificial full-duration state track.
+        if any(event.get('target') == target and event.get('type') == 'effect_state'
+               for clip in compiled['clips'].values() for event in clip['events']):
+            kinds.add('effect_state')
+        if not kinds:
+            raise ValueError('binding has no tracks: ' + target)
+        if kinds.issubset({'joint_angle', 'joint_displacement'}):
+            axis = axes.get(target)
+            if axis not in ('x', 'y', 'z') or len(kinds) != 1:
+                raise ValueError('joint binding requires one consistent type and axis: ' + target)
+            result['joints'][target] = {'id': identifier, 'axis': axis, 'type': next(iter(kinds))}
+        elif kinds == {'effect_state'}:
+            kind = effect_kinds.get(target)
+            if kind not in ('light', 'neon'):
+                raise ValueError('effect_state binding requires effect_kinds light/neon: ' + target)
+            result['effects'][target] = {'id': identifier, 'kind': kind}
+        else:
+            raise ValueError('mixed or unsupported target channel: ' + target)
+    for name, clip in compiled['clips'].items():
+        if clip['loop'] or clip['root_motion'] != 'none':
+            raise ValueError('mechanism backend does not support loop or root motion')
+        targets, effects = {}, {}
+        for track in clip['tracks']:
+            target, kind, keys = track['target'], track['type'], track['keys']
+            if target in targets or target in effects:
+                raise ValueError('runtime permits one track per target in a clip')
+            if kind == 'effect_state':
+                if track['interpolation'] != 'step' or track['priority'] != 0 or len(keys) != 2 or keys[0][0] != 0 or keys[-1][0] != clip['duration_s']:
+                    raise ValueError('effect state requires two full-duration step keys')
+                effects[target] = {'initial': keys[0][1], 'final': keys[-1][1]}
+                continue
+            if (kind not in ('joint_angle', 'joint_displacement') or
+                    track['interpolation'] != 'smooth' or track['priority'] != 0 or
+                    len(keys) != 2 or keys[0][0] != 0 or keys[1][0] != clip['duration_s']):
+                raise ValueError('joint backend requires a full-duration smooth two-key track')
+            if target not in result['joints']:
+                raise ValueError('joint target has no Motor6D binding: ' + target)
+            targets[target] = keys[-1][1]
+        event_ids = set()
+        for event in clip['events']:
+            if event['id'] in event_ids:
+                raise ValueError('duplicate runtime event id')
+            if not _number(event['time_s']) or event['time_s'] > clip['duration_s']:
+                raise ValueError('events require a time within the clip')
+            if event['type'] == 'effect_state':
+                if event.get('target') not in result['effects'] or type(event.get('value')) is not bool:
+                    raise ValueError('effect_state events require an effect binding and boolean value')
+            elif event['type'] == 'state':
+                if 'target' in event or not isinstance(event.get('value'), str) or not event['value']:
+                    raise ValueError('state events require a nonempty value and no target')
+            else:
+                raise ValueError('runtime event backend supports effect_state and state events only')
+            event_ids.add(event['id'])
+        if not targets and not effects and not clip['events']:
+            raise ValueError('mechanism clip has no runtime tracks: ' + name)
+        final_state = next((event['value'] for event in reversed(clip['events'])
+                            if event['type'] == 'state' and
+                            event['time_s'] == clip['duration_s']), name)
+        result['clips'][name] = {'duration_s': clip['duration_s'], 'targets': targets,
+                                 'effects': effects, 'events': clip['events'], 'state': final_state}
+    return result
+
+
+def compile_blender_preview(spec, frame_start=1):
+    """Compile joint tracks into named Blender action/range bindings.
+
+    ``preview_bindings`` maps semantic joint targets to explicit Blender object
+    names. Effects/events stay in their runtime backend. This is a sampled
+    preview/export bridge, not a substitute for Motor6D playback in Studio.
+    """
+    if isinstance(frame_start, bool) or not isinstance(frame_start, int) or frame_start < 1:
+        raise ValueError('frame_start must be a positive frame integer')
+    compiled = compile_motion(spec)
+    axes = spec.get('axes', {})
+    preview_bindings = spec.get('preview_bindings', {})
+    fps = spec.get('fps', 24)
+    if isinstance(fps, bool) or not isinstance(fps, int) or not 1 <= fps <= 120:
+        raise ValueError('fps must be an integer in 1..120')
+    if (not isinstance(preview_bindings, dict) or
+            any(not isinstance(target, str) or target not in compiled['bindings'] or
+                not isinstance(name, str) or not name for target, name in preview_bindings.items())):
+        raise ValueError('preview_bindings must map declared targets to Blender object names')
+    clips, cursor = [], frame_start
+    for clip_id, clip in compiled['clips'].items():
+        if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', clip_id):
+            raise ValueError('Blender preview clip IDs must be lowercase kebab-case: ' + clip_id)
+        joint_tracks = [track for track in clip['tracks']
+                        if track['type'] in ('joint_angle', 'joint_displacement')]
+        if not joint_tracks:
+            continue
+        by_object = {}
+        for track in joint_tracks:
+            target = track['target']
+            object_name = preview_bindings.get(target)
+            axis = axes.get(target) if isinstance(axes, dict) else None
+            if not object_name:
+                raise ValueError('preview_bindings missing Blender object for ' + target)
+            if axis not in ('x', 'y', 'z'):
+                raise ValueError('preview axis missing for ' + target)
+            by_object.setdefault(object_name, []).append({
+                'target': target, 'type': track['type'], 'axis': axis,
+                'interpolation': track['interpolation'],
+                'keys': [[time_s, value] for time_s, value in track['keys']]})
+        end = cursor + round(clip['duration_s'] * fps)
+        if end - cursor > 10000:
+            raise ValueError('preview clip exceeds Blender/FBX frame budget: ' + clip_id)
+        action_map = {object_name: 'AGMotion_{}_{}'.format(clip_id, index)
+                      for index, object_name in enumerate(sorted(by_object))}
+        clips.append({'id': clip_id, 'duration_s': clip['duration_s'],
+                      'start': cursor, 'end': end, 'loop': clip['loop'],
+                      'actions': action_map,
+                      'tracks': [{'object': object_name, **track}
+                                 for object_name in sorted(by_object)
+                                 for track in by_object[object_name]]})
+        cursor = end + 2
+    return {'fps': fps, 'clips': clips}
+
+
+def retarget_rigid_gait(spec, target_root, target_limbs, source_leg_length, target_leg_length):
+    """Transfer a planted-foot gait's intent to explicitly mapped target chains.
+
+    ``target_limbs`` maps each source role to target joint/segment names and an
+    optional target-space pole. Only stride, foot clearance and tolerance scale
+    with leg length; cadence, stance phases and orientation remain unchanged.
+    The result is accepted by articulated.apply_rigid_gait_spec. IK and contact
+    validation must run on the target rig before treating the result as usable.
+    """
+    import copy
+    if not isinstance(spec, dict) or spec.get('version') != 1 or not isinstance(spec.get('limbs'), list):
+        raise ValueError('version 1 gait spec required')
+    if not isinstance(target_root, str) or not target_root or not isinstance(target_limbs, dict):
+        raise ValueError('target root and role map required')
+    if not _number(source_leg_length) or not _number(target_leg_length) or source_leg_length <= 0 or target_leg_length <= 0:
+        raise ValueError('leg lengths must be positive finite values')
+    ratio = target_leg_length / source_leg_length
+    if not 0.1 <= ratio <= 10:
+        raise ValueError('leg length ratio exceeds retargeting budget')
+    roles = [limb.get('role') for limb in spec['limbs'] if isinstance(limb, dict)]
+    if len(roles) != len(spec['limbs']) or len(roles) != len(set(roles)) or set(roles) != set(target_limbs):
+        raise ValueError('target roles must match unique source roles')
+    result = copy.deepcopy(spec)
+    result['root'] = target_root
+    stride = result.get('stride')
+    if not isinstance(stride, (list, tuple)) or len(stride) != 3 or any(not _number(v) for v in stride):
+        raise ValueError('stride must be a finite vector')
+    if not _number(result.get('lift_height')) or result['lift_height'] < 0:
+        raise ValueError('lift_height must be finite and nonnegative')
+    result['stride'] = [v * ratio for v in stride]
+    result['lift_height'] *= ratio
+    if 'tolerance' in result:
+        if not _number(result['tolerance']) or result['tolerance'] <= 0:
+            raise ValueError('tolerance must be positive and finite')
+        result['tolerance'] *= ratio
+    used = set()
+    for limb in result['limbs']:
+        target = target_limbs[limb['role']]
+        if not isinstance(target, dict) or set(target) - {'joints', 'segments', 'pole'}:
+            raise ValueError('target limb requires joints and segments')
+        joints, segments = target.get('joints'), target.get('segments')
+        if (not isinstance(joints, list) or not isinstance(segments, list) or
+                len(joints) != len(segments) or len(joints) < 2 or
+                any(not isinstance(v, str) or not v for v in joints + segments) or
+                len(set(joints + segments)) != len(joints + segments) or used.intersection(joints + segments)):
+            raise ValueError('target chains must contain unique named joints and segments')
+        used.update(joints + segments)
+        limb['joints'], limb['segments'] = list(joints), list(segments)
+        limb.pop('pole', None)
+        if 'pole' in target:
+            pole = target['pole']
+            if not isinstance(pole, (list, tuple)) or len(pole) != 3 or any(not _number(v) for v in pole):
+                raise ValueError('target pole must be a finite point')
+            limb['pole'] = list(pole)
+    return result

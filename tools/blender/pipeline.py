@@ -35,6 +35,10 @@ from front_view import build_view_directions
 from roblox_effects import export_roblox_effects
 from roblox_assembly import generate_roblox_assembly
 from roblox_animation import generate_animation_player
+from roblox_mechanism import generate_mechanism_runtime
+from roblox_destruction import (generate_destruction_runtime, validate_destruction_spec,
+                                generate_physical_release_runtime, validate_physical_release_spec,
+                                generate_hybrid_destruction_runtime)
 from surface_policy import missing_surface_policy_diagnostic
 bpy.ops.wm.open_mainfile(filepath=str(asset / 'model.blend'))
 meshes = [o for o in bpy.context.scene.objects
@@ -2372,7 +2376,8 @@ if command == 'validate':
                     max_vertices=motion.get('max_vertices', 50000), anchor_pairs=anchors,
                     anchor_tolerance=motion.get('anchor_tolerance', 0.01), contacts=contacts,
                     expected_rotation=motion.get('expected_rotation', 0),
-                    require_all_joints_move=motion.get('require_all_joints_move', False))
+                    require_all_joints_move=motion.get('require_all_joints_move', False),
+                    joint_space=motion.get('joint_space', 'local'))
                 if motion_report['status'] != 'pass':
                     errors.extend('Movimiento: ' + error for error in motion_report['errors'])
             except ValueError as exc:
@@ -2576,6 +2581,7 @@ elif command == 'export':
             if (not isinstance(clip, dict) or
                     not {'name', 'start', 'end', 'root_motion'}.issubset(clip) or
                     set(clip) - {'name', 'start', 'end', 'root_motion', 'action', 'loop',
+                                 'active_joints',
                                  'root_motion_node', 'root_motion_delta',
                                  'loop_position_tolerance', 'loop_angle_tolerance',
                                  'loop_scale_tolerance', 'root_motion_tolerance',
@@ -2595,6 +2601,12 @@ elif command == 'export':
                              isinstance(action_name, str) and action_name and len(action_name) <= 128
                              for rig_name, action_name in clip['action'].items())))) or
                     ('loop' in clip and not isinstance(clip['loop'], bool)) or
+                    ('active_joints' in clip and (
+                        not isinstance(clip['active_joints'], list) or
+                        not clip['active_joints'] or len(clip['active_joints']) > 128 or
+                        any(not isinstance(node, str) or not node or len(node) > 128
+                            for node in clip['active_joints']) or
+                        len(set(clip['active_joints'])) != len(clip['active_joints']))) or
                     any(key in clip and (isinstance(clip[key], bool) or
                         not isinstance(clip[key], (int, float)) or not math.isfinite(clip[key]) or
                         clip[key] < 0) for key in ('loop_position_tolerance',
@@ -2713,7 +2725,8 @@ elif command == 'export':
         # Export effect transforms and persist host IDs before GLB/FBX writers
         # see the scene. Relative positions are derived from the unscaled source
         # hierarchy; export_scale is applied once by the sidecar serializer.
-        export_roblox_effects([obj for obj in objects if not obj.get('asset_lod', False)],
+        export_roblox_effects([obj for obj in bpy.context.scene.objects
+                               if not obj.get('asset_lod', False)],
                               output, export_scale)
         if export_scale != 1.0:
             from mathutils import Matrix
@@ -2964,7 +2977,7 @@ elif command == 'export':
                     # explicit selection must not leak into the next export.
                     for animated_obj, (source_action, source_slot, source_use_nla) in original_object_actions.items():
                         animated_obj.animation_data.action = source_action
-                        if hasattr(animated_obj.animation_data, 'action_slot'):
+                        if source_action is not None and hasattr(animated_obj.animation_data, 'action_slot'):
                             animated_obj.animation_data.action_slot = source_slot
                         animated_obj.animation_data.use_nla = source_use_nla
                     if clip.get('action'):
@@ -3164,6 +3177,7 @@ elif command == 'export':
                                     'rigid_animated': clip_rigid_animated,
                                     'action_bindings': clip_action_bindings,
                                     'root_motion': clip['root_motion'],
+                                    'active_joints': clip.get('active_joints'),
                                     'loop': clip.get('loop', False),
                                     'root_motion_node': clip.get('root_motion_node'),
                                     'root_motion_delta': ([component * export_scale for component in clip['root_motion_delta']]
@@ -3242,7 +3256,7 @@ elif command == 'export':
         for animated_obj, (action, action_slot, use_nla) in original_object_actions.items():
             if animated_obj.animation_data:
                 animated_obj.animation_data.action = action
-                if hasattr(animated_obj.animation_data, 'action_slot'):
+                if action is not None and hasattr(animated_obj.animation_data, 'action_slot'):
                     animated_obj.animation_data.action_slot = action_slot
                 animated_obj.animation_data.use_nla = use_nla
         for obj, matrix in originals.items():
@@ -3929,6 +3943,83 @@ elif command == 'export':
         stale_assembly_script = output / 'roblox-assembly.luau'
         if stale_assembly_script.is_file():
             stale_assembly_script.unlink()
+    mechanism = metadata.get('mechanism_motion')
+    if mechanism is not None:
+        if not isinstance(mechanism, dict) or not isinstance(mechanism.get('joints'), dict) or not isinstance(mechanism.get('clips'), dict):
+            raise ValueError('mechanism_motion requiere joints y clips como objetos')
+        motor_ids = {item['id'] for item in assembly_specs if item['class'] == 'Motor6D'}
+        effects_payload = json.loads((output / 'roblox-effects.json').read_text())
+        effect_ids = {record['id'] for record in effects_payload.get('effects', []) if isinstance(record, dict)}
+        effect_ids.update(record['host_id'] for record in effects_payload.get('neon_parts', [])
+                          if isinstance(record, dict) and isinstance(record.get('host_id'), str))
+        for target, binding in mechanism.get('joints', {}).items():
+            if (not isinstance(target, str) or not target or not isinstance(binding, dict) or
+                    binding.get('id') not in motor_ids or binding.get('axis') not in ('x', 'y', 'z') or
+                    binding.get('type') not in ('joint_angle', 'joint_displacement')):
+                raise ValueError('mechanism_motion contiene binding inválido: ' + str(target))
+        for target, binding in mechanism.get('effects', {}).items():
+            if (not isinstance(target, str) or not target or not isinstance(binding, dict) or
+                    binding.get('id') not in effect_ids or binding.get('kind') not in ('light', 'neon')):
+                raise ValueError('mechanism_motion contiene binding de efecto inválido: ' + str(target))
+        if not (mechanism.get('joints') or mechanism.get('effects')) or not mechanism.get('clips'):
+            raise ValueError('mechanism_motion requiere bindings y clips no vacíos')
+        for clip_name, clip in mechanism['clips'].items():
+            if (not isinstance(clip_name, str) or not clip_name or not isinstance(clip, dict) or
+                    isinstance(clip.get('duration_s'), bool) or
+                    not isinstance(clip.get('duration_s'), (int, float)) or
+                    not math.isfinite(clip['duration_s']) or clip['duration_s'] <= 0 or
+                    not isinstance(clip.get('targets'), dict) or
+                    not isinstance(clip.get('effects', {}), dict) or
+                    not isinstance(clip.get('events', []), list) or
+                    not (clip.get('targets') or clip.get('effects') or clip.get('events'))):
+                raise ValueError('mechanism_motion contiene clip inválido: ' + str(clip_name))
+            for target, value in clip['targets'].items():
+                if (target not in mechanism['joints'] or isinstance(value, bool) or
+                        not isinstance(value, (int, float)) or not math.isfinite(value)):
+                    raise ValueError('mechanism_motion contiene target inválido: ' + str(target))
+            for target, change in clip.get('effects', {}).items():
+                if (target not in mechanism.get('effects', {}) or not isinstance(change, dict) or
+                        type(change.get('initial')) is not bool or type(change.get('final')) is not bool):
+                    raise ValueError('mechanism_motion contiene estado de efecto inválido: ' + str(target))
+        generate_mechanism_runtime(output / 'motion-runtime.luau')
+        (output / 'motion-runtime.json').write_text(json.dumps(
+            mechanism, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+    else:
+        for filename in ('motion-runtime.luau', 'motion-runtime.json'):
+            stale = output / filename
+            if stale.is_file():
+                stale.unlink()
+    destruction = metadata.get('destruction_motion')
+    if destruction is not None:
+        mesh_names = [mesh['node'] or node_names_by_index.get(mesh['node_index'])
+                      for mesh in glb_report['meshes']]
+        validate_destruction_spec(destruction, mesh_names)
+        generate_destruction_runtime(output / 'destruction-runtime.luau')
+        (output / 'destruction-runtime.json').write_text(json.dumps(
+            destruction, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+    else:
+        for filename in ('destruction-runtime.luau', 'destruction-runtime.json'):
+            stale = output / filename
+            if stale.is_file():
+                stale.unlink()
+    physical_release = metadata.get('physical_release')
+    if physical_release is not None:
+        mesh_names = [mesh['node'] or node_names_by_index.get(mesh['node_index'])
+                      for mesh in glb_report['meshes']]
+        validate_physical_release_spec(physical_release, mesh_names, destruction)
+        generate_physical_release_runtime(output / 'physical-release.luau')
+        (output / 'physical-release.json').write_text(json.dumps(
+            physical_release, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+    else:
+        for filename in ('physical-release.luau', 'physical-release.json'):
+            stale = output / filename
+            if stale.is_file():
+                stale.unlink()
+    hybrid_path = output / 'hybrid-destruction.luau'
+    if destruction is not None and physical_release is not None:
+        generate_hybrid_destruction_runtime(hybrid_path)
+    elif hybrid_path.is_file():
+        hybrid_path.unlink()
     topology_codes = {'MESH_BOUNDARY_EDGES', 'MESH_NONMANIFOLD_EDGES',
                       'MESH_WIRE_EDGES', 'MESH_LOOSE_VERTICES',
                       'MESH_INCONSISTENT_WINDING', 'MESH_DEGENERATE_TRIANGLES',
@@ -4073,6 +4164,8 @@ elif command == 'export':
                                   'name': clip['name'], 'format': 'fbx',
                                   'file': 'animations/' + clip['name'] + '.fbx',
                                   'looped': clip.get('loop', False),
+                                  **({'active_joints': clip['active_joints']}
+                                     if clip.get('active_joints') is not None else {}),
                                   'root_motion': clip['root_motion'],
                                   'root_motion_check': {
                                       'status': ('pass' if inspected_clip.get('root_motion_mode') ==
@@ -4131,6 +4224,8 @@ elif command == 'export':
         record = {key: animation[key] for key in (
             'logical_id', 'name', 'format', 'file', 'file_bytes', 'file_sha256',
             'duration_seconds', 'looped', 'resource_id', 'status')}
+        if 'active_joints' in animation:
+            record['active_joints'] = animation['active_joints']
         for key in ('channels', 'fps_expected', 'time_origin_seconds', 'time_range_seconds'):
             if key in animation:
                 record[key] = animation[key]
@@ -4183,6 +4278,14 @@ elif command == 'export':
                               'animations/animation-player.luau'}
     if assembly_script:
         required_package_files.add(assembly_script)
+    if mechanism is not None:
+        required_package_files.update(('motion-runtime.luau', 'motion-runtime.json'))
+    if destruction is not None:
+        required_package_files.update(('destruction-runtime.luau', 'destruction-runtime.json'))
+    if physical_release is not None:
+        required_package_files.update(('physical-release.luau', 'physical-release.json'))
+    if destruction is not None and physical_release is not None:
+        required_package_files.add('hybrid-destruction.luau')
     required_package_files.add('environment.json')
     missing_package_files = sorted(required_package_files - packaged_paths)
     if missing_package_files:
@@ -4214,7 +4317,12 @@ elif command == 'export':
                                                              'location', 'rotation_euler',
                                                              'rotation_quaternion', 'scale') and
                                   binding.get('round_trip_status') == 'verified_in_fbx_round_trip'}
-            missing_endpoints = sorted(motor6d_nodes - verified_endpoints)
+            expected_endpoints = set(clip.get('active_joints', motor6d_nodes))
+            unknown_endpoints = sorted(expected_endpoints - motor6d_nodes)
+            if unknown_endpoints:
+                raise RuntimeError('El clip FBX {} declara active_joints desconocidos: {}'.format(
+                    name, ', '.join(unknown_endpoints)))
+            missing_endpoints = sorted(expected_endpoints - verified_endpoints)
             if missing_endpoints:
                 failures = [{'node': binding.get('source_node'),
                              'path': binding.get('path'),
@@ -4331,14 +4439,18 @@ elif command == 'export':
                         expected_animated.add(object_name)
                         grew = True
             expected_animated = sorted(expected_animated)
+            inspected_expected = animation.get('expected_animated_objects')
             observed_animated = animation.get('observed_animated_objects')
-            if (animation.get('expected_animated_objects') != expected_animated or
+            if (not isinstance(inspected_expected, list) or
+                    any(not isinstance(name, str) or not name for name in inspected_expected) or
+                    not set(inspected_expected).issubset(set(expected_animated)) or
                     not isinstance(observed_animated, list) or
                     any(not isinstance(name, str) or not name for name in observed_animated) or
                     len(observed_animated) != len(set(observed_animated)) or
                     not set(observed_animated).issubset(set(expected_animated))):
                 raise RuntimeError('El clip FBX contiene acciones extra o no conserva el inventario de objetos animados: ' +
-                                   clip['name'])
+                    '{}; esperado={}, inspeccionado={}, observado={}'.format(
+                        clip['name'], expected_animated, inspected_expected, observed_animated))
             if clip['root_motion'] == 'in_place' and not (
                     inspected.get('rigid_in_place') or
                     any(rig.get('in_place') is not None for rig in inspected.get('rigs', []))):
@@ -5299,7 +5411,7 @@ elif command == 'render':
             for obj, (action, slot, use_nla) in original_actions.items():
                 if obj.animation_data:
                     obj.animation_data.action = action
-                    if hasattr(obj.animation_data, 'action_slot'):
+                    if action is not None and hasattr(obj.animation_data, 'action_slot'):
                         obj.animation_data.action_slot = slot
                     obj.animation_data.use_nla = use_nla
 

@@ -37,6 +37,89 @@ source_globals = runpy.run_path(str(asset / 'source.py'), run_name='__main__', i
     'ASSET_DIR': asset, 'METADATA': metadata, 'PARAMETERS': parameters,
     'DESIGN_PLAN': metadata.get('design_plan'),
     'SEED': seed, 'STYLE': style, 'MATERIALS': materials})
+motion_source = metadata.get('motion_source')
+if motion_source is not None:
+    import importlib.util
+    project_root = asset.parent.parent.resolve()
+    motion_path = (project_root / motion_source['path']).resolve()
+    if not motion_path.is_relative_to(project_root) or not motion_path.is_file():
+        raise ValueError('motion_source debe estar dentro del proyecto')
+    motion_spec = json.loads(motion_path.read_text())
+    motion_module_spec = importlib.util.spec_from_file_location(
+        'assetgenerator_motion_build', root / 'library' / 'blender' / 'motion.py')
+    motion_module = importlib.util.module_from_spec(motion_module_spec)
+    motion_module_spec.loader.exec_module(motion_module)
+    compiled = motion_module.compile_motion(motion_spec)
+    preview = motion_module.compile_blender_preview(motion_spec)
+    if preview != metadata.get('motion_preview'):
+        raise ValueError('motion_preview no coincide con MotionSpec; vuelve a ejecutar animate')
+    scene = bpy.context.scene
+    scene.render.fps = preview['fps']
+    for clip in preview['clips']:
+        tracks_by_object = {}
+        for track in clip['tracks']:
+            tracks_by_object.setdefault(track['object'], []).append(track)
+        for object_name, tracks in tracks_by_object.items():
+            obj = bpy.data.objects.get(object_name)
+            if obj is None:
+                raise ValueError('preview_bindings refiere objeto Blender ausente: ' + object_name)
+            original_mode = obj.rotation_mode
+            obj.rotation_mode = 'XYZ'
+            obj.animation_data_create()
+            original_action = obj.animation_data.action
+            original_slot = getattr(obj.animation_data, 'action_slot', None)
+            obj.animation_data.action = None
+            action = bpy.data.actions.new(clip['actions'][object_name])
+            action.use_fake_user = True
+            obj.animation_data.action = action
+            slot = None
+            if hasattr(obj.animation_data, 'action_slot'):
+                if getattr(action, 'slots', None) is not None:
+                    slot = action.slots.new(id_type='OBJECT', name=obj.name)
+                    obj.animation_data.action_slot = slot
+            base_rotation = obj.rotation_euler.copy()
+            base_location = obj.location.copy()
+            components = set()
+            for track in tracks:
+                blender_axis = {'x': (0, 1.0), 'y': (2, 1.0), 'z': (1, -1.0)}[track['axis']]
+                channel = (track['type'], blender_axis[0])
+                if channel in components:
+                    raise ValueError('preview tracks collide on {} axis for {}'.format(
+                        track['type'], object_name))
+                components.add(channel)
+            duration_frames = clip['end'] - clip['start']
+            sample_count = min(4097, max(2, duration_frames * 4 + 1))
+            for sample in range(sample_count):
+                fraction = sample / (sample_count - 1)
+                time_s = clip['duration_s'] * fraction
+                frame = clip['start'] + duration_frames * fraction
+                values = motion_module.evaluate_clip(compiled, clip['id'], time_s)
+                obj.rotation_euler = base_rotation
+                obj.location = base_location
+                for track in tracks:
+                    value = values[(track['target'], track['type'])]
+                    component, sign = {'x': (0, 1.0), 'y': (2, 1.0), 'z': (1, -1.0)}[track['axis']]
+                    if track['type'] == 'joint_angle':
+                        obj.rotation_euler[component] = base_rotation[component] + value * sign
+                        obj.keyframe_insert(data_path='rotation_euler', index=component, frame=frame)
+                    else:
+                        obj.location[component] = base_location[component] + value * sign
+                        obj.keyframe_insert(data_path='location', index=component, frame=frame)
+            if slot is not None:
+                for layer in action.layers:
+                    for strip in layer.strips:
+                        channelbag = strip.channelbag(slot)
+                        if channelbag:
+                            for fcurve in channelbag.fcurves:
+                                for point in fcurve.keyframe_points:
+                                    point.interpolation = 'LINEAR'
+            obj.rotation_mode = original_mode
+            obj.animation_data.action = original_action
+            if original_action is not None and hasattr(obj.animation_data, 'action_slot'):
+                obj.animation_data.action_slot = original_slot
+            obj.location = base_location
+            obj.rotation_euler = base_rotation
+    scene.frame_set(1)
 generated_manifest = source_globals.get('ASSET_GENERATED_MANIFEST_PARTS')
 if generated_manifest is not None:
     if not isinstance(generated_manifest, list) or any(not isinstance(row, dict) for row in generated_manifest):

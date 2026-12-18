@@ -649,6 +649,22 @@ class SchemaContractTest(unittest.TestCase):
             'animations': [], 'limitations': ['No runtime playback is implied.']},
             'animation-manifest.schema.json', 'animation manifest')
         self.assertIn('animations', schema['properties'])
+        clip_schema = schema['properties']['animations']['items']
+        self.assertIn('active_joints', clip_schema['properties'])
+        self.assertEqual(clip_schema['properties']['active_joints']['uniqueItems'], True)
+        studio.validate_schema({
+            'schema_version': 1, 'asset_id': 'thing',
+            'player_module': 'animation-player.luau', 'status': 'pending_studio_upload',
+            'animations': [{
+                'logical_id': 'animation:thing:fbx:idle:1234567890abcdef',
+                'name': 'idle', 'format': 'fbx', 'file': 'animations/idle.fbx',
+                'file_bytes': 1, 'file_sha256': '0' * 64, 'duration_seconds': 1.0,
+                'looped': True, 'active_joints': ['neck', 'left_shoulder'],
+                'resource_id': None, 'status': 'pending_upload',
+                'verification': {'round_trip_status': 'pass', 'binding_count': 0,
+                    'verified_binding_count': 0, 'bindings': [], 'frame_range': None}}],
+            'limitations': ['No runtime playback is implied.']},
+            'animation-manifest.schema.json', 'animation manifest')
         with tempfile.TemporaryDirectory() as temp:
             outputs = studio.operation_outputs(Path(temp), 'export')
         self.assertIn('exports/animations/manifest.json', outputs)

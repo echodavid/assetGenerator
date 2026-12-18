@@ -6,13 +6,17 @@ from mathutils import Vector
 
 def inspect_motion(joints, frames, expected_motion=0.0, max_vertices=50000,
                   anchor_pairs=None, anchor_tolerance=0.01, contacts=None,
-                  expected_rotation=0.0, require_all_joints_move=False):
+                  expected_rotation=0.0, require_all_joints_move=False, joint_space='local'):
     """Sample joint excursions, paired anchors and declared world-space contacts.
 
     ``expected_motion`` is a translation excursion in Blender units; angular
     excursion has its separate ``expected_rotation`` threshold in radians.
+    Joint excursions default to parent-relative transforms; anchor and contact
+    measurements always use world space. Root objects use world space.
     """
     joints = list(joints)
+    if joint_space not in ('local', 'world'):
+        raise ValueError('joint_space debe ser local o world')
     frames = list(frames)
     if not joints or any(not isinstance(joint, bpy.types.Object) for joint in joints):
         raise ValueError('joints debe contener objetos Blender')
@@ -106,7 +110,14 @@ def inspect_motion(joints, frames, expected_motion=0.0, max_vertices=50000,
                             frame, evaluated_vertices, max_vertices))
             if subframe == 0.0:
                 for joint in joints:
-                    matrix = joint.matrix_world.copy()
+                    evaluated_joint = joint.evaluated_get(depsgraph)
+                    matrix = evaluated_joint.matrix_world.copy()
+                    if joint_space == 'local' and joint.parent is not None:
+                        parent = joint.parent.evaluated_get(depsgraph)
+                        try:
+                            matrix = parent.matrix_world.inverted() @ matrix
+                        except ValueError as exc:
+                            raise ValueError('matriz del padre singular: ' + joint.name) from exc
                     tracks[joint].append((matrix.translation.copy(), matrix.to_quaternion().copy()))
             for first, second in anchor_pairs:
                 anchors.append({'frame': frame, 'first': first.name, 'second': second.name,
@@ -174,6 +185,7 @@ def inspect_motion(joints, frames, expected_motion=0.0, max_vertices=50000,
         if contact_failures:
             errors.append('Contactos exceden tolerancia de apoyo')
         return {'status': 'pass' if not errors else 'fail', 'frames': frames,
+                'joint_space': joint_space, 'contacts_space': 'world',
                 'maximum_translation_excursion': maximum_translation,
                 'maximum_rotation_excursion_radians': maximum_rotation,
                 'expected_motion': expected_motion, 'expected_rotation': expected_rotation,

@@ -1,0 +1,103 @@
+"""Focused contracts for the Blender-independent V4 MotionSpec compiler."""
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_module(name, relative_path):
+    spec = importlib.util.spec_from_file_location(name, ROOT / relative_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+motion = load_module('motion_v4', 'library/blender/motion.py')
+mechanism = load_module('roblox_mechanism_v4', 'library/blender/roblox_mechanism.py')
+destruction = load_module('roblox_destruction_v4', 'library/blender/roblox_destruction.py')
+
+
+class MotionSpecTest(unittest.TestCase):
+    def test_evaluation_clamps_interpolates_and_wraps_loops(self):
+        compiled = motion.compile_motion({
+            'version': 1, 'asset': 'door', 'bindings': {'leaf': 'hinge'},
+            'clips': [{'id': 'turn', 'duration_s': 2, 'loop': True, 'tracks': [{
+                'target': 'leaf', 'type': 'joint_angle', 'interpolation': 'smooth',
+                'keys': [[0, 0.0], [2, 2.0]],
+            }]}],
+        })
+        self.assertEqual(motion.evaluate_clip(compiled, 'turn', 3)[('leaf', 'joint_angle')], 1.0)
+        self.assertEqual(motion.evaluate_clip(compiled, 'turn', 4)[('leaf', 'joint_angle')], 0.0)
+
+    def test_event_only_effect_and_state_clips_compile_for_runtime(self):
+        spec = {
+            'version': 1, 'asset': 'door', 'bindings': {'warning': 'effect-id'},
+            'effect_kinds': {'warning': 'light'},
+            'clips': [{'id': 'signal', 'duration_s': 0.5, 'events': [
+                {'id': 'on', 'time_s': 0.1, 'type': 'effect_state', 'target': 'warning', 'value': True},
+                {'id': 'ready', 'time_s': 0.5, 'type': 'state', 'value': 'ready'},
+            ]}],
+        }
+        result = motion.compile_mechanism(spec, {})
+        self.assertEqual(result['effects']['warning'], {'id': 'effect-id', 'kind': 'light'})
+        self.assertEqual(result['clips']['signal']['events'][1]['value'], 'ready')
+        self.assertEqual(result['clips']['signal']['targets'], {})
+        self.assertEqual(result['clips']['signal']['state'], 'ready')
+
+    def test_blender_preview_has_explicit_action_binding_and_time_ranges(self):
+        preview = motion.compile_blender_preview({
+            'version': 1, 'asset': 'door', 'bindings': {'leaf': 'hinge'},
+            'axes': {'leaf': 'y'}, 'preview_bindings': {'leaf': 'door_pivot'}, 'fps': 30,
+            'clips': [{'id': 'open', 'duration_s': 1.0, 'tracks': [{
+                'target': 'leaf', 'type': 'joint_angle', 'keys': [[0, 0.0], [1, 1.0]],
+            }]}],
+        })
+        self.assertEqual(preview['clips'][0]['actions'], {'door_pivot': 'AGMotion_open_0'})
+        self.assertEqual((preview['clips'][0]['start'], preview['clips'][0]['end']), (1, 31))
+        self.assertEqual(preview['fps'], 30)
+
+    def test_state_only_clip_does_not_require_artificial_binding(self):
+        result = motion.compile_mechanism({
+            'version': 1, 'asset': 'sequence', 'bindings': {},
+            'clips': [{'id': 'finished', 'duration_s': 1, 'events': [
+                {'id': 'done', 'time_s': 1, 'type': 'state', 'value': 'complete'},
+            ]}],
+        }, {})
+        self.assertEqual(result['clips']['finished']['events'][0]['type'], 'state')
+
+    def test_rejects_unsupported_event_without_partial_runtime(self):
+        with self.assertRaisesRegex(ValueError, 'supports effect_state and state'):
+            motion.compile_mechanism({
+                'version': 1, 'asset': 'door', 'bindings': {},
+                'clips': [{'id': 'open', 'duration_s': 1, 'events': [
+                    {'id': 'sound', 'time_s': 0.2, 'type': 'sound_cue'},
+                ]}],
+            }, {})
+
+    def test_runtime_preserves_master_state_and_physical_properties(self):
+        with tempfile.TemporaryDirectory() as temp:
+            mechanism_path = Path(temp) / 'mechanism.luau'
+            release_path = Path(temp) / 'release.luau'
+            mechanism.generate_mechanism_runtime(mechanism_path)
+            destruction.generate_physical_release_runtime(release_path)
+            mechanism_source = mechanism_path.read_text()
+            release_source = release_path.read_text()
+        self.assertLess(
+            mechanism_source.index('effectRequested = {},'),
+            mechanism_source.index('effectRequested[target] = initialEnabled'))
+        self.assertIn('masterEnabled and requested', mechanism_source)
+        self.assertIn('masterEnabled and enabled and', mechanism_source)
+        self.assertIn('state = "interrupted"', mechanism_source)
+        self.assertIn('GetAttributeChangedSignal("AssetGeneratorMasterEnabled")', mechanism_source)
+        self.assertIn('GetAttribute("AssetGeneratorEffect")', mechanism_source)
+        self.assertIn('GetAttribute("AssetGeneratorNeonColor")', mechanism_source)
+        self.assertIn('part.CanTouch', release_source)
+        self.assertIn('part.CanQuery', release_source)
+        self.assertIn('part.CollisionGroup', release_source)
+        self.assertIn('physical release failed:', release_source)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -30,10 +30,13 @@ camera.data.clip_end = 5000
 views = [
     ('detail-pyramid', (38,-47,49), (0,0,8), 52),
     ('detail-courtyard-plan', (0,0,90), (0,0,0), 50),
-    ('detail-main-gateway', (4,-178,40), (0,-73,15), 30),
-    ('detail-gallery-entry', (0,-70,3.2), (0,-42,3.2), 52),
+    ('detail-main-gateway', (9,-183,34), (0,-73,15), 38),
+    ('detail-gallery-entry', (-7,-73,4.1), (0,-45,3.8), 38),
+    ('detail-gallery-interior', (-78,-59,4.0), (-78,-48.0,4.0), 42),
     ('detail-interior-section', (0,-138,8), (0,0,3), 38),
-    ('detail-underground-hall', (-106,0,-7.3), (-53,0,-7.3), 100),
+    # Render-only cutaway from below grade, looking along the western approach.
+    ('detail-underground-hall', (-92,-4,-2.5), (-74,-4,-9.0), 42),
+    ('detail-inverted-pyramid', (-94,-4,-2.5), (-82,0,-14.0), 50),
     ('detail-upper-gallery', (101,0,20.9), (106.7,0,20.9), 52),
 ]
 manifest = []
@@ -67,6 +70,33 @@ def duplicate_level_faces(obj, level_z):
     return duplicate
 
 
+def duplicate_floor_cutaway(obj, level_z, cut_region):
+    """Duplicate only the floor tiles inside a render-only cutaway region."""
+    source_mesh = obj.data
+    matrix = obj.matrix_world.copy()
+    xmin, xmax, ymin, ymax = cut_region
+    faces, used = [], set()
+    for poly in source_mesh.polygons:
+        center = sum((matrix @ source_mesh.vertices[index].co for index in poly.vertices), Vector()) / len(poly.vertices)
+        x, y, z = center.x * .28, center.y * .28, center.z * .28
+        if abs(z - level_z) <= .5 and xmin <= x <= xmax and ymin <= y <= ymax:
+            faces.append(tuple(poly.vertices))
+            used.update(poly.vertices)
+    if not faces:
+        return None
+    remap = {old: new for new, old in enumerate(sorted(used))}
+    mesh = bpy.data.meshes.new(obj.name + '_render_cut_Mesh')
+    mesh.from_pydata([source_mesh.vertices[index].co for index in sorted(used)], [],
+                     [tuple(remap[index] for index in face) for face in faces])
+    mesh.materials.clear()
+    for material in source_mesh.materials:
+        mesh.materials.append(material)
+    duplicate = bpy.data.objects.new(obj.name + '_render_cut', mesh)
+    bpy.context.collection.objects.link(duplicate)
+    duplicate.matrix_world = matrix
+    return duplicate
+
+
 def hide_for_plan():
     """Expose courtyard ground plan by hiding roof masses and pavilion caps."""
     hidden = []
@@ -88,7 +118,7 @@ for name, location, target, lens in views:
             if obj.type == 'MESH' and any(token in obj.name for token in ('Mansard_Roofs', 'Pavilion_Caps', 'Palace_Wing_Masonry', 'French_Windows', 'Window_Glazing', 'Stone_Surrounds', 'Garden_Tree')):
                 hidden_for_cut.append((obj, obj.hide_render))
                 obj.hide_render = True
-    if name in ('detail-interior-section', 'detail-underground-hall', 'detail-upper-gallery'):
+    if name in ('detail-interior-section', 'detail-underground-hall', 'detail-inverted-pyramid', 'detail-upper-gallery', 'detail-gallery-interior'):
         scene.view_settings.view_transform = 'Standard'
         scene.view_settings.look = 'Medium High Contrast'
         scene.view_settings.exposure = 1.2
@@ -96,18 +126,33 @@ for name, location, target, lens in views:
     else:
         scene.view_settings.view_transform = 'AgX'
         scene.view_settings.exposure = 0.0
-    if name in ('detail-underground-hall', 'detail-upper-gallery'):
+    if name in ('detail-underground-hall', 'detail-inverted-pyramid', 'detail-upper-gallery', 'detail-gallery-interior'):
         # Isolate gallery cutaways by hiding the exterior shell and roof mass.
         keep = ('Interior_Floors', 'Stairs_and_Lifts', 'Artworks_and_Vases',
                 'Painted_Canvases', 'Painting_Pigments', 'Painting_Highlights',
-                'Ceramic_Vases', 'Visitors_and_Cameras', 'Visitor_Heads', 'Visitor_Cameras')
-        level_z = level_heights[name]
+                'Ceramic_Vases', 'Visitors_and_Cameras', 'Visitor_Heads', 'Visitor_Cameras',
+                'Glass_Pyramid_Panes', 'Glass_Pyramid_Metal_Grid')
+        level_z = level_heights.get(name, 0.0)
+        floor_cut = {
+            'detail-underground-hall': (-95, -65, -15, 15),
+            'detail-inverted-pyramid': (-94, -70, -12, 12),
+            'detail-gallery-interior': (-62, -45, -68, -48),
+        }.get(name)
         for obj in list(scene.objects):
             if obj.type != 'MESH':
                 continue
+            # Hide only the slab above the selected level; retaining the floor below
+            # keeps the cutaway legible and avoids the dark sealed-box appearance.
+            if 'Interior_Floors' in obj.name:
+                temporary = (duplicate_floor_cutaway(obj, level_z, floor_cut) if floor_cut
+                             else duplicate_level_faces(obj, level_z))
+                if temporary:
+                    temporary_level_objects.append(temporary)
+                    hidden_for_cut.append((temporary, temporary.hide_render))
+                    temporary.hide_render = False
             hidden_for_cut.append((obj, obj.hide_render))
             obj.hide_render = True
-            if any(token in obj.name for token in keep):
+            if any(token in obj.name for token in keep) and 'Interior_Floors' not in obj.name:
                 duplicate = duplicate_level_faces(obj, level_z)
                 if duplicate:
                     hidden_for_cut.append((duplicate, duplicate.hide_render))
@@ -127,11 +172,11 @@ for name, location, target, lens in views:
     else:
         camera.data.lens = lens
     temporary_fill = None
-    if name in ('detail-interior-section', 'detail-underground-hall', 'detail-upper-gallery'):
+    if name in ('detail-interior-section', 'detail-underground-hall', 'detail-inverted-pyramid', 'detail-upper-gallery'):
         light_data = bpy.data.lights.new('Louvre_Detail_Cutaway_Fill', 'AREA')
-        light_data.energy = 2400 if name == 'detail-underground-hall' else 7000
+        light_data.energy = 5200 if name in ('detail-underground-hall', 'detail-inverted-pyramid') else 7000
         light_data.shape = 'DISK'
-        light_data.size = (4.0 if name == 'detail-underground-hall' else 6.0) / .28
+        light_data.size = (22.0 if name in ('detail-underground-hall', 'detail-gallery-interior') else 6.0) / .28
         temporary_fill = bpy.data.objects.new(light_data.name, light_data)
         bpy.context.collection.objects.link(temporary_fill)
         temporary_fill.location = Vector(target) / .28
