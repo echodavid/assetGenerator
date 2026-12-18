@@ -80,10 +80,13 @@ class MotionSpecTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             mechanism_path = Path(temp) / 'mechanism.luau'
             release_path = Path(temp) / 'release.luau'
+            hybrid_path = Path(temp) / 'hybrid.luau'
             mechanism.generate_mechanism_runtime(mechanism_path)
             destruction.generate_physical_release_runtime(release_path)
+            destruction.generate_hybrid_destruction_runtime(hybrid_path)
             mechanism_source = mechanism_path.read_text()
             release_source = release_path.read_text()
+            hybrid_source = hybrid_path.read_text()
         self.assertLess(
             mechanism_source.index('effectRequested = {},'),
             mechanism_source.index('effectRequested[target] = initialEnabled'))
@@ -102,6 +105,9 @@ class MotionSpecTest(unittest.TestCase):
         self.assertIn('part.CanQuery', release_source)
         self.assertIn('part.CollisionGroup', release_source)
         self.assertIn('physical release failed:', release_source)
+        self.assertIn('AssemblyLinearVelocity = Vector3.zero', release_source)
+        self.assertIn('stableElapsed >= 0.75', release_source)
+        self.assertIn('physicalState == "settled"', hybrid_source)
 
 
 if __name__ == '__main__':

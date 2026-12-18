@@ -206,11 +206,10 @@ function Runtime.bind(model, config)
         seen[part] = true
         table.insert(parts, {part = part, origin = part.CFrame, collide = part.CanCollide,
             canTouch = part.CanTouch, canQuery = part.CanQuery, massless = part.Massless,
-            collisionGroup = part.CollisionGroup, linear = part.AssemblyLinearVelocity,
-            angular = part.AssemblyAngularVelocity})
+            collisionGroup = part.CollisionGroup})
     end
     for _, item in ipairs(parts) do owners[item.part] = true end
-    local state, destroyed = "intact", false
+    local state, destroyed, settleConnection, stableElapsed = "intact", false, nil, 0
     local controller = {}
     function controller:Release()
         assert(not destroyed and state == "intact", "reset before release")
@@ -242,12 +241,41 @@ function Runtime.bind(model, config)
             error("physical release failed: " .. tostring(err))
         end
         state = "released"
+        stableElapsed = 0
+        settleConnection = RunService.Heartbeat:Connect(function(dt)
+            if not model:IsDescendantOf(workspace) then
+                settleConnection:Disconnect(); settleConnection = nil
+                state = "interrupted"
+                return
+            end
+            local settled = true
+            for _, item in ipairs(parts) do
+                if not item.part:IsDescendantOf(model) then
+                    settleConnection:Disconnect(); settleConnection = nil
+                    state = "interrupted"
+                    return
+                end
+                if item.part.AssemblyLinearVelocity.Magnitude > 0.1 or
+                        item.part.AssemblyAngularVelocity.Magnitude > 0.1 then
+                    settled = false
+                    break
+                end
+            end
+            stableElapsed = settled and stableElapsed + dt or 0
+            if stableElapsed >= 0.75 then
+                settleConnection:Disconnect(); settleConnection = nil
+                state = "settled"
+            end
+        end)
     end
     function controller:Reset()
         assert(not destroyed, "controller destroyed")
+        if settleConnection then settleConnection:Disconnect(); settleConnection = nil end
         for _, item in ipairs(parts) do item.part.Anchored = true end
         for _, item in ipairs(parts) do
             item.part.CFrame = item.origin
+            item.part.AssemblyLinearVelocity = Vector3.zero
+            item.part.AssemblyAngularVelocity = Vector3.zero
             item.part.CanCollide = item.collide
             item.part.CanTouch = item.canTouch
             item.part.CanQuery = item.canQuery
@@ -334,7 +362,13 @@ function Runtime.bind(model, kinematicModule, kinematicConfig, physicalModule, p
         if not a or not b then error("hybrid reset failed: " .. tostring(ae) .. ", " .. tostring(be)) end
     end
     function controller:GetState()
-        if state == "playing" and animated:GetState() == "settled" then return "animated_settled" end
+        if state == "playing" then
+            local animationState = animated:GetState()
+            local physicalState = physical:GetState()
+            if animationState == "settled" and physicalState == "settled" then return "settled" end
+            if animationState == "settled" then return "kinematic_settled" end
+            if physicalState == "settled" then return "physical_settled" end
+        end
         return state
     end
     function controller:Destroy()

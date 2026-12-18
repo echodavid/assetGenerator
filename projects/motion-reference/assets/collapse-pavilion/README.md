@@ -10,4 +10,4 @@ python3 tools/studio.py quality collapse-pavilion --project motion-reference --t
 
 Blender 5.2.2 build/validate/render/export pasó. `evidence/collapse-motion-sheet.png` y `evidence/collapse-sampled-poses.gif` muestran cuatro muestras del colapso. El GIF no simula el movimiento continuo ni el release físico.
 
-El runtime Luau está generado, pero no se ha ejecutado en Roblox Studio. Quedan por verificar el estado anclado al importar, rutas/nombres de piezas, colisiones y contactos en caída, release del techo, reset y cleanup. El módulo físico entrega piezas al motor Roblox; no garantiza que aterricen como el preview.
+El runtime Luau está generado, pero no se ha ejecutado en Roblox Studio. El release físico ahora detecta reposo con una sola conexión compartida y el coordinador distingue `kinematic_settled`, `physical_settled` y `settled`; reset ancla, restaura pose/propiedades y limpia velocidad residual. Quedan por verificar en Studio el estado importado, rutas, colisiones/contactos, asentamiento, reset y cleanup. El módulo físico entrega piezas al motor Roblox; no garantiza que aterricen como el preview.
