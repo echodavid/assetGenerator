@@ -1466,3 +1466,6 @@
 - Corregí `gait-biped`: pelvis física soldada al torso, cadena de piernas articulada desde pelvis y eliminados los welds duplicados que inmovilizaban los brazos frente a sus Motor6D. Blender 5.2.2 `quality` pasó build/validate/render/export para puerta, bípedo y pabellón; la medusa también se reconstruyó y pasó los cuatro gates (mantiene seis warnings de superficies sin clasificar).
 - Inspeccioné las hojas/contact sheets actuales y renové la revisión visual del bípedo y medusa. Regeneré PNG/GIF/MP4 muestreado del bípedo para los seis clips.
 - La regeneración verifica Blender y el export del paquete, no el playback en Roblox Studio. No hay instancia Studio conectada en esta sesión; import, clips, root-yaw, física y cleanup siguen pendientes del smoke checklist. V4 permanece en curso.
+
+
+- V4 quality cleanup: declaré `surface_policy: solid` para las seis mallas de la medusa previamente sin clasificar (aro, núcleo, cuatro tubos estáticos). `quality mechanical-jellyfish --project geometry-v2-demo --target roblox --force-target` pasó build/validate/render/export en Blender 5.2.2 y el reporte ya no contiene warnings. Se renovó la revisión visual; Studio sigue pendiente.

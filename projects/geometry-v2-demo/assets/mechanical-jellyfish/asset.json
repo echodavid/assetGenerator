@@ -99,6 +99,48 @@
       "topology_validation": {
         "surface_policy": "solid"
       }
+    },
+    {
+      "id": "glowing_rim",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "core",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_1",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_3",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_5",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_7",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [
