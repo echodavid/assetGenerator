@@ -32,7 +32,7 @@ def compile_motion(spec):
         raise ValueError('bindings must map semantic targets to identities')
     if not isinstance(clips, list) or not 1 <= len(clips) <= 128:
         raise ValueError('clips must contain 1..128 entries')
-    clips = _expand_path_tracks(clips)
+    clips = _expand_path_tracks(_expand_sine_tracks(clips))
     result = {'version': 1, 'asset': asset, 'bindings': dict(bindings), 'clips': {}}
     for clip in clips:
         if not isinstance(clip, dict):
@@ -119,6 +119,88 @@ def compile_motion(spec):
         result['clips'][name] = {'duration_s': float(duration), 'loop': loop, 'root_motion': root_motion,
                                  'tracks': normalized, 'events': normalized_events}
     return result
+
+
+def _expand_sine_tracks(clips):
+    """Bake compact periodic intent into ordinary bounded timeline keys."""
+    expanded = []
+    for clip in clips:
+        if not isinstance(clip, dict) or not isinstance(clip.get('tracks', []), list):
+            expanded.append(clip)
+            continue
+        duration = clip.get('duration_s')
+        loop = clip.get('loop', False)
+        output = []
+        for track in clip.get('tracks', []):
+            if not isinstance(track, dict) or 'generator' not in track:
+                output.append(track)
+                continue
+            if set(track) - {'target', 'type', 'generator', 'interpolation', 'priority', 'blend'}:
+                raise ValueError('sine track has unsupported fields')
+            kind = track.get('type')
+            if kind not in ('joint_angle', 'joint_displacement', 'root_yaw', 'root_translation'):
+                raise ValueError('sine generator requires a numeric motion channel')
+            if not _number(duration) or duration <= 0:
+                raise ValueError('sine generator requires a positive clip duration')
+            if not isinstance(loop, bool):
+                raise ValueError('sine generator requires a boolean clip loop')
+            generator = track['generator']
+            if (not isinstance(generator, dict) or
+                    set(generator) - {'type', 'amplitude', 'cycles', 'phase_rad', 'offset', 'samples'} or
+                    generator.get('type') != 'sine'):
+                raise ValueError('generator must be a sine with supported parameters')
+            amplitude = generator.get('amplitude')
+            vector = kind == 'root_translation'
+            if vector:
+                if (not isinstance(amplitude, (list, tuple)) or len(amplitude) != 3 or
+                        any(not _number(component) for component in amplitude)):
+                    raise ValueError('root_translation sine amplitude requires three finite numbers')
+                amplitude = tuple(float(component) for component in amplitude)
+            elif not _number(amplitude):
+                raise ValueError('scalar sine amplitude must be finite')
+            cycles = generator.get('cycles')
+            phase = generator.get('phase_rad', 0.0)
+            if not _number(cycles) or not 0 < cycles <= 255 or not _number(phase):
+                raise ValueError('sine cycles and phase_rad must be finite and in range')
+            if loop and not float(cycles).is_integer():
+                raise ValueError('looped sine requires an integer number of cycles')
+            zero = (0.0, 0.0, 0.0) if vector else 0.0
+            offset = generator.get('offset', zero)
+            if vector:
+                if (not isinstance(offset, (list, tuple)) or len(offset) != 3 or
+                        any(not _number(component) for component in offset)):
+                    raise ValueError('root_translation sine offset requires three finite numbers')
+                offset = tuple(float(component) for component in offset)
+            elif not _number(offset):
+                raise ValueError('scalar sine offset must be finite')
+            samples = generator.get('samples', max(5, int(math.ceil(cycles * 4)) + 1))
+            if (isinstance(samples, bool) or not isinstance(samples, int) or
+                    not int(math.ceil(cycles * 4)) + 1 <= samples <= 1024):
+                raise ValueError('sine samples must be 4 per cycle plus endpoint, up to 1024')
+            keys = []
+            phase = math.remainder(float(phase), 2.0 * math.pi)
+            for index in range(samples):
+                t = float(duration) * index / (samples - 1)
+                signal = math.sin(2.0 * math.pi * float(cycles) * index / (samples - 1) + phase)
+                if vector:
+                    value = tuple(base + amp * signal for base, amp in zip(offset, amplitude))
+                else:
+                    value = float(offset) + float(amplitude) * signal
+                invalid_value = (any(not _number(component) for component in value)
+                                 if vector else not _number(value))
+                if invalid_value:
+                    raise ValueError('sine output exceeds finite numeric range')
+                keys.append([t, value])
+            if loop:
+                keys[-1][1] = keys[0][1]
+            output.append({'target': track.get('target'), 'type': kind,
+                           'interpolation': track.get('interpolation', 'smooth'),
+                           'priority': track.get('priority', 0),
+                           'blend': track.get('blend', 'override'), 'keys': keys})
+        result = dict(clip)
+        result['tracks'] = output
+        expanded.append(result)
+    return expanded
 
 
 def _expand_path_tracks(clips):

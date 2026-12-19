@@ -20,6 +20,50 @@ destruction = load_module('roblox_destruction_v4', 'library/blender/roblox_destr
 
 
 class MotionSpecTest(unittest.TestCase):
+    def test_sine_intent_expands_to_runtime_and_blender_channels(self):
+        spec = {
+            'version': 1, 'asset': 'floating-orb', 'fps': 24,
+            'bindings': {'root': 'orb-root', 'sway': 'orb-hinge'},
+            'axes': {'sway': 'z'},
+            'preview_bindings': {'root': 'orb', 'sway': 'sway-pivot'},
+            'clips': [{'id': 'float', 'duration_s': 2.0, 'loop': True,
+                'root_motion': 'runtime', 'tracks': [
+                    {'target': 'root', 'type': 'root_translation',
+                     'generator': {'type': 'sine', 'amplitude': [0, 0, 0.22],
+                                   'cycles': 1, 'samples': 5}},
+                    {'target': 'sway', 'type': 'joint_angle',
+                     'generator': {'type': 'sine', 'amplitude': 0.4,
+                                   'cycles': 2, 'phase_rad': 1.5707963267948966,
+                                   'samples': 9}},
+                ]}],
+        }
+        compiled = motion.compile_motion(spec)
+        root, sway = compiled['clips']['float']['tracks']
+        self.assertEqual(len(root['keys']), 5)
+        self.assertEqual(root['keys'][1][1], (0.0, 0.0, 0.22))
+        self.assertEqual(root['keys'][-1][1], root['keys'][0][1])
+        self.assertAlmostEqual(sway['keys'][0][1], 0.4)
+        self.assertAlmostEqual(sway['keys'][2][1], -0.4, places=12)
+        runtime = motion.compile_mechanism(spec, spec['axes'])
+        self.assertIn('translation', runtime['clips']['float']['roots']['root'])
+        self.assertIn('sway', runtime['clips']['float']['targets'])
+        preview = motion.compile_blender_preview(spec)
+        self.assertEqual(len(preview['clips'][0]['tracks'][0]['keys']), 5)
+
+    def test_sine_generator_rejects_discontinuous_or_invalid_sampling(self):
+        def make(loop=True, cycles=1, samples=5, amplitude=0.2):
+            return {'version': 1, 'asset': 'test', 'bindings': {'root': 'root'},
+                    'clips': [{'id': 'cycle', 'duration_s': 1, 'loop': loop,
+                        'tracks': [{'target': 'root', 'type': 'root_yaw',
+                            'generator': {'type': 'sine', 'amplitude': amplitude,
+                                          'cycles': cycles, 'samples': samples}}]}]}
+        with self.assertRaisesRegex(ValueError, 'integer number of cycles'):
+            motion.compile_motion(make(cycles=1.5, samples=7))
+        with self.assertRaisesRegex(ValueError, '4 per cycle'):
+            motion.compile_motion(make(samples=4))
+        with self.assertRaisesRegex(ValueError, 'finite'):
+            motion.compile_motion(make(amplitude=float('inf')))
+
     def test_path_follow_expands_adaptively_into_runtime_root_channels(self):
         spec = {
             'version': 1, 'asset': 'mine-cart',
