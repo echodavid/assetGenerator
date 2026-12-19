@@ -371,6 +371,11 @@ function Runtime.bind(model, config, options)
         assert(type(options) == "table", "options must be a table")
         local speed = options.speed or 1
         assert(finite(speed) and speed > 0, "speed must be positive and finite")
+        local fadeTime = options.fadeTime
+        if fadeTime == nil then fadeTime = 0.2 end
+        assert(finite(fadeTime) and fadeTime >= 0 and fadeTime <= 10,
+            "fadeTime must be finite and between 0 and 10 seconds")
+        local loopStartValues = {}
         local starts, ends = {}, {}
         for target, value in pairs(clip.targets) do
             assert(joints[target], "invalid clip target: " .. tostring(target))
@@ -394,6 +399,7 @@ function Runtime.bind(model, config, options)
                     math.abs(first[2] - last[2]) <= 1e-6,
                     "loop target must span the clip and close continuously")
                 starts[target] = first[2]
+                loopStartValues[target] = values[target]
                 ends[target] = value
             else
                 assert(finite(value), "invalid clip target: " .. tostring(target))
@@ -469,6 +475,7 @@ function Runtime.bind(model, config, options)
                 effectStarts[target] = change.initial
             end
         end
+        local rootEntryTranslation, rootEntryYaw = rootOffset, rootYawOffset
         stop()
         if hasRootTracks then
             rootCarryTranslation, rootCarryYaw = rootOffset, rootYawOffset
@@ -477,15 +484,11 @@ function Runtime.bind(model, config, options)
         end
         eventFired = {}
         state = clip.initial_state or "playing"
-        if clip.loop then
-            for target, initialValue in pairs(starts) do apply(target, initialValue) end
-        end
         for target, initialValue in pairs(effectStarts) do setEffect(target, initialValue) end
-        for target, track in pairs(rootTracks) do
-            local translation = track.translation and track.translation.keys[1][2] or
-                {rootCarryTranslation.X, rootCarryTranslation.Y, rootCarryTranslation.Z}
-            local yaw = track.yaw and track.yaw.keys[1][2] or rootCarryYaw
-            applyRoot(rootBase, translation, yaw)
+        if hasRootTracks then
+            applyRoot(rootBase,
+                {rootEntryTranslation.X, rootEntryTranslation.Y, rootEntryTranslation.Z},
+                rootEntryYaw)
         end
         local elapsed, previousElapsed = 0, 0
         active = name
@@ -508,6 +511,9 @@ function Runtime.bind(model, config, options)
             end
             local t = localElapsed / clip.duration_s
             local eased = t * t * (3 - 2 * t)
+            local transitionElapsed = elapsed / speed
+            local transitionAlpha = fadeTime == 0 and 1 or math.min(1, transitionElapsed / fadeTime)
+            transitionAlpha = transitionAlpha * transitionAlpha * (3 - 2 * transitionAlpha)
             for target, finish in pairs(ends) do
                 if clip.loop then
                     local keys = clip.targets[target].keys
@@ -523,16 +529,23 @@ function Runtime.bind(model, config, options)
                             break
                         end
                     end
-                    apply(target, value)
+                    local entry = loopStartValues[target]
+                    apply(target, entry + (value - entry) * transitionAlpha)
                 else
                     apply(target, starts[target] + (finish - starts[target]) * eased)
                 end
             end
             for target, track in pairs(rootTracks) do
-                local translation = track.translation and
+                local sampledTranslation = track.translation and
                     sampleRootTrack(track.translation, localElapsed) or
                     {rootCarryTranslation.X, rootCarryTranslation.Y, rootCarryTranslation.Z}
-                local yaw = track.yaw and sampleRootTrack(track.yaw, localElapsed) or rootCarryYaw
+                local translation = {
+                    rootEntryTranslation.X + (sampledTranslation[1] - rootEntryTranslation.X) * transitionAlpha,
+                    rootEntryTranslation.Y + (sampledTranslation[2] - rootEntryTranslation.Y) * transitionAlpha,
+                    rootEntryTranslation.Z + (sampledTranslation[3] - rootEntryTranslation.Z) * transitionAlpha,
+                }
+                local sampledYaw = track.yaw and sampleRootTrack(track.yaw, localElapsed) or rootCarryYaw
+                local yaw = rootEntryYaw + (sampledYaw - rootEntryYaw) * transitionAlpha
                 applyRoot(rootBase, translation, yaw)
             end
             if clip.loop then
