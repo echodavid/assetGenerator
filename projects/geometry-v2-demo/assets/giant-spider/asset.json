@@ -767,7 +767,33 @@
       ],
       "loop_position_tolerance": 0.01,
       "loop_angle_tolerance": 0.02,
-      "root_motion_tolerance": 0.02
+      "root_motion_tolerance": 0.02,
+      "active_joints": [
+        "leg_L_0_joint_0",
+        "leg_L_0_joint_1",
+        "leg_L_0_joint_2",
+        "leg_L_1_joint_0",
+        "leg_L_1_joint_1",
+        "leg_L_1_joint_2",
+        "leg_L_2_joint_0",
+        "leg_L_2_joint_1",
+        "leg_L_2_joint_2",
+        "leg_L_3_joint_0",
+        "leg_L_3_joint_1",
+        "leg_L_3_joint_2",
+        "leg_R_0_joint_0",
+        "leg_R_0_joint_1",
+        "leg_R_0_joint_2",
+        "leg_R_1_joint_0",
+        "leg_R_1_joint_1",
+        "leg_R_1_joint_2",
+        "leg_R_2_joint_0",
+        "leg_R_2_joint_1",
+        "leg_R_2_joint_2",
+        "leg_R_3_joint_0",
+        "leg_R_3_joint_1",
+        "leg_R_3_joint_2"
+      ]
     }
   ],
   "attachments": [
