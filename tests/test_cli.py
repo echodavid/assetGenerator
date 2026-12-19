@@ -712,6 +712,13 @@ class MetadataTest(unittest.TestCase):
                 after = studio.build_inputs(asset)
             self.assertIn('library/blender/organic/helpers.py', before)
             self.assertNotEqual(before, after)
+            (asset / 'pipeline-state.json').write_text(json.dumps({
+                'build': {'inputs': after}}))
+            module.unlink()
+            with mock.patch.object(studio, 'ROOT', root):
+                after_delete = studio.build_inputs(asset)
+            self.assertEqual(after_delete['library/blender/organic/helpers.py'], 'missing')
+            self.assertNotEqual(after, after_delete)
 
 class SchemaContractTest(unittest.TestCase):
     def test_animation_manifest_contract_and_export_output_are_always_declared(self):

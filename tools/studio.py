@@ -252,24 +252,27 @@ def file_hash(path):
 
 
 def _resolve_local_module(module, roots):
-    """Return local Python files imported by a dotted module name."""
+    """Return imported local files and candidate paths that may have been deleted."""
     if not isinstance(module, str) or not re.fullmatch(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*', module):
-        return set()
+        return set(), set()
     components = module.split('.')
     matches = set()
+    candidates = set()
     for root in roots:
         base = root.joinpath(*components)
         module_file = base.with_suffix('.py')
         package_file = base / '__init__.py'
+        candidates.update((module_file.resolve(), package_file.resolve()))
         if module_file.is_file():
             matches.add(module_file.resolve())
         if package_file.is_file():
             matches.add(package_file.resolve())
         for index in range(1, len(components)):
             parent = root.joinpath(*components[:index]) / '__init__.py'
+            candidates.add(parent.resolve())
             if parent.is_file():
                 matches.add(parent.resolve())
-    return matches
+    return matches, candidates - matches
 
 
 def _source_module_dependencies(source_paths, roots):
@@ -277,13 +280,18 @@ def _source_module_dependencies(source_paths, roots):
     pending = [Path(path).resolve() for path in source_paths if Path(path).is_file()]
     visited = set()
     dependencies = set()
+    missing_candidates = set()
     dynamic_import = False
     while pending:
         path = pending.pop()
         if path in visited:
             continue
         visited.add(path)
-        tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
+        try:
+            tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
+        except SyntaxError:
+            dynamic_import = True
+            continue
         modules = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
@@ -293,6 +301,8 @@ def _source_module_dependencies(source_paths, roots):
                     dynamic_import = True
                     continue
                 modules.add(node.module or '')
+                if any(alias.name == '*' for alias in node.names):
+                    dynamic_import = True
                 modules.update((node.module + '.' + alias.name)
                                for alias in node.names
                                if node.module and alias.name != '*')
@@ -309,17 +319,22 @@ def _source_module_dependencies(source_paths, roots):
                     else:
                         dynamic_import = True
         for module in modules:
-            for dependency in _resolve_local_module(module, roots):
+            resolved, missing = _resolve_local_module(module, roots)
+            missing_candidates.update(missing)
+            for dependency in resolved:
                 if dependency not in visited:
                     pending.append(dependency)
     dependencies.update(visited - {Path(path).resolve() for path in source_paths})
-    return dependencies, dynamic_import
+    return dependencies, missing_candidates, dynamic_import
 
 
 def _build_inputs_match(recorded, current):
     """Match new scoped fingerprints against older, broader build snapshots."""
-    return (isinstance(recorded, dict) and bool(current) and
-            all(recorded.get(path) == digest for path, digest in current.items()))
+    if not isinstance(recorded, dict) or not current:
+        return False
+    return all((digest == 'missing' and path not in recorded) or
+               recorded.get(path) == digest
+               for path, digest in current.items())
 
 
 def build_inputs(directory):
@@ -336,14 +351,30 @@ def build_inputs(directory):
         paths.append(style_path)
     metadata = json.loads(metadata_path.read_text())
     project_root = directory.parent.parent.resolve()
-    dependencies, dynamic_import = _source_module_dependencies(
+    previous_inputs = {}
+    state_path = directory / 'pipeline-state.json'
+    if state_path.is_file():
+        try:
+            previous_inputs = json.loads(state_path.read_text()).get('build', {}).get('inputs', {})
+        except (OSError, ValueError, TypeError, AttributeError):
+            previous_inputs = {}
+    dependencies, missing_candidates, dynamic_import = _source_module_dependencies(
         [source], [project_root, library_root, directory.resolve()])
     if dynamic_import:
         # Unknown import expressions can select arbitrary local library modules.
         dependencies.update(path.resolve() for path in library_root.rglob('*.py'))
         dependencies.update(path.resolve() for path in project_root.rglob('*.py')
                             if 'assets' not in path.relative_to(project_root).parts)
+        for relative in previous_inputs:
+            previous_path = (root / relative).resolve()
+            if (not previous_path.is_file() and
+                    (previous_path.is_relative_to(library_root) or
+                     previous_path.is_relative_to(project_root))):
+                missing_candidates.add(previous_path)
     paths.extend(sorted(dependencies))
+    for candidate in missing_candidates:
+        if not candidate.is_file() and str(candidate.relative_to(root)) in previous_inputs:
+            paths.append(candidate)
     if metadata.get('motion_source') is not None:
         paths.append(library_root / 'motion.py')
     for dependency in metadata.get('dependencies', []):
@@ -356,8 +387,8 @@ def build_inputs(directory):
     if target:
         paths.append(root / 'config' / 'targets' / (name(target) + '.json'))
     unique_paths = {path.resolve() for path in paths}
-    return {str(path.relative_to(root)): file_hash(path)
-            for path in sorted(unique_paths) if path.is_file()}
+    return {str(path.relative_to(root)): (file_hash(path) if path.is_file() else 'missing')
+            for path in sorted(unique_paths) if path.is_relative_to(root)}
 
 def project_style(project):
     path = ROOT / 'projects' / name(project) / 'style.json'
