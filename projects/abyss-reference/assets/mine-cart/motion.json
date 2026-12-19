@@ -20,6 +20,8 @@
           "type": "path_follow",
           "forward_axis": "+Y",
           "spatial_tolerance": 0.02,
+          "speed_profile": "trapezoid",
+          "accel_fraction": 0.2,
           "max_keys": 128,
           "points": [
             [

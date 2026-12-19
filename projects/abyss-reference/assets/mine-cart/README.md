@@ -15,7 +15,7 @@ python3 tools/studio.py animate mine-cart --project abyss-reference --spec proje
 python3 tools/studio.py quality mine-cart --project abyss-reference --target roblox --force-target
 ```
 
-El track `path_follow` usa puntos Catmull-Rom en coordenadas Blender Z-up. El muestreo adaptativo respeta `spatial_tolerance` y `max_keys`, asigna tiempo por longitud aproximada y obtiene yaw desde la tangente horizontal relativa a `forward_axis`. El backend actual anima yaw y traslación del root; roll/pitch y conducción física de ruedas quedan fuera del canal. La previsualización generada en Blender es evidencia local y requiere reproducción de runtime en Studio.
+El track `path_follow` usa puntos Catmull-Rom en coordenadas Blender Z-up. El muestreo adaptativo respeta `spatial_tolerance`, `angular_tolerance` y `max_keys`, y obtiene yaw desde la tangente horizontal relativa a `forward_axis`. `rail-run` declara perfil trapezoidal para acelerar/frenar; sus 23 claves runtime mantienen el evento `arrived` en 3 s. El backend actual anima yaw y traslación del root; roll/pitch y conducción física de ruedas quedan fuera del canal. La previsualización generada en Blender es evidencia local y requiere reproducción de runtime en Studio.
 
 La escena `mine-blockout` consume su `model.blend` mediante `dependencies` y `assembly.append_blend_asset`; su build se invalida si cambia este prop. Esta escena de blockout usa el carro como geometría estática.
 

@@ -333,6 +333,70 @@ class MotionSpecTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'angular_tolerance'):
             motion.compile_path_follow(points, 2.0, angular_tolerance=0)
 
+    def test_path_follow_speed_profiles_accelerate_and_keep_timeline_events_fixed(self):
+        points = [[0, 0, 0], [0, 2, 0], [0, 10, 0]]
+        constant = motion.compile_path_follow(points, 2.0)
+        smooth = motion.compile_path_follow(points, 2.0, speed_profile='smoothstep')
+        trapezoid = motion.compile_path_follow(points, 2.0,
+                                               speed_profile='trapezoid',
+                                               accel_fraction=0.2)
+        def time_at_waypoint(path, point):
+            return next(time_s for time_s, position in path['translation_keys']
+                        if all(abs(a - b) < 1e-9 for a, b in zip(position, point)))
+        constant_mid = time_at_waypoint(constant, [0, 2, 0])
+        smooth_mid = time_at_waypoint(smooth, [0, 2, 0])
+        trapezoid_mid = time_at_waypoint(trapezoid, [0, 2, 0])
+        self.assertAlmostEqual(constant_mid, 0.4, places=6)
+        self.assertGreater(smooth_mid, constant_mid)
+        self.assertGreater(trapezoid_mid, constant_mid)
+        self.assertAlmostEqual(trapezoid_mid, 0.52, places=6)
+        self.assertEqual(smooth['translation_keys'][0][0], 0.0)
+        self.assertEqual(smooth['translation_keys'][-1][0], 2.0)
+        def segment_speed(keys, index):
+            left_t, left_p = keys[index]
+            right_t, right_p = keys[index + 1]
+            distance = math.sqrt(sum((b - a) ** 2 for a, b in zip(left_p, right_p)))
+            return distance / (right_t - left_t)
+        cruise_index = next(index for index in range(len(trapezoid['translation_keys']) - 1)
+                            if trapezoid['translation_keys'][index][0] <= 1.0 <=
+                            trapezoid['translation_keys'][index + 1][0])
+        self.assertLess(segment_speed(trapezoid['translation_keys'], 0),
+                        segment_speed(trapezoid['translation_keys'], cruise_index) * 0.25)
+        self.assertLess(segment_speed(trapezoid['translation_keys'], -2),
+                        segment_speed(trapezoid['translation_keys'], cruise_index) * 0.25)
+        def expected_trapezoid_distance(time_fraction, accel=.2):
+            if time_fraction < accel:
+                return 0.5 * time_fraction ** 2 / (accel * (1 - accel))
+            if time_fraction <= 1 - accel:
+                return (time_fraction - 0.5 * accel) / (1 - accel)
+            return 1 - 0.5 * (1 - time_fraction) ** 2 / (accel * (1 - accel))
+        def runtime_y(time_s):
+            keys = trapezoid['translation_keys']
+            for (left_t, left_p), (right_t, right_p) in zip(keys, keys[1:]):
+                if time_s <= right_t:
+                    alpha = (time_s - left_t) / (right_t - left_t)
+                    return left_p[1] + (right_p[1] - left_p[1]) * alpha
+            return keys[-1][1][1]
+        max_profile_error = max(abs(runtime_y(step / 100 * 2) -
+                                    10 * expected_trapezoid_distance(step / 100))
+                                for step in range(101))
+        self.assertLessEqual(max_profile_error, 0.021)
+        spec = {'version': 1, 'asset': 'cart', 'bindings': {'root': 'cart-root'},
+            'clips': [{'id': 'drive', 'duration_s': 2.0, 'root_motion': 'runtime',
+                'tracks': [{'target': 'root', 'type': 'path_follow', 'points': points,
+                            'speed_profile': 'trapezoid', 'accel_fraction': 0.2}],
+                'events': [{'id': 'arrival', 'time_s': 1.8,
+                            'type': 'state', 'value': 'arrived'}]}]}
+        compiled = motion.compile_motion(spec)['clips']['drive']
+        self.assertEqual(compiled['events'][0]['time_s'], 1.8)
+        self.assertEqual(compiled['duration_s'], 2.0)
+        with self.assertRaisesRegex(ValueError, 'accel_fraction requires'):
+            motion.compile_motion({'version': 1, 'asset': 'cart',
+                'bindings': {'root': 'cart-root'}, 'clips': [{
+                    'id': 'drive', 'duration_s': 2.0, 'root_motion': 'runtime',
+                    'tracks': [{'target': 'root', 'type': 'path_follow',
+                                'points': points, 'accel_fraction': 0.3}]}]})
+
     def test_root_yaw_composes_with_root_translation_and_previews_on_blender_z(self):
         spec = {
             'version': 1, 'asset': 'turning-platform',

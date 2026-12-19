@@ -4,6 +4,7 @@ Times are seconds; numeric joint angles use radians and displacements use the
 asset's declared units. Bindings map semantic targets to backend identities.
 """
 import copy
+import bisect
 import math
 import re
 
@@ -461,14 +462,20 @@ def _expand_path_tracks(clips):
                 output.append(track)
                 continue
             if set(track) - {'target', 'type', 'points', 'forward_axis', 'spatial_tolerance',
-                             'angular_tolerance', 'max_keys', 'priority', 'blend'}:
+                             'angular_tolerance', 'speed_profile', 'accel_fraction',
+                             'max_keys', 'priority', 'blend'}:
                 raise ValueError('path_follow has unsupported fields')
             if track.get('priority', 0) != 0 or track.get('blend', 'override') != 'override':
                 raise ValueError('path_follow currently requires priority 0 and override blend')
+            if ('accel_fraction' in track and
+                    track.get('speed_profile', 'constant') != 'trapezoid'):
+                raise ValueError('path accel_fraction requires speed_profile trapezoid')
             path = compile_path_follow(
                 track.get('points'), clip.get('duration_s'),
                 spatial_tolerance=track.get('spatial_tolerance', 0.02),
                 angular_tolerance=track.get('angular_tolerance', 0.08),
+                speed_profile=track.get('speed_profile', 'constant'),
+                accel_fraction=track.get('accel_fraction', 0.2),
                 loop=clip.get('loop', False), max_keys=track.get('max_keys', 256),
                 forward_axis=track.get('forward_axis', '+X'))
             if path['sample_count'] < 2:
@@ -541,7 +548,8 @@ def events_between(compiled, clip_id, start_s, end_s):
 
 def compile_path_follow(points, duration_s, spatial_tolerance=0.02,
                         loop=False, max_keys=256, forward_axis='+X',
-                        angular_tolerance=0.08):
+                        angular_tolerance=0.08, speed_profile='constant',
+                        accel_fraction=0.2):
     """Sample a Catmull-Rom path into root translation and tangent yaw tracks.
 
     Points use Blender world coordinates and asset units. The generated MotionSpec
@@ -551,6 +559,8 @@ def compile_path_follow(points, duration_s, spatial_tolerance=0.02,
     currently supported by the Roblox root backend. Loop paths require coincident
     endpoints and matching endpoint tangent. ``angular_tolerance`` bounds the
     tangent-yaw interpolation error in radians, independently of chord error.
+    ``speed_profile`` maps normalized path distance to time as constant speed,
+    smoothstep start/stop, or a trapezoidal acceleration profile.
     """
     if (not isinstance(points, (list, tuple)) or not 2 <= len(points) <= 128 or
             any(not isinstance(point, (list, tuple)) or len(point) != 3 or
@@ -562,6 +572,10 @@ def compile_path_follow(points, duration_s, spatial_tolerance=0.02,
         raise ValueError('path spatial_tolerance must be finite and positive')
     if not _number(angular_tolerance) or not 0 < angular_tolerance <= math.pi:
         raise ValueError('path angular_tolerance must be finite and in (0, pi]')
+    if speed_profile not in ('constant', 'smoothstep', 'trapezoid'):
+        raise ValueError('path speed_profile must be constant, smoothstep or trapezoid')
+    if (not _number(accel_fraction) or not 0 < accel_fraction <= 0.5):
+        raise ValueError('path accel_fraction must be finite and in (0, 0.5]')
     if isinstance(loop, bool) is False:
         raise ValueError('path loop must be boolean')
     if isinstance(max_keys, bool) or not isinstance(max_keys, int) or not 2 <= max_keys <= 256:
@@ -656,32 +670,125 @@ def compile_path_follow(points, duration_s, spatial_tolerance=0.02,
     total_length = cumulative[-1]
     if total_length <= 1e-10:
         raise ValueError('path length must be positive')
-    keys = []
-    for (position, _), yaw, distance in zip(sampled, yaw_values, cumulative):
-        time_s = duration_s * distance / total_length
-        keys.append((time_s, position, yaw))
-    keys[0] = (0.0, keys[0][1], keys[0][2])
-    keys[-1] = (float(duration_s), keys[-1][1], keys[-1][2])
+
+    def distance_to_time(distance_fraction):
+        if speed_profile == 'constant':
+            return distance_fraction
+        if speed_profile == 'smoothstep':
+            low, high = 0.0, 1.0
+            for _ in range(48):
+                middle = (low + high) * 0.5
+                travelled = middle * middle * (3.0 - 2.0 * middle)
+                if travelled < distance_fraction:
+                    low = middle
+                else:
+                    high = middle
+            return (low + high) * 0.5
+        accel_distance = 0.5 * accel_fraction / (1.0 - accel_fraction)
+        if distance_fraction < accel_distance:
+            return math.sqrt(2.0 * distance_fraction * accel_fraction *
+                             (1.0 - accel_fraction))
+        if distance_fraction <= 1.0 - accel_distance:
+            return distance_fraction * (1.0 - accel_fraction) + 0.5 * accel_fraction
+        return 1.0 - math.sqrt(2.0 * (1.0 - distance_fraction) * accel_fraction *
+                               (1.0 - accel_fraction))
+
+    def time_to_distance(time_fraction):
+        if speed_profile == 'constant':
+            return time_fraction
+        if speed_profile == 'smoothstep':
+            return time_fraction * time_fraction * (3.0 - 2.0 * time_fraction)
+        if time_fraction < accel_fraction:
+            return 0.5 * time_fraction * time_fraction / (accel_fraction * (1.0 - accel_fraction))
+        if time_fraction <= 1.0 - accel_fraction:
+            return (time_fraction - 0.5 * accel_fraction) / (1.0 - accel_fraction)
+        remaining = 1.0 - time_fraction
+        return 1.0 - 0.5 * remaining * remaining / (accel_fraction * (1.0 - accel_fraction))
+
+    def state_at_time(time_s):
+        distance = total_length * time_to_distance(time_s / duration_s)
+        index = bisect.bisect_left(cumulative, distance)
+        if index <= 0:
+            return sampled[0][0], yaw_values[0]
+        if index >= len(cumulative):
+            return sampled[-1][0], yaw_values[-1]
+        left_distance, right_distance = cumulative[index - 1], cumulative[index]
+        while right_distance <= left_distance and index + 1 < len(cumulative):
+            index += 1
+            right_distance = cumulative[index]
+        if right_distance <= left_distance:
+            return sampled[index][0], yaw_values[index]
+        alpha = min(1.0, max(0.0, (distance - left_distance) /
+                             (right_distance - left_distance)))
+        position = tuple(a + (b - a) * alpha
+                         for a, b in zip(sampled[index - 1][0], sampled[index][0]))
+        yaw = yaw_values[index - 1] + (yaw_values[index] - yaw_values[index - 1]) * alpha
+        return position, yaw
+
+    # Keep geometric/angular keys as breakpoints, then refine in time. The second
+    # pass is essential for eased profiles: otherwise linear runtime interpolation
+    # gives a nonzero launch/arrival speed even when the authored profile starts at 0.
+    breakpoints = sorted(set(float(duration_s) * distance_to_time(distance / total_length)
+                             for distance in cumulative))
+    if not breakpoints or breakpoints[0] != 0.0:
+        breakpoints.insert(0, 0.0)
+    if breakpoints[-1] != float(duration_s):
+        breakpoints.append(float(duration_s))
+    keys = [(breakpoints[0], state_at_time(breakpoints[0]))]
+    for start_time, end_time in zip(breakpoints, breakpoints[1:]):
+        left = (start_time, state_at_time(start_time))
+        right = (end_time, state_at_time(end_time))
+        stack = [(left, right)]
+        accepted = []
+        while stack:
+            a, b = stack.pop()
+            spatial_errors, angular_errors = [], []
+            for fraction in (0.25, 0.5, 0.75):
+                time_s = a[0] + (b[0] - a[0]) * fraction
+                position, yaw = state_at_time(time_s)
+                chord = tuple(first + (second - first) * fraction
+                              for first, second in zip(a[1][0], b[1][0]))
+                spatial_errors.append(math.sqrt(sum((actual - linear) ** 2
+                                                    for actual, linear in zip(position, chord))))
+                angular_errors.append(abs(yaw - (a[1][1] +
+                                                  (b[1][1] - a[1][1]) * fraction)))
+            if (max(spatial_errors) > spatial_tolerance or
+                    max(angular_errors) > angular_tolerance):
+                middle_time = (a[0] + b[0]) * 0.5
+                middle = (middle_time, state_at_time(middle_time))
+                if len(keys) + len(accepted) + len(stack) + 2 >= max_keys:
+                    raise ValueError('adaptive path sampling exceeds max_keys; increase tolerance')
+                stack.append((middle, b))
+                stack.append((a, middle))
+            else:
+                accepted.append(b)
+        keys.extend(sorted(accepted, key=lambda item: item[0]))
+    if len(keys) > max_keys:
+        raise ValueError('adaptive path sampling exceeds max_keys; increase tolerance')
+    keys[0] = (0.0, state_at_time(0.0))
+    keys[-1] = (float(duration_s), state_at_time(float(duration_s)))
     return {
         'duration_s': float(duration_s), 'loop': loop,
         'interpolation': 'linear', 'sample_count': len(keys),
         'spatial_tolerance': float(spatial_tolerance),
-        'translation_keys': [[t, list(position)] for t, position, _ in keys],
-        'yaw_keys': [[t, yaw] for t, _, yaw in keys],
+        'translation_keys': [[t, list(state[0])] for t, state in keys],
+        'yaw_keys': [[t, state[1]] for t, state in keys],
         'root_motion': 'runtime',
     }
 
 
 def make_path_follow_clip(clip_id, target, points, duration_s,
                           spatial_tolerance=0.02, loop=False, max_keys=256,
-                          forward_axis='+X', angular_tolerance=0.08):
+                          forward_axis='+X', angular_tolerance=0.08,
+                          speed_profile='constant', accel_fraction=0.2):
     """Return one root-motion clip ready to append to a MotionSpec document."""
     if not isinstance(clip_id, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', clip_id):
         raise ValueError('path clip_id must be lowercase kebab-case')
     if not isinstance(target, str) or not target:
         raise ValueError('path target must be a nonempty semantic binding')
     path = compile_path_follow(points, duration_s, spatial_tolerance, loop, max_keys,
-                               forward_axis, angular_tolerance)
+                               forward_axis, angular_tolerance, speed_profile,
+                               accel_fraction)
     return {
         'id': clip_id, 'duration_s': path['duration_s'], 'loop': path['loop'],
         'root_motion': path['root_motion'],
