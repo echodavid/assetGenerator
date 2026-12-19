@@ -299,6 +299,18 @@ function Runtime.bind(model, config, options)
         eventFired[eventKey] = true
         return true
     end
+    local function connectActiveStep()
+        connection = RunService.PreSimulation:Connect(function(dt)
+            local step, clipName = activeStep, active
+            if not step then return end
+            local ok, failure = pcall(step, dt)
+            if not ok then
+                stop()
+                state = "error"
+                warn("AssetGenerator mechanism runtime failed for " .. tostring(clipName) .. ": " .. tostring(failure))
+            end
+        end)
+    end
     function controller:Stop()
         assert(not destroyed, "controller destroyed")
         local wasActive = active ~= nil
@@ -316,7 +328,7 @@ function Runtime.bind(model, config, options)
         assert(not destroyed, "controller destroyed")
         if not active or not paused then return false end
         paused = false
-        connection = RunService.PreSimulation:Connect(activeStep)
+        connectActiveStep()
         return true
     end
     function controller:Play(name, options)
@@ -517,7 +529,7 @@ function Runtime.bind(model, config, options)
                 if not clip.loop then stop() end
             end
         end
-        connection = RunService.PreSimulation:Connect(activeStep)
+        connectActiveStep()
     end
     function controller:GetState() return state, active, paused end
     function controller:Reset()
