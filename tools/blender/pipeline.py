@@ -5558,7 +5558,21 @@ elif command == 'render':
         for obj, previous in render_states.items():
             obj.hide_render = previous
     motion_sheet_report = {'status': 'not_applicable', 'frames': []}
-    declared_motion_clips = render_metadata.get('fbx_clips', [])
+    fbx_motion_clips = render_metadata.get('fbx_clips', [])
+    motion_preview = render_metadata.get('motion_preview', {})
+    preview_clips = motion_preview.get('clips', []) if isinstance(motion_preview, dict) else []
+    preview_ids = {clip.get('id') for clip in preview_clips if isinstance(clip, dict)}
+    # MotionSpec previews include runtime-only channels such as root yaw, which
+    # are deliberately absent from fbx_clips. Use their named Blender Actions
+    # for the motion sheet, and avoid rendering a second copy when a skeletal
+    # preview also has an FBX declaration.
+    declared_motion_clips = [clip for clip in fbx_motion_clips
+                             if clip.get('name') not in preview_ids]
+    declared_motion_clips.extend({
+        'name': clip['id'], 'start': clip['start'], 'end': clip['end'],
+        'action': clip.get('actions'),
+    } for clip in preview_clips if isinstance(clip, dict) and
+        all(key in clip for key in ('id', 'start', 'end')))
     motion_frame_requests = []
     if declared_motion_clips:
         for clip in declared_motion_clips:

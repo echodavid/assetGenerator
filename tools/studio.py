@@ -58,6 +58,8 @@ def operation_outputs(directory, operation):
         deformation_check = metadata.get('deformation_check')
         has_motion_frames = (
             bool(metadata.get('fbx_clips')) or
+            isinstance(metadata.get('motion_preview'), dict) and
+            bool(metadata['motion_preview'].get('clips')) or
             isinstance(motion_check, dict) and bool(motion_check.get('frames')) or
             isinstance(skinning_check, dict) and
             isinstance(skinning_check.get('pose_check'), dict) and
