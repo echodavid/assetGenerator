@@ -46,7 +46,8 @@ for i in range(8):
         for segment in segments:
             segment.data.materials.append(metal)
             for face in segment.data.polygons: face.use_smooth=True
-        oscillate_joints(joints,[.09,.14,.18],phases=[i/8]*3,period=24,axis='Z')
+        phases=[i/8 + joint_index*.08 for joint_index in range(len(joints))]
+        oscillate_joints(joints,[.09,.14,.18],phases=phases,period=24,axis='Z')
         for joint in joints:
             action_name='jellyfish_wave_'+joint.name
             joint.animation_data.action.name=action_name
