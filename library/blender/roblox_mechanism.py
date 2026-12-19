@@ -269,7 +269,7 @@ function Runtime.bind(model, config, options)
         assert(not destroyed, "controller destroyed")
         if not active or not paused then return false end
         paused = false
-        connection = RunService.Heartbeat:Connect(activeStep)
+        connection = RunService.PreSimulation:Connect(activeStep)
         return true
     end
     function controller:Play(name, options)
@@ -467,7 +467,7 @@ function Runtime.bind(model, config, options)
                 if not clip.loop then stop() end
             end
         end
-        connection = RunService.Heartbeat:Connect(activeStep)
+        connection = RunService.PreSimulation:Connect(activeStep)
     end
     function controller:GetState() return state, active, paused end
     function controller:Reset()
