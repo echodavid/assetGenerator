@@ -69,7 +69,9 @@
         {"type": "object", "required": ["id", "time_s", "type", "target", "value"],
          "properties": {"id": {"type": "string", "minLength": 1}, "time_s": {"type": "number", "minimum": 0}, "type": {"const": "effect_state"}, "target": {"type": "string", "minLength": 1}, "value": {"type": "boolean"}}, "additionalProperties": false},
         {"type": "object", "required": ["id", "time_s", "type", "value"],
-         "properties": {"id": {"type": "string", "minLength": 1}, "time_s": {"type": "number", "minimum": 0}, "type": {"const": "state"}, "value": {"type": "string", "minLength": 1}}, "additionalProperties": false}
+         "properties": {"id": {"type": "string", "minLength": 1}, "time_s": {"type": "number", "minimum": 0}, "type": {"const": "state"}, "value": {"type": "string", "minLength": 1}}, "additionalProperties": false},
+        {"type": "object", "required": ["id", "time_s", "type", "name"],
+         "properties": {"id": {"type": "string", "minLength": 1}, "time_s": {"type": "number", "minimum": 0}, "type": {"const": "marker"}, "name": {"type": "string", "minLength": 1}}, "additionalProperties": false}
       ]
     }
   },

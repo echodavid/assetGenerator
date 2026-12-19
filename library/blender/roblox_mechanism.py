@@ -80,6 +80,9 @@ function Runtime.bind(model, config, options)
     assert(model and model:IsA("Model"), "model must be a Model")
     options = options or {}
     assert(type(options) == "table", "options must be a table")
+    assert(options.onMarker == nil or type(options.onMarker) == "function",
+        "onMarker must be a callback function")
+    local onMarker = options.onMarker
     assert(type(config) == "table" and type(config.joints) == "table" and
         type(config.effects) == "table" and type(config.clips) == "table" and
         (config.roots == nil or type(config.roots) == "table"),
@@ -606,12 +609,18 @@ function Runtime.bind(model, config, options)
                         if previousElapsed == 0 and occurrence == 0 then crossed = true end
                         if crossed then
                             if event.type == "effect_state" then setEffect(event.target, event.value)
-                            elseif event.type == "state" then state = event.value end
+                            elseif event.type == "state" then state = event.value
+                            elseif event.type == "marker" and onMarker then
+                                task.spawn(onMarker, event.name, clipName, event)
+                            end
                         end
                     end
                 elseif elapsed >= event.time_s and dispatch(name, event.id or index) then
                     if event.type == "effect_state" then setEffect(event.target, event.value)
-                    elseif event.type == "state" then state = event.value end
+                    elseif event.type == "state" then state = event.value
+                    elseif event.type == "marker" and onMarker then
+                        task.spawn(onMarker, event.name, clipName, event)
+                    end
                 end
             end
             if t >= 1 then

@@ -1484,3 +1484,6 @@
 
 
 - V4 — previews continuos: el render de Blender ahora exporta cuadros consecutivos de cada clip declarado y codifica `motion-preview-<clip>.mp4` a 24 fps/256 px con ffmpeg. Para la escena del pabellón usa el rango horneado del `motion_check` (90 cuadros). `quality` pasó en puerta (3 MP4), bípedo (6), pabellón (1) y medusa (2); ffprobe confirma 24 fps y duraciones/cuadros esperados. Revisé visualmente las cuatro hojas de movimiento, dejé reviews `current`, copié evidencia a `evidence/` y actualicé el README. Es playback renderizado desde Blender, no una validación de Roblox Studio.
+
+
+- V4 — eventos para integrar marcadores: MotionSpec/schema/compiler aceptan `marker` con nombre estable. El runtime Roblox opcional `onMarker(marker, clip, event)` notifica marcadores en clips one-shot y loops mediante `task.spawn`; el JSON solo porta datos y no ejecuta código. Se añadieron checks de contrato para validación, repetición por ciclo y módulo generado; `tests/test_motion.py` pasa 9/9, validación Draft 2020-12 y `py_compile` pasan. Regeneré `industrial-door`; build/validate/render/export y revisión visual están `current`, y su ModuleScript exportado incluye la API. El callback aún necesita reproducción en Studio.

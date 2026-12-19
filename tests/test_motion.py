@@ -110,8 +110,30 @@ class MotionSpecTest(unittest.TestCase):
         }, {})
         self.assertEqual(result['clips']['finished']['events'][0]['type'], 'state')
 
+    def test_marker_events_compile_and_repeat_for_loop_cycles(self):
+        spec = {
+            'version': 1, 'asset': 'door', 'bindings': {},
+            'clips': [{'id': 'open', 'duration_s': 1, 'loop': True, 'events': [
+                {'id': 'impact', 'time_s': 0.5, 'type': 'marker', 'name': 'latch-click'},
+            ]}],
+        }
+        result = motion.compile_mechanism(spec, {})
+        marker = result['clips']['open']['events'][0]
+        self.assertEqual(marker['name'], 'latch-click')
+        self.assertEqual([event['occurrence_s'] for event in
+                          motion.events_between(motion.compile_motion(spec), 'open', 0, 2)],
+                         [0.5, 1.5])
+
+    def test_runtime_exposes_nonblocking_marker_callback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'mechanism.luau'
+            mechanism.generate_mechanism_runtime(path)
+            source = path.read_text()
+        self.assertIn('options.onMarker == nil or type(options.onMarker) == "function"', source)
+        self.assertEqual(source.count('task.spawn(onMarker, event.name, clipName, event)'), 2)
+
     def test_rejects_unsupported_event_without_partial_runtime(self):
-        with self.assertRaisesRegex(ValueError, 'supports effect_state and state'):
+        with self.assertRaisesRegex(ValueError, 'unsupported event type'):
             motion.compile_mechanism({
                 'version': 1, 'asset': 'door', 'bindings': {},
                 'clips': [{'id': 'open', 'duration_s': 1, 'events': [

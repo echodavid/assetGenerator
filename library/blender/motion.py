@@ -93,8 +93,20 @@ def compile_motion(spec):
             eid, t, kind = event.get('id'), event.get('time_s'), event.get('type')
             if not isinstance(eid, str) or not eid or eid in event_ids or not _number(t) or not 0 <= t <= duration or not isinstance(kind, str) or not kind:
                 raise ValueError('event requires unique id, valid time and type')
-            if 'target' in event and event['target'] not in bindings:
-                raise ValueError('event target is unbound')
+            if kind == 'effect_state':
+                if (set(event) != {'id', 'time_s', 'type', 'target', 'value'} or
+                        event['target'] not in bindings or type(event['value']) is not bool):
+                    raise ValueError('effect_state event requires a bound target and boolean value')
+            elif kind == 'state':
+                if (set(event) != {'id', 'time_s', 'type', 'value'} or
+                        not isinstance(event['value'], str) or not event['value']):
+                    raise ValueError('state event requires a nonempty string value')
+            elif kind == 'marker':
+                if (set(event) != {'id', 'time_s', 'type', 'name'} or
+                        not isinstance(event['name'], str) or not event['name'].strip()):
+                    raise ValueError('marker event requires a nonempty name')
+            else:
+                raise ValueError('unsupported event type: ' + kind)
             event_ids.add(eid)
             normalized_events.append(dict(event))
         normalized.sort(key=lambda x: (x['priority'], x['target'], x['type']))
@@ -303,8 +315,12 @@ def compile_mechanism(spec, axes):
             elif event['type'] == 'state':
                 if 'target' in event or not isinstance(event.get('value'), str) or not event['value']:
                     raise ValueError('state events require a nonempty value and no target')
+            elif event['type'] == 'marker':
+                if (set(event) != {'id', 'time_s', 'type', 'name'} or
+                        not isinstance(event.get('name'), str) or not event['name'].strip()):
+                    raise ValueError('marker events require a nonempty name')
             else:
-                raise ValueError('runtime event backend supports effect_state and state events only')
+                raise ValueError('runtime event backend supports effect_state, state and marker events')
             event_ids.add(event['id'])
         if clip['root_motion'] == 'runtime' and not roots:
             raise ValueError('root_motion runtime requires a root transform track: ' + name)
