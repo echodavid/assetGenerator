@@ -13,7 +13,7 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 - Ejecuta `roblox-assembly.luau` antes de vincular `motion-runtime.luau`; aplica `roblox-effects.luau` antes de `Runtime.bind`.
 - Carga `motion-runtime.json`, enlaza el Motor6D `door-hinge` y la luz `ag-3ad5cbcec127af811baa0282::door_warning`.
 - Reproduce `open` → `close` al menos dos veces; invierte `open` a mitad de recorrido con `close` y confirma que continúa desde el ángulo actual.
-- Reproduce `warning-cycle` durante cinco ciclos y confirma los cuatro pulsos por ciclo; detén y reinicia el controlador para comprobar que los eventos vuelven a dispararse una vez por ocurrencia.
+- Con la hoja cerrada, reproduce `warning-cycle` durante cinco ciclos y confirma la oscilación simétrica de ±0.02 rad y los cuatro pulsos de luz por ciclo; detén y reinicia para comprobar una ejecución por ocurrencia.
 - Alterna `SetMasterEnabled(false/true)` mientras la luz está solicitada ON y mientras está OFF. Al restaurar el master, conserva la solicitud lógica previa.
 - Comprueba alineación del pivote, no intersección con el marco, estados finales, `Reset()` y `Destroy()` sin conexiones/propiedades residuales.
 
