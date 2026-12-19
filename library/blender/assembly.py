@@ -6,6 +6,8 @@ orientación; esto no crea articulaciones físicas.
 """
 import math
 import os
+import json
+import re
 
 import bpy
 from mathutils import Matrix, Vector
@@ -152,6 +154,16 @@ def append_blend_asset(name, filepath, location=(0, 0, 0),
     filepath = os.path.abspath(os.fspath(filepath))
     if not filepath.lower().endswith('.blend') or not os.path.isfile(filepath):
         raise ValueError('filepath debe apuntar a un archivo .blend existente')
+    source_manifest = None
+    manifest_path = os.path.join(os.path.dirname(filepath), 'asset.json')
+    if os.path.isfile(manifest_path):
+        try:
+            with open(manifest_path, 'r', encoding='utf-8') as manifest_file:
+                source_manifest = json.load(manifest_file)
+        except (OSError, ValueError) as exc:
+            raise ValueError('No se pudo leer el asset.json del asset ensamblado: {}'.format(exc))
+        if not isinstance(source_manifest, dict) or not isinstance(source_manifest.get('id'), str):
+            raise ValueError('El asset.json del asset ensamblado requiere un id válido')
     for label, values in (('location', location), ('rotation', rotation)):
         if (not isinstance(values, (tuple, list)) or len(values) != 3 or
                 any(isinstance(value, bool) or not isinstance(value, (int, float)) or
@@ -207,6 +219,26 @@ def append_blend_asset(name, filepath, location=(0, 0, 0),
                 obj.matrix_basis = original_world[obj]
         root['source_blend'] = os.path.basename(filepath)
         root['appended_object_count'] = len(imported)
+        root['instance_location'] = [float(value) for value in location]
+        root['instance_rotation'] = [float(value) for value in rotation]
+        root['instance_scale'] = float(scale)
+        if source_manifest is not None:
+            root['source_asset'] = source_manifest['id']
+            root['scene_instance_id'] = name
+            source_topology = {}
+            topology = source_manifest.get('topology_validation', {})
+            surface_policy = topology.get('surface_policy') if isinstance(topology, dict) else None
+            if surface_policy in ('solid', 'open'):
+                root['surface_policy'] = surface_policy
+            for part in source_manifest.get('parts', []):
+                if not isinstance(part, dict) or not isinstance(part.get('id'), str):
+                    continue
+                policy = part.get('topology_validation', {})
+                if isinstance(policy, dict) and policy.get('surface_policy') in ('solid', 'open'):
+                    source_topology[name + '__' + part['id']] = policy['surface_policy']
+            if source_topology:
+                root['source_topology_policies'] = json.dumps(source_topology, sort_keys=True)
+            root['source_approval'] = source_manifest.get('approval', 'draft')
         bpy.context.view_layer.update()
         return root, imported
     except Exception:
@@ -217,6 +249,80 @@ def append_blend_asset(name, filepath, location=(0, 0, 0),
         if root is not None:
             bpy.data.objects.remove(root, do_unlink=True)
         raise
+
+
+def append_scene_instances(instances, assets_directory, unit_scale_m=1.0,
+                           collection=None):
+    """Append reusable scene assets from JSON-native transforms in metres.
+
+    Each row requires a stable `id` and an `asset` directory name. Optional
+    `location_m`, `rotation_rad`, `scale`, and `role` are applied to the root.
+    Returns an id-to-(root, objects) mapping for scene-specific styling.
+    """
+    if not isinstance(instances, list):
+        raise ValueError('scene_instances debe ser una lista')
+    if (isinstance(unit_scale_m, bool) or not isinstance(unit_scale_m, (int, float)) or
+            not math.isfinite(unit_scale_m) or unit_scale_m <= 0):
+        raise ValueError('unit_scale_m debe ser positivo y finito')
+    assets_directory = os.path.abspath(os.fspath(assets_directory))
+    result = {}
+    for row in instances:
+        if not isinstance(row, dict):
+            raise ValueError('Cada scene_instance debe ser un objeto')
+        identifier = row.get('id')
+        asset_id = row.get('asset')
+        if (not isinstance(identifier, str) or not identifier or
+                not isinstance(asset_id, str) or not asset_id):
+            raise ValueError('Cada scene_instance requiere id y asset')
+        if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', asset_id):
+            raise ValueError('scene_instance {}.asset debe ser un id slug'.format(identifier))
+        if identifier in result:
+            raise ValueError('scene_instance id duplicado: ' + identifier)
+        location_m = row.get('location_m', (0, 0, 0))
+        rotation = row.get('rotation_rad', (0, 0, 0))
+        for label, values in (('location_m', location_m), ('rotation_rad', rotation)):
+            if (not isinstance(values, (tuple, list)) or len(values) != 3 or
+                    any(isinstance(value, bool) or not isinstance(value, (int, float)) or
+                        not math.isfinite(value) for value in values)):
+                raise ValueError('scene_instance {}.{} requiere tres números finitos'.format(
+                    identifier, label))
+        scale = row.get('scale', 1.0)
+        if (isinstance(scale, bool) or not isinstance(scale, (int, float)) or
+                not math.isfinite(scale) or scale <= 0):
+            raise ValueError('scene_instance {}.scale debe ser positivo y finito'.format(identifier))
+        role = row.get('role')
+        if role is not None and (not isinstance(role, str) or not role):
+            raise ValueError('scene_instance {}.role debe ser texto no vacío'.format(identifier))
+        filepath = os.path.join(assets_directory, asset_id, 'model.blend')
+        manifest_path = os.path.join(assets_directory, asset_id, 'asset.json')
+        source_manifest = None
+        if os.path.isfile(manifest_path):
+            try:
+                with open(manifest_path, 'r', encoding='utf-8') as manifest_file:
+                    source_manifest = json.load(manifest_file)
+            except (OSError, ValueError) as exc:
+                raise ValueError('scene_instance {} no puede leer el manifest: {}'.format(
+                    identifier, exc))
+            if not isinstance(source_manifest, dict) or source_manifest.get('id') != asset_id:
+                raise ValueError('scene_instance {} apunta al asset {}, manifest ausente o con ID distinto'.format(
+                    identifier, asset_id))
+        root, objects = append_blend_asset(
+            identifier, filepath,
+            location=tuple(float(value) / float(unit_scale_m) for value in location_m),
+            rotation=tuple(float(value) for value in rotation),
+            scale=float(scale), collection=collection)
+        root['source_asset'] = asset_id
+        root['scene_instance_id'] = identifier
+        root['scene_instance_role'] = role or 'prop'
+        root['scene_instance_location_m'] = [float(value) for value in location_m]
+        root['scene_instance_rotation_rad'] = [float(value) for value in rotation]
+        root['scene_instance_scale'] = float(scale)
+        if source_manifest is not None:
+            root['source_approval'] = source_manifest.get('approval', 'draft')
+        else:
+            root['source_approval'] = 'unknown'
+        result[identifier] = (root, objects)
+    return result
 
 
 def connect_at_offset(child, child_anchor, target_anchor, offset=(0, 0, 0)):

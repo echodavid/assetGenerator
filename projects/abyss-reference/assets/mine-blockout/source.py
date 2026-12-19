@@ -1,6 +1,8 @@
 """Editable mine circulation blockout; metres, Z up, entrance at negative Y."""
 import bpy
-from assembly import append_blend_asset
+from assembly import append_scene_instances
+from materials import palette_material
+from roblox_effects import add_roblox_light, mark_roblox_neon
 
 
 def material(name, color):
@@ -21,12 +23,16 @@ def box(name, location, size, mat):
     obj.dimensions = tuple(v * scale for v in size)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     obj.data.materials.append(mat)
+    obj['surface_policy'] = 'solid'
     return obj
 
-rock = material('blockout_rock', (0.26, 0.235, 0.20))
-ground = material('blockout_ground', (0.32, 0.28, 0.23))
-wood = material('blockout_support', (0.20, 0.12, 0.065))
-metal = material('mine_rail_iron', (0.12, 0.13, 0.13))
+rock = palette_material('Faceted mine basalt', 'secondary', STYLE['palette'], roughness=0.94)
+ground = palette_material('Mine path slate', 'light', STYLE['palette'], roughness=0.9)
+wood = palette_material('Mine timber', 'wood', STYLE['palette'], roughness=0.88)
+metal = palette_material('Mine iron', 'iron', STYLE['palette'], roughness=0.62, metallic=0.45)
+ore = palette_material('Abyss crystal', 'ore', STYLE['palette'], roughness=0.28, metallic=0.18)
+scene_assets = append_scene_instances(
+    METADATA['scene_instances'], ASSET_DIR.parent, METADATA['unit_scale_m'])
 # Continuous 4 m wide corridor leads into an 8 m wide chamber.
 box('corridor_floor', (0, -5, -0.15), (4.8, 12, 0.3), ground)
 box('chamber_floor', (0, 5, -0.15), (10, 8, 0.3), ground)
@@ -37,10 +43,7 @@ for side in (-1, 1):
 box('tunnel_roof', (0, -4, 4.15), (5, 14, 0.3), rock)
 box('chamber_roof', (0, 5, 4.15), (10, 8, 0.3), rock)
 box('chamber_end', (0, 8.8, 2), (10, 0.4, 4), rock)
-for index, y in enumerate((-10, -7, -4, -1)):
-    for side in (-1, 1):
-        box('support_%d_%d' % (index, side), (side * 2.02, y, 1.85), (0.22, 0.25, 3.7), wood)
-    box('support_%d_lintel' % index, (0, y, 3.8), (4.25, 0.25, 0.2), wood)
+
 
 # Functional entry gate: fixed frame, separate leaf and a vertical hinge Empty.
 gate_y = -10.72
@@ -65,10 +68,42 @@ leaf_world = leaf.matrix_world.copy()
 leaf.parent = hinge
 leaf.matrix_world = leaf_world
 
-# Reused authored mine-cart prop, kept beside the central walking line.
-cart_scale = 1 / METADATA['unit_scale_m']
-append_blend_asset('ore_cart', ASSET_DIR.parent / 'mine-cart' / 'model.blend',
-                   location=(-3.1 * cart_scale, 5.1 * cart_scale, 0))
+# Reused modular assets are placed by the JSON scene plan above.
+bench_root, bench_parts = scene_assets['maintenance_bench']
+pick_root, pick_parts = scene_assets['wall_pickaxe']
+biped_root, biped_parts = scene_assets['player_biped']
+biped_root['source_approval'] = 'local_fixture'
+# Dress the scale actor with the project's wood/iron/stone palette.
+for actor_part in biped_parts:
+    if actor_part.type != 'MESH':
+        continue
+    label = actor_part.name.lower()
+    tone = 'wood' if any(word in label for word in ('leg', 'arm', 'hand')) else 'secondary'
+    actor_part.data.materials.clear()
+    actor_part.data.materials.append(palette_material('Miner ' + tone, tone,
+        STYLE['palette'], roughness=0.8, metallic=0.05))
+# Small embedded basalt plates break the box silhouette without obstructing circulation.
+for side in (-1, 1):
+    inner = side * 2.08
+    for i, (y, z, width, height, color_key) in enumerate((
+        (-8.5, 2.5, 0.9, 0.65, 'primary'), (-3.8, 1.15, 1.1, 0.55, 'dark'),
+        (2.8, 2.7, 1.25, 0.8, 'primary'), (6.4, 1.0, 0.85, 0.6, 'dark'))):
+        facet = box('basalt_facet_%d_%d' % (side, i),
+                    (inner, y, z), (0.16, width, height),
+                    palette_material('Basalt facet ' + color_key, color_key,
+                                     STYLE['palette'], roughness=0.96))
+        facet.rotation_euler[0] = (i % 2 - 0.5) * 0.12
+
 for rail_x in (-3.69, -2.51):
     box('ore_rail_' + ('left' if rail_x < -3.1 else 'right'),
         (rail_x, 5.1, 0.08), (0.11, 3.7, 0.16), metal)
+
+# Two local ceiling fixtures keep the main tunnel illuminated in Roblox; the
+# reusable cage lantern remains a separate instance in the scene plan.
+cart_scale = 1 / METADATA['unit_scale_m']
+for index, y in enumerate((-7.0, -1.5)):
+    host = box('amber_lantern_host_%02d' % index,
+               (0, y, 3.72), (0.34, 0.44, 0.18), metal)
+    add_roblox_light(host, 'mine-lantern-%02d' % index, kind='point',
+                     color='#DFA55B', brightness=1.6, range_studs=17.0,
+                     shadows=True, location=(0, 0, -0.15 * cart_scale))

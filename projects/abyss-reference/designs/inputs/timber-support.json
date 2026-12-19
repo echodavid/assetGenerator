@@ -1,0 +1,17 @@
+{
+  "request": "Armazón de sostenimiento minero reutilizable de madera oscura, de cuatro metros de ancho, con dos postes gruesos y vigas superiores e inferiores legibles.",
+  "category": "structural-component",
+  "purpose": "Repetir un módulo estructural coherente en el túnel sin modelar cada soporte dentro de la escena.",
+  "dimensions_m": [4.0, 0.32, 3.7],
+  "silhouette": "Marco rectangular de madera con postes robustos, travesaños y pequeñas zapatas metálicas.",
+  "components": [{"id": "assembly", "role": "módulo estructural completo"}],
+  "materials": [
+    {"role": "wood", "description": "Madera oscura, áspera y usada de la paleta del proyecto"},
+    {"role": "iron", "description": "Hierro ennegrecido solo en placas de unión"}
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "hybrid",
+  "functional_requirements": ["Ancho libre interior superior a 3.5 m", "Módulo independiente con origen al centro de la base"],
+  "acceptance_criteria": ["Se lee como soporte de túnel a distancia", "Puede repetirse con separación de 3 m sin cerrar el paso"]
+}

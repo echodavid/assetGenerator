@@ -1,0 +1,17 @@
+{
+  "request": "Variante reforzada del soporte minero de madera, más pesada y con diagonales de hierro en los extremos para la cámara amplia.",
+  "category": "structural-component",
+  "purpose": "Acentuar el cambio del túnel estrecho a la cámara y mantener la misma familia visual del soporte de madera.",
+  "dimensions_m": [4.3, 0.42, 3.9],
+  "silhouette": "Marco alto con vigas laminadas, dos diagonales laterales y placas oscuras visibles en los nudos.",
+  "components": [{"id": "assembly", "role": "módulo reforzado"}],
+  "materials": [
+    {"role": "wood", "description": "Madera de mina oscura, igual al soporte repetible"},
+    {"role": "iron", "description": "Placas y diagonales de hierro ennegrecido"}
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "freeform",
+  "functional_requirements": ["Conservar paso central de al menos 3.6 m", "Origen a nivel del piso"],
+  "acceptance_criteria": ["Varía la silueta respecto al marco simple", "Los refuerzos no invaden el paso central"]
+}

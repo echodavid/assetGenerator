@@ -1,0 +1,436 @@
+{
+  "project": "abyss-reference",
+  "basis": "conservative sum of Blender validation reports; duplicate instances count repeatedly",
+  "verification": "scene aggregates come from assembled Blender validation; GLB and Studio import remain authoritative",
+  "assets": [
+    {
+      "asset": "mine-blockout",
+      "triangles": 5584,
+      "vertices": 3130,
+      "objects": 134,
+      "materials": 40,
+      "style": "abyss-mining-stylized"
+    },
+    {
+      "asset": "mine-service-alcove",
+      "triangles": 4528,
+      "vertices": 2458,
+      "objects": 64,
+      "materials": 22,
+      "style": "abyss-mining-stylized"
+    }
+  ],
+  "totals": {
+    "triangles": 10112,
+    "vertices": 5588,
+    "objects": 198,
+    "materials": 62,
+    "unique_assets": 10
+  },
+  "scene_aggregates": [
+    {
+      "scene": "mine-blockout",
+      "instances": [
+        {
+          "id": "player_biped",
+          "asset": "mine-biped",
+          "role": "scale_reference",
+          "approval": "local_fixture",
+          "location_m": [
+            0.0,
+            -8.5,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 23
+        },
+        {
+          "id": "ore_cart",
+          "asset": "mine-cart",
+          "role": "transport",
+          "approval": "draft",
+          "location_m": [
+            -3.1,
+            5.1,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 1
+        },
+        {
+          "id": "cage_lantern_chamber",
+          "asset": "mine-lantern",
+          "role": "light",
+          "approval": "draft",
+          "location_m": [
+            0.0,
+            4.1,
+            3.72
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 8
+        },
+        {
+          "id": "ore_seam_00",
+          "asset": "mine-ore-seam",
+          "role": "resource",
+          "approval": "draft",
+          "location_m": [
+            -4.48,
+            3.0,
+            1.05
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            1.57079632679
+          ],
+          "scale": 1.0,
+          "objects": 6
+        },
+        {
+          "id": "ore_seam_01",
+          "asset": "mine-ore-seam",
+          "role": "resource",
+          "approval": "draft",
+          "location_m": [
+            4.48,
+            6.4,
+            2.1
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            -1.57079632679
+          ],
+          "scale": 1.0,
+          "objects": 6
+        },
+        {
+          "id": "ore_seam_02",
+          "asset": "mine-ore-seam",
+          "role": "resource",
+          "approval": "draft",
+          "location_m": [
+            4.48,
+            1.4,
+            1.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            -1.57079632679
+          ],
+          "scale": 1.0,
+          "objects": 6
+        },
+        {
+          "id": "wall_pickaxe",
+          "asset": "mine-pickaxe",
+          "role": "wall_tool",
+          "approval": "draft",
+          "location_m": [
+            3.15,
+            5.0,
+            1.05
+          ],
+          "rotation_rad": [
+            0.0,
+            0.65,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 7
+        },
+        {
+          "id": "reinforced_support_chamber",
+          "asset": "mine-support-reinforced",
+          "role": "structural_support",
+          "approval": "draft",
+          "location_m": [
+            0.0,
+            4.7,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 17
+        },
+        {
+          "id": "timber_support_00",
+          "asset": "mine-support-timber",
+          "role": "structural_support",
+          "approval": "draft",
+          "location_m": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 15
+        },
+        {
+          "id": "timber_support_01",
+          "asset": "mine-support-timber",
+          "role": "structural_support",
+          "approval": "draft",
+          "location_m": [
+            0.0,
+            -5.0,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 15
+        },
+        {
+          "id": "timber_support_02",
+          "asset": "mine-support-timber",
+          "role": "structural_support",
+          "approval": "draft",
+          "location_m": [
+            0.0,
+            -2.0,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 15
+        },
+        {
+          "id": "maintenance_bench",
+          "asset": "mine-workbench",
+          "role": "workstation",
+          "approval": "draft",
+          "location_m": [
+            2.65,
+            5.1,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 21
+        }
+      ],
+      "instance_count": 12,
+      "declared_counts": {
+        "mine-support-timber": 3,
+        "mine-support-reinforced": 1,
+        "mine-cart": 1,
+        "mine-workbench": 1,
+        "mine-pickaxe": 1,
+        "mine-biped": 1,
+        "mine-ore-seam": 3,
+        "mine-lantern": 1
+      },
+      "observed_counts": {
+        "mine-biped": 1,
+        "mine-cart": 1,
+        "mine-lantern": 1,
+        "mine-ore-seam": 3,
+        "mine-pickaxe": 1,
+        "mine-support-reinforced": 1,
+        "mine-support-timber": 3,
+        "mine-workbench": 1
+      },
+      "aggregate_from_assembled_scene": {
+        "triangles": 5584,
+        "vertices": 3130,
+        "objects": 134,
+        "materials": 40
+      },
+      "basis": "validation of the assembled scene; includes repeated instances"
+    },
+    {
+      "scene": "mine-service-alcove",
+      "instances": [
+        {
+          "id": "service_ore_cart",
+          "asset": "mine-cart",
+          "role": "transport",
+          "approval": "draft",
+          "location_m": [
+            -2.65,
+            1.65,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 1
+        },
+        {
+          "id": "service_lantern",
+          "asset": "mine-lantern",
+          "role": "light",
+          "approval": "draft",
+          "location_m": [
+            0.0,
+            0.0,
+            3.58
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 8
+        },
+        {
+          "id": "service_ore_seam",
+          "asset": "mine-ore-seam",
+          "role": "resource",
+          "approval": "draft",
+          "location_m": [
+            -3.72,
+            1.5,
+            0.6
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            1.57079632679
+          ],
+          "scale": 1.0,
+          "objects": 6
+        },
+        {
+          "id": "service_pickaxe",
+          "asset": "mine-pickaxe",
+          "role": "wall_tool",
+          "approval": "draft",
+          "location_m": [
+            3.15,
+            1.8,
+            0.95
+          ],
+          "rotation_rad": [
+            0.0,
+            0.8,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 7
+        },
+        {
+          "id": "service_timber_frame_00",
+          "asset": "mine-support-timber",
+          "role": "structural_support",
+          "approval": "draft",
+          "location_m": [
+            0.0,
+            -1.5,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 15
+        },
+        {
+          "id": "service_timber_frame_01",
+          "asset": "mine-support-timber",
+          "role": "structural_support",
+          "approval": "draft",
+          "location_m": [
+            0.0,
+            2.0,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 15
+        },
+        {
+          "id": "service_workbench",
+          "asset": "mine-workbench",
+          "role": "workstation",
+          "approval": "draft",
+          "location_m": [
+            2.45,
+            1.75,
+            0.0
+          ],
+          "rotation_rad": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "objects": 21
+        }
+      ],
+      "instance_count": 7,
+      "declared_counts": {
+        "mine-support-timber": 2,
+        "mine-workbench": 1,
+        "mine-pickaxe": 1,
+        "mine-lantern": 1,
+        "mine-cart": 1,
+        "mine-ore-seam": 1
+      },
+      "observed_counts": {
+        "mine-cart": 1,
+        "mine-lantern": 1,
+        "mine-ore-seam": 1,
+        "mine-pickaxe": 1,
+        "mine-support-timber": 2,
+        "mine-workbench": 1
+      },
+      "aggregate_from_assembled_scene": {
+        "triangles": 4528,
+        "vertices": 2458,
+        "objects": 64,
+        "materials": 22
+      },
+      "basis": "validation of the assembled scene; includes repeated instances"
+    }
+  ]
+}

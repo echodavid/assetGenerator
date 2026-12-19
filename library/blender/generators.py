@@ -847,7 +847,15 @@ def structural_frame(name, width=4.0, depth=2.0, height=3.0, bays=2,
         obj = box(piece_name, dimensions, location=position)
         obj.parent = root
         if material is not None:
-            obj.data.materials.append(material)
+            if isinstance(material, bpy.types.Material):
+                obj.data.materials.append(material)
+            elif isinstance(material, str):
+                registered_material = bpy.data.materials.get(material)
+                if registered_material is None:
+                    raise ValueError('No existe el material registrado: ' + material)
+                obj.data.materials.append(registered_material)
+            else:
+                raise ValueError('material debe ser un Material o nombre registrado')
         pieces.append(obj)
 
     for side in range(2):
@@ -3097,7 +3105,10 @@ def hand_tool(name, tool_type='pickaxe', length=0.48, handle_radius=0.025,
             colors[role] = material_value
             continue
         options = [palette[key] for key in color_keys[role] if key in palette]
-        color = rng.choice(options) if options else defaults[role]
+        # Keep silhouette-defining material roles stable across seeds. Random
+        # choice here could select the palette's shadow color for a metal head.
+        color = (rng.choice(options) if role == 'handle' and options else
+                 options[0] if options else defaults[role])
         if not isinstance(color, str) or not re.fullmatch(r'#[0-9A-Fa-f]{6}', color):
             raise ValueError('color de palette inválido para ' + role)
         material_names.append(name + '_' + role + '_material')

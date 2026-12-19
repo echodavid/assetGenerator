@@ -79,6 +79,23 @@
         "minLength": 1
       }
     },
+    "scene_instances": {
+      "type": "array",
+      "description": "Instancias reutilizables de una escena, en metros del proyecto; son consumidas por append_scene_instances.",
+      "items": {
+        "type": "object",
+        "required": ["id", "asset"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "asset": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+          "location_m": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "default": [0, 0, 0]},
+          "rotation_rad": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "default": [0, 0, 0]},
+          "scale": {"type": "number", "exclusiveMinimum": 0, "default": 1},
+          "role": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
     "material_specs": {
       "type": "array",
       "maxItems": 128,

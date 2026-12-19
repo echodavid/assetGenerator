@@ -1,0 +1,168 @@
+{
+  "id": "mine-workbench",
+  "project": "abyss-reference",
+  "category": "prop",
+  "description": "Banco de taller editable con tapa, bastidor, estante y prensa de tornillo visual opcionales",
+  "strategy": "reusable_generator",
+  "dimensions_m": [
+    1.6,
+    0.86,
+    0.95
+  ],
+  "seed": 7,
+  "parameters": {
+    "width": 5.7142857,
+    "depth": 2.7857143,
+    "height": 3.2142857,
+    "top_thickness": 0.3571429,
+    "leg_width": 0.3571429,
+    "apron_height": 0.5714286,
+    "lower_shelf": true,
+    "vise": true
+  },
+  "parts": [],
+  "tags": [
+    "prop",
+    "furniture",
+    "workbench",
+    "workshop",
+    "vise",
+    "shelf",
+    "procedural",
+    "assembly",
+    "anchors"
+  ],
+  "style": "abyss-mining-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "workbench",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  },
+  "design_reference": "designs/mine-workbench.json",
+  "design_id": "mine-workbench",
+  "design_dimensions_m": [
+    1.6,
+    0.86,
+    0.95
+  ],
+  "dimension_tolerance": 0.05,
+  "require_dimensions_match": true,
+  "design_plan": {
+    "schema_version": 1,
+    "id": "mine-workbench",
+    "category": "prop",
+    "purpose": "Dar una señal de uso y escala a una estación de mantenimiento sin ocupar el recorrido principal.",
+    "dimensions_m": [
+      1.6,
+      0.86,
+      0.95
+    ],
+    "dimension_tolerance": 0.05,
+    "silhouette": "Tapa gruesa apoyada en cuatro patas, estante inferior y prensa metálica compacta.",
+    "strategy": "reuse",
+    "detail_level": "medium",
+    "components": [
+      {
+        "id": "assembly",
+        "role": "banco de trabajo"
+      }
+    ],
+    "relations": [],
+    "materials": [
+      {
+        "role": "top",
+        "description": "Madera gastada ámbar oscura"
+      },
+      {
+        "role": "frame",
+        "description": "Estructura de madera oscura"
+      },
+      {
+        "role": "hardware",
+        "description": "Hierro ennegrecido"
+      }
+    ],
+    "style": {
+      "id": "abyss-mining-stylized",
+      "palette": {
+        "primary": "#35444B",
+        "secondary": "#73848A",
+        "accent": "#DFA55B",
+        "dark": "#18242A",
+        "light": "#D6D7C9",
+        "wood": "#765338",
+        "iron": "#39484A",
+        "ore": "#58C7D1",
+        "copper": "#A65E3E"
+      }
+    },
+    "target": "roblox",
+    "functional_requirements": [
+      "Mantenerse dentro de la alcoba lateral",
+      "Apariencia editable y de baja complejidad"
+    ],
+    "acceptance_criteria": [
+      "Proporción de banco reconocible",
+      "Materiales de acuerdo con la paleta minera"
+    ]
+  },
+  "dependencies": [
+    "designs/mine-workbench.json"
+  ],
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 12000,
+    "max_vertices": 9000,
+    "max_texture_decoded_bytes": 16777216,
+    "max_objects": 32,
+    "max_mesh_parts": 32,
+    "max_bones": 48,
+    "max_roblox_lights": 16,
+    "max_roblox_effects": 32,
+    "max_neon_parts": 32,
+    "max_triangles_per_mesh": 20000,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+  "target_profile_key": "prop",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 12000,
+  "max_vertices": 9000,
+  "max_texture_decoded_bytes": 16777216,
+  "max_objects": 32,
+  "max_mesh_parts": 32,
+  "max_bones": 48,
+  "max_roblox_lights": 16,
+  "max_roblox_effects": 32,
+  "max_neon_parts": 32,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y",
+  "topology_validation": {
+    "surface_policy": "solid"
+  }
+}

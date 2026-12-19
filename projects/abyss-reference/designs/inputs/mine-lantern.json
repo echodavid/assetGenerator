@@ -1,0 +1,50 @@
+{
+  "request": "Farol de mina jaulado, de mano o pared, con marco de hierro, lente ámbar y Light Roblox funcional en host visible.",
+  "category": "lighting",
+  "purpose": "Iluminar cámaras mineras y servir como pieza repetible de ambientación en Roblox.",
+  "dimensions_m": [
+    0.5,
+    0.32,
+    0.55
+  ],
+  "silhouette": "Jaula compacta con tapas superior e inferior, lente frontal despejada y puntos de montaje.",
+  "components": [
+    {
+      "id": "housing",
+      "role": "jaula de hierro",
+      "object": "lantern_housing"
+    },
+    {
+      "id": "lens",
+      "role": "lente ámbar",
+      "object": "lantern_lens"
+    },
+    {
+      "id": "light_host",
+      "role": "host de PointLight",
+      "object": "lantern_housing"
+    }
+  ],
+  "materials": [
+    {
+      "role": "housing",
+      "description": "Hierro pizarra oscuro"
+    },
+    {
+      "role": "lens",
+      "description": "Ámbar luminoso separado del host"
+    }
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "hybrid",
+  "functional_requirements": [
+    "Light de Roblox en un host mesh identificable",
+    "Lente emisiva independiente",
+    "Mantener proporciones portátiles"
+  ],
+  "acceptance_criteria": [
+    "Lente visible desde frente y lados",
+    "Luz local declarada en sidecar"
+  ]
+}

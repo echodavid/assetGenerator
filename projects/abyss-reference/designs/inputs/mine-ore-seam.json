@@ -1,0 +1,44 @@
+{
+  "request": "Veta minera de basalto facetado con tres cristales cian incrustados, como punto focal pequeño para cámara lateral.",
+  "category": "prop",
+  "purpose": "Recurso visual reutilizable que identifica un punto de interés sin invadir el recorrido.",
+  "dimensions_m": [
+    1.2,
+    0.5,
+    0.8
+  ],
+  "silhouette": "Placa irregular de roca oscura con tres cristales prismáticos de alturas distintas.",
+  "components": [
+    {
+      "id": "rock_backing",
+      "role": "placa de basalto",
+      "object": "ore_seam_basalt"
+    },
+    {
+      "id": "crystals",
+      "role": "grupo de cristales",
+      "object": "ore_seam_crystals"
+    }
+  ],
+  "materials": [
+    {
+      "role": "rock",
+      "description": "Basalto mate de la paleta minera"
+    },
+    {
+      "role": "ore",
+      "description": "Cian luminoso en superficie separada"
+    }
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "hybrid",
+  "functional_requirements": [
+    "Montaje apoyado contra pared lateral",
+    "Neon limitado a superficies de cristal"
+  ],
+  "acceptance_criteria": [
+    "Silueta reconocible en plano medio",
+    "No confundir con una luz funcional"
+  ]
+}

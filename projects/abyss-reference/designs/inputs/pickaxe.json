@@ -1,0 +1,18 @@
+{
+  "request": "Pico minero manual de 0.8 m, mango de madera y cabeza de hierro oscurecido, con anclaje claro para mano.",
+  "category": "tool",
+  "purpose": "Prop de utilería reutilizable en la mina y en escenas de mantenimiento.",
+  "dimensions_m": [0.49, 0.12, 0.8],
+  "silhouette": "Mango alargado con grip inferior y cabeza de dos puntas, de unos 0.49 m de ancho.",
+  "components": [{"id": "assembly", "role": "herramienta completa"}],
+  "materials": [
+    {"role": "handle", "description": "Madera oscura de la paleta minera"},
+    {"role": "head", "description": "Hierro ennegrecido con acabado metálico moderado"},
+    {"role": "accent", "description": "Cobre o ámbar para una abrazadera pequeña"}
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "reuse",
+  "functional_requirements": ["Orientación local +Z a lo largo del mango", "Anclaje de agarre separado"],
+  "acceptance_criteria": ["Se reconoce como pico a escala de avatar", "No excede 2,000 triángulos"]
+}

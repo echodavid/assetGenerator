@@ -2,7 +2,7 @@
   "id": "mine-blockout",
   "project": "abyss-reference",
   "category": "scene",
-  "description": "Tramo de mina modular con entrada, túnel, cámara y compuerta Motor6D animada.",
+  "description": "Tramo estilizado recorrible con túnel, cámara, compuerta, apoyos reutilizados, mineral cian y luces locales.",
   "strategy": "code",
   "dimensions_m": [
     10,
@@ -90,90 +90,6 @@
       }
     },
     {
-      "id": "support_0_-1",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_0_1",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_0_lintel",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_1_-1",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_1_1",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_1_lintel",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_2_-1",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_2_1",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_2_lintel",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_3_-1",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_3_1",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
-      "id": "support_3_lintel",
-      "role": "structural_component",
-      "topology_validation": {
-        "surface_policy": "solid"
-      }
-    },
-    {
       "id": "mine_gate_frame",
       "role": "structural_component",
       "topology_validation": {
@@ -207,6 +123,13 @@
       "topology_validation": {
         "surface_policy": "solid"
       }
+    },
+    {
+      "id": "player_biped__torso",
+      "role": "reference_actor",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [
@@ -214,7 +137,7 @@
     "blockout",
     "scene"
   ],
-  "style": "generic-stylized",
+  "style": "abyss-mining-stylized",
   "approval": "draft",
   "provenance": {
     "origin": "original procedural",
@@ -349,6 +272,7 @@
       {
         "id": "open",
         "duration_s": 1.4,
+        "backend": "auto",
         "export_fbx": true,
         "start": 1,
         "end": 35,
@@ -379,6 +303,7 @@
       {
         "id": "close",
         "duration_s": 1.2,
+        "backend": "auto",
         "export_fbx": true,
         "start": 37,
         "end": 66,
@@ -431,8 +356,15 @@
     }
   ],
   "dependencies": [
+    "assets/mine-biped/model.blend",
+    "assets/mine-blockout/motion.json",
     "assets/mine-cart/model.blend",
-    "assets/mine-blockout/motion.json"
+    "assets/mine-lantern/model.blend",
+    "assets/mine-ore-seam/model.blend",
+    "assets/mine-pickaxe/model.blend",
+    "assets/mine-support-reinforced/model.blend",
+    "assets/mine-support-timber/model.blend",
+    "assets/mine-workbench/model.blend"
   ],
   "unit_scale_m": 0.28,
   "export_scale": 1.0,
@@ -451,5 +383,298 @@
   "fbx_path_mode": "COPY",
   "fbx_embed_textures": true,
   "fbx_axis_forward": "Z",
-  "fbx_axis_up": "Y"
+  "fbx_axis_up": "Y",
+  "scene_instances": [
+    {
+      "id": "timber_support_00",
+      "asset": "mine-support-timber",
+      "location_m": [
+        0,
+        -8,
+        0
+      ],
+      "role": "structural_support"
+    },
+    {
+      "id": "timber_support_01",
+      "asset": "mine-support-timber",
+      "location_m": [
+        0,
+        -5,
+        0
+      ],
+      "role": "structural_support"
+    },
+    {
+      "id": "timber_support_02",
+      "asset": "mine-support-timber",
+      "location_m": [
+        0,
+        -2,
+        0
+      ],
+      "role": "structural_support"
+    },
+    {
+      "id": "reinforced_support_chamber",
+      "asset": "mine-support-reinforced",
+      "location_m": [
+        0,
+        4.7,
+        0
+      ],
+      "role": "structural_support"
+    },
+    {
+      "id": "ore_cart",
+      "asset": "mine-cart",
+      "location_m": [
+        -3.1,
+        5.1,
+        0
+      ],
+      "role": "transport"
+    },
+    {
+      "id": "maintenance_bench",
+      "asset": "mine-workbench",
+      "location_m": [
+        2.65,
+        5.1,
+        0
+      ],
+      "role": "workstation"
+    },
+    {
+      "id": "wall_pickaxe",
+      "asset": "mine-pickaxe",
+      "location_m": [
+        3.15,
+        5.0,
+        1.05
+      ],
+      "rotation_rad": [
+        0,
+        0.65,
+        0
+      ],
+      "role": "wall_tool"
+    },
+    {
+      "id": "player_biped",
+      "asset": "mine-biped",
+      "location_m": [
+        0,
+        -8.5,
+        0
+      ],
+      "role": "scale_reference"
+    },
+    {
+      "id": "ore_seam_00",
+      "asset": "mine-ore-seam",
+      "location_m": [
+        -4.48,
+        3.0,
+        1.05
+      ],
+      "rotation_rad": [
+        0,
+        0,
+        1.57079632679
+      ],
+      "role": "resource"
+    },
+    {
+      "id": "ore_seam_01",
+      "asset": "mine-ore-seam",
+      "location_m": [
+        4.48,
+        6.4,
+        2.1
+      ],
+      "rotation_rad": [
+        0,
+        0,
+        -1.57079632679
+      ],
+      "role": "resource"
+    },
+    {
+      "id": "ore_seam_02",
+      "asset": "mine-ore-seam",
+      "location_m": [
+        4.48,
+        1.4,
+        1.0
+      ],
+      "rotation_rad": [
+        0,
+        0,
+        -1.57079632679
+      ],
+      "role": "resource"
+    },
+    {
+      "id": "cage_lantern_chamber",
+      "asset": "mine-lantern",
+      "location_m": [
+        0,
+        4.1,
+        3.72
+      ],
+      "role": "light"
+    }
+  ],
+  "clearance_regions": [
+    {
+      "id": "main-walkable-lane",
+      "center": [
+        0,
+        -10.714286,
+        3.75
+      ],
+      "size": [
+        12.857143,
+        28.571429,
+        6.071429
+      ],
+      "check_objects": [
+        "corridor_floor",
+        "chamber_floor",
+        "tunnel_wall_-1",
+        "chamber_wall_-1",
+        "chamber_front_-1",
+        "tunnel_wall_1",
+        "chamber_wall_1",
+        "chamber_front_1",
+        "tunnel_roof",
+        "chamber_roof",
+        "chamber_end",
+        "timber_support_00__support_iron_shoe_1",
+        "timber_support_00__support_iron_shoe_-1",
+        "timber_support_00__mine-support-timber_rail_y1_1",
+        "timber_support_00__mine-support-timber_rail_y1_0",
+        "timber_support_00__mine-support-timber_rail_y0_1",
+        "timber_support_00__mine-support-timber_rail_y0_0",
+        "timber_support_00__mine-support-timber_rail_x1_1",
+        "timber_support_00__mine-support-timber_rail_x1_0",
+        "timber_support_00__mine-support-timber_rail_x0_1",
+        "timber_support_00__mine-support-timber_rail_x0_0",
+        "timber_support_00__mine-support-timber_post_1_1",
+        "timber_support_00__mine-support-timber_post_1_0",
+        "timber_support_00__mine-support-timber_post_0_1",
+        "timber_support_00__mine-support-timber_post_0_0",
+        "timber_support_01__support_iron_shoe_1",
+        "timber_support_01__support_iron_shoe_-1",
+        "timber_support_01__mine-support-timber_rail_y1_1",
+        "timber_support_01__mine-support-timber_rail_y1_0",
+        "timber_support_01__mine-support-timber_rail_y0_1",
+        "timber_support_01__mine-support-timber_rail_y0_0",
+        "timber_support_01__mine-support-timber_rail_x1_1",
+        "timber_support_01__mine-support-timber_rail_x1_0",
+        "timber_support_01__mine-support-timber_rail_x0_1",
+        "timber_support_01__mine-support-timber_rail_x0_0",
+        "timber_support_01__mine-support-timber_post_1_1",
+        "timber_support_01__mine-support-timber_post_1_0",
+        "timber_support_01__mine-support-timber_post_0_1",
+        "timber_support_01__mine-support-timber_post_0_0",
+        "timber_support_02__support_iron_shoe_1",
+        "timber_support_02__support_iron_shoe_-1",
+        "timber_support_02__mine-support-timber_rail_y1_1",
+        "timber_support_02__mine-support-timber_rail_y1_0",
+        "timber_support_02__mine-support-timber_rail_y0_1",
+        "timber_support_02__mine-support-timber_rail_y0_0",
+        "timber_support_02__mine-support-timber_rail_x1_1",
+        "timber_support_02__mine-support-timber_rail_x1_0",
+        "timber_support_02__mine-support-timber_rail_x0_1",
+        "timber_support_02__mine-support-timber_rail_x0_0",
+        "timber_support_02__mine-support-timber_post_1_1",
+        "timber_support_02__mine-support-timber_post_1_0",
+        "timber_support_02__mine-support-timber_post_0_1",
+        "timber_support_02__mine-support-timber_post_0_0",
+        "reinforced_support_chamber__reinforced_node_plate_1",
+        "reinforced_support_chamber__reinforced_node_plate_-1",
+        "reinforced_support_chamber__reinforced_knee_brace_1",
+        "reinforced_support_chamber__reinforced_knee_brace_-1",
+        "reinforced_support_chamber__mine-support-reinforced_rail_y1_1",
+        "reinforced_support_chamber__mine-support-reinforced_rail_y1_0",
+        "reinforced_support_chamber__mine-support-reinforced_rail_y0_1",
+        "reinforced_support_chamber__mine-support-reinforced_rail_y0_0",
+        "reinforced_support_chamber__mine-support-reinforced_rail_x1_1",
+        "reinforced_support_chamber__mine-support-reinforced_rail_x1_0",
+        "reinforced_support_chamber__mine-support-reinforced_rail_x0_1",
+        "reinforced_support_chamber__mine-support-reinforced_rail_x0_0",
+        "reinforced_support_chamber__mine-support-reinforced_post_1_1",
+        "reinforced_support_chamber__mine-support-reinforced_post_1_0",
+        "reinforced_support_chamber__mine-support-reinforced_post_0_1",
+        "reinforced_support_chamber__mine-support-reinforced_post_0_0",
+        "mine_gate_frame",
+        "mine_gate_leaf",
+        "ore_cart__mine_cart",
+        "maintenance_bench__mine-workbench_vise_screw",
+        "maintenance_bench__mine-workbench_vise_pads",
+        "maintenance_bench__mine-workbench_vise_moving_jaw",
+        "maintenance_bench__mine-workbench_vise_handle",
+        "maintenance_bench__mine-workbench_vise_fixed_jaw",
+        "maintenance_bench__mine-workbench_top",
+        "maintenance_bench__mine-workbench_shelf_rail_right",
+        "maintenance_bench__mine-workbench_shelf_rail_left",
+        "maintenance_bench__mine-workbench_lower_shelf",
+        "maintenance_bench__mine-workbench_leg_rear_right",
+        "maintenance_bench__mine-workbench_leg_rear_left",
+        "maintenance_bench__mine-workbench_leg_front_right",
+        "maintenance_bench__mine-workbench_leg_front_left",
+        "maintenance_bench__mine-workbench_apron_right",
+        "maintenance_bench__mine-workbench_apron_rear",
+        "maintenance_bench__mine-workbench_apron_left",
+        "maintenance_bench__mine-workbench_apron_front",
+        "wall_pickaxe__mine-pickaxe_pick_right",
+        "wall_pickaxe__mine-pickaxe_pick_left",
+        "wall_pickaxe__mine-pickaxe_head",
+        "wall_pickaxe__mine-pickaxe_handle",
+        "wall_pickaxe__mine-pickaxe_grip",
+        "player_biped__torso",
+        "player_biped__right_leg_segment_1",
+        "player_biped__right_leg_segment_0",
+        "player_biped__right_foot",
+        "player_biped__right_arm",
+        "player_biped__pelvis",
+        "player_biped__left_leg_segment_1",
+        "player_biped__left_leg_segment_0",
+        "player_biped__left_foot",
+        "player_biped__left_arm",
+        "player_biped__head",
+        "basalt_facet_-1_0",
+        "basalt_facet_-1_1",
+        "basalt_facet_-1_2",
+        "basalt_facet_-1_3",
+        "basalt_facet_1_0",
+        "basalt_facet_1_1",
+        "basalt_facet_1_2",
+        "basalt_facet_1_3",
+        "ore_seam_00__ore_seam_basalt",
+        "ore_seam_00__ore_crystal_02",
+        "ore_seam_00__ore_crystal_01",
+        "ore_seam_00__ore_crystal_00",
+        "ore_seam_01__ore_seam_basalt",
+        "ore_seam_01__ore_crystal_02",
+        "ore_seam_01__ore_crystal_01",
+        "ore_seam_01__ore_crystal_00",
+        "ore_seam_02__ore_seam_basalt",
+        "ore_seam_02__ore_crystal_02",
+        "ore_seam_02__ore_crystal_01",
+        "ore_seam_02__ore_crystal_00",
+        "amber_lantern_host_00",
+        "amber_lantern_host_01",
+        "cage_lantern_chamber__lantern_lens",
+        "cage_lantern_chamber__lantern_housing",
+        "cage_lantern_chamber__lantern_cage_rail_0.76",
+        "cage_lantern_chamber__lantern_cage_rail_-0.76",
+        "cage_lantern_chamber__lantern_bottom_cap",
+        "ore_rail_left",
+        "ore_rail_right"
+      ]
+    }
+  ]
 }

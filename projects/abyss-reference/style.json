@@ -1,34 +1,46 @@
 {
-  "id": "generic-stylized",
-  "name": "Generic Stylized",
-  "description": "Punto de partida neutral para un proyecto 3D independiente.",
+  "id": "abyss-mining-stylized",
+  "name": "Abyss Mining Stylized",
+  "description": "Mina estilizada con siluetas de roca facetada, estructura de madera reforzada y luz cálida sobre mineral cian.",
   "palette": {
-    "primary": "#4F6D7A",
-    "secondary": "#C0D6DF",
-    "accent": "#D4A373",
-    "dark": "#293241",
-    "light": "#F4F1DE"
+    "primary": "#35444B",
+    "secondary": "#73848A",
+    "accent": "#DFA55B",
+    "dark": "#18242A",
+    "light": "#D6D7C9",
+    "wood": "#765338",
+    "iron": "#39484A",
+    "metal": "#627276",
+    "steel_blue": "#667D82",
+    "charcoal": "#293438",
+    "brown": "#765338",
+    "ore": "#58C7D1",
+    "copper": "#A65E3E"
   },
   "shape_language": [
-    "siluetas legibles",
-    "detalle moderado",
-    "proporciones coherentes"
+    "masas rocosas facetadas y reconocibles a distancia",
+    "soportes robustos con diagonales legibles",
+    "detalle agrupado en puntos de interés, sin ruido uniforme"
   ],
   "material_language": [
-    "materiales Principled sencillos",
-    "rugosidad moderada"
+    "basalto mate con variación tonal por placas",
+    "madera oscura gastada y hierro ennegrecido",
+    "mineral cian limitado a vetas y cristales focales",
+    "faroles cálidos con luz local real"
   ],
   "scale": {
     "unit": "m",
     "status": "define escala de juego por proyecto"
   },
   "lighting": {
-    "intent": "estudio neutral para inspección"
+    "intent": "contraste entre faroles ámbar y mineral cian, con sombras profundas y ruta legible"
   },
   "budgets": {
     "status": "define presupuestos según plataforma y categoría"
   },
   "avoid": [
-    "asumir un motor o estilo no especificado"
+    "paredes y techos como cajas grises sin tratamiento",
+    "repetición uniforme de props por todo el túnel",
+    "mineral luminoso sin límites de color o sin geometría anfitriona"
   ]
 }

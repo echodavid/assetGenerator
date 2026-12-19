@@ -1,20 +1,17 @@
 """Reusable mine cart prop; dimensions authored in metres, Z up."""
 import bpy
+from materials import palette_material
 
 UNIT = 1 / METADATA['unit_scale_m']
-
-def mat(name, color, metallic=0.0, roughness=0.7):
-    m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
-    shader=m.node_tree.nodes.get('Principled BSDF')
-    shader.inputs['Base Color'].default_value=(*color,1)
-    shader.inputs['Metallic'].default_value=metallic
-    shader.inputs['Roughness'].default_value=roughness
-    return m
-
-wood=mat('weathered_mine_oak',(0.19,0.105,0.052),0,0.78)
-metal=mat('oxidized_iron',(0.105,0.13,0.125),0.72,0.52)
-ore_a=mat('ore_charcoal',(0.12,0.13,0.14),0.18,0.88)
-ore_b=mat('ore_slate',(0.20,0.21,0.205),0.08,0.9)
+PALETTE = STYLE['palette']
+wood = palette_material('Weathered mine oak', 'wood', PALETTE,
+                         roughness=0.84, metallic=0.0)
+metal = palette_material('Oxidized mine iron', 'iron', PALETTE,
+                         roughness=0.62, metallic=0.52)
+ore_a = palette_material('Charcoal ore', 'dark', PALETTE,
+                         roughness=0.9, metallic=0.08)
+ore_b = palette_material('Slate ore', 'secondary', PALETTE,
+                         roughness=0.92, metallic=0.04)
 objects=[]
 def box(name,loc,size,material,bevel=0.018):
     bpy.ops.mesh.primitive_cube_add(size=1,location=tuple(v*UNIT for v in loc))

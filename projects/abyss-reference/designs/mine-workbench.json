@@ -1,0 +1,121 @@
+{
+  "request": "Banco de mantenimiento de mina de 1.6 m con tapa de madera, estante inferior y prensa fija; prop estático para una alcoba lateral.",
+  "category": "prop",
+  "purpose": "Dar una señal de uso y escala a una estación de mantenimiento sin ocupar el recorrido principal.",
+  "dimensions_m": [
+    1.6,
+    0.86,
+    0.95
+  ],
+  "silhouette": "Tapa gruesa apoyada en cuatro patas, estante inferior y prensa metálica compacta.",
+  "components": [
+    {
+      "id": "assembly",
+      "role": "banco de trabajo"
+    }
+  ],
+  "materials": [
+    {
+      "role": "top",
+      "description": "Madera gastada ámbar oscura"
+    },
+    {
+      "role": "frame",
+      "description": "Estructura de madera oscura"
+    },
+    {
+      "role": "hardware",
+      "description": "Hierro ennegrecido"
+    }
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "reuse",
+  "functional_requirements": [
+    "Mantenerse dentro de la alcoba lateral",
+    "Apariencia editable y de baja complejidad"
+  ],
+  "acceptance_criteria": [
+    "Proporción de banco reconocible",
+    "Materiales de acuerdo con la paleta minera"
+  ],
+  "schema_version": 1,
+  "id": "mine-workbench",
+  "project": "abyss-reference",
+  "style": {
+    "id": "abyss-mining-stylized",
+    "palette": {
+      "primary": "#35444B",
+      "secondary": "#73848A",
+      "accent": "#DFA55B",
+      "dark": "#18242A",
+      "light": "#D6D7C9",
+      "wood": "#765338",
+      "iron": "#39484A",
+      "ore": "#58C7D1",
+      "copper": "#A65E3E"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "prop",
+    "budget": {
+      "max_triangles": 12000,
+      "max_vertices": 9000,
+      "max_texture_decoded_bytes": 16777216,
+      "max_objects": 32,
+      "max_mesh_parts": 32,
+      "max_bones": 48
+    }
+  },
+  "generator_candidates": [
+    {
+      "id": "workbench",
+      "name": "Modular workshop workbench",
+      "category": "prop",
+      "symbol": "workbench",
+      "score": 15,
+      "category_match": true,
+      "matched_terms": [
+        "assembly",
+        "banco",
+        "estante",
+        "prensa",
+        "prop",
+        "tapa"
+      ],
+      "dimension_fit_percent": 12.5
+    },
+    {
+      "id": "wheelbarrow",
+      "name": "Parametric single-wheel wheelbarrow",
+      "category": "vehicle",
+      "symbol": "wheelbarrow",
+      "score": 7,
+      "category_match": false,
+      "matched_terms": [
+        "assembly",
+        "frame",
+        "patas"
+      ],
+      "dimension_fit_percent": 24.21
+    },
+    {
+      "id": "tool-cabinet",
+      "name": "Modular tool cabinet",
+      "category": "prop",
+      "symbol": "tool_cabinet",
+      "score": 6,
+      "category_match": true,
+      "matched_terms": [
+        "assembly",
+        "prop"
+      ],
+      "dimension_fit_percent": 42.44
+    }
+  ],
+  "status": "design-ready"
+}

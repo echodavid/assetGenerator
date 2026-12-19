@@ -1,0 +1,161 @@
+{
+  "id": "mine-ore-seam",
+  "project": "abyss-reference",
+  "category": "prop",
+  "description": "Veta reutilizable de basalto con tres cristales de mineral cian en mallas Neon independientes.",
+  "strategy": "code",
+  "dimensions_m": [
+    1.2,
+    0.5,
+    0.8
+  ],
+  "seed": 0,
+  "parameters": {},
+  "parts": [],
+  "tags": [
+    "mine",
+    "ore",
+    "crystal",
+    "neon",
+    "modular"
+  ],
+  "style": "abyss-mining-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "original procedural",
+    "license": null,
+    "notes": [
+      "Los cristales permanecen como superficies independientes y limitadas."
+    ]
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 12000,
+    "max_vertices": 9000,
+    "max_texture_decoded_bytes": 16777216,
+    "max_objects": 32,
+    "max_mesh_parts": 32,
+    "max_bones": 48,
+    "max_roblox_lights": 16,
+    "max_roblox_effects": 32,
+    "max_neon_parts": 32,
+    "max_triangles_per_mesh": 20000,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+  "target_profile_key": "prop",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "design_reference": "designs/mine-ore-seam.json",
+  "design_id": "mine-ore-seam",
+  "dependencies": [
+    "designs/mine-ore-seam.json"
+  ],
+  "material_specs": [
+    {
+      "name": "Ore seam basalt",
+      "palette_key": "secondary",
+      "roughness": 0.94,
+      "metallic": 0.05
+    }
+  ],
+  "require_dimensions_match": true,
+  "design_dimensions_m": [
+    1.2,
+    0.5,
+    0.8
+  ],
+  "design_plan": {
+    "schema_version": 1,
+    "id": "mine-ore-seam",
+    "category": "prop",
+    "purpose": "Recurso visual reutilizable que identifica un punto de interés sin invadir el recorrido.",
+    "dimensions_m": [
+      1.2,
+      0.5,
+      0.8
+    ],
+    "dimension_tolerance": 0.05,
+    "silhouette": "Placa irregular de roca oscura con tres cristales prismáticos de alturas distintas.",
+    "strategy": "hybrid",
+    "detail_level": "medium",
+    "components": [
+      {
+        "id": "rock_backing",
+        "role": "placa de basalto",
+        "object": "ore_seam_basalt"
+      },
+      {
+        "id": "crystals",
+        "role": "grupo de cristales",
+        "object": "ore_seam_crystals"
+      }
+    ],
+    "relations": [],
+    "materials": [
+      {
+        "role": "rock",
+        "description": "Basalto mate de la paleta minera"
+      },
+      {
+        "role": "ore",
+        "description": "Cian luminoso en superficie separada"
+      }
+    ],
+    "style": {
+      "id": "abyss-mining-stylized",
+      "palette": {
+        "primary": "#35444B",
+        "secondary": "#73848A",
+        "accent": "#DFA55B",
+        "dark": "#18242A",
+        "light": "#D6D7C9",
+        "wood": "#765338",
+        "iron": "#39484A",
+        "metal": "#627276",
+        "steel_blue": "#667D82",
+        "charcoal": "#293438",
+        "brown": "#765338",
+        "ore": "#58C7D1",
+        "copper": "#A65E3E"
+      }
+    },
+    "target": "roblox",
+    "functional_requirements": [
+      "Montaje apoyado contra pared lateral",
+      "Neon limitado a superficies de cristal"
+    ],
+    "acceptance_criteria": [
+      "Silueta reconocible en plano medio",
+      "No confundir con una luz funcional"
+    ]
+  },
+  "dimension_tolerance": 0.05,
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 12000,
+  "max_vertices": 9000,
+  "max_texture_decoded_bytes": 16777216,
+  "max_objects": 32,
+  "max_mesh_parts": 32,
+  "max_bones": 48,
+  "max_roblox_lights": 16,
+  "max_roblox_effects": 32,
+  "max_neon_parts": 32,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y",
+  "topology_validation": {
+    "surface_policy": "solid"
+  }
+}

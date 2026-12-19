@@ -1,0 +1,178 @@
+{
+  "id": "mine-support-reinforced",
+  "project": "abyss-reference",
+  "category": "structural-component",
+  "description": "Marco de madera laminada con riostras y placas de hierro para las cámaras amplias.",
+  "strategy": "reusable_generator",
+  "dimensions_m": [
+    4.3,
+    0.42,
+    3.9
+  ],
+  "seed": 3,
+  "parameters": {
+    "width": 15.357143,
+    "depth": 1.5,
+    "height": 13.928571,
+    "bays": 1,
+    "levels": 1,
+    "thickness": 0.55
+  },
+  "parts": [],
+  "tags": [
+    "mine",
+    "support",
+    "reinforced",
+    "timber",
+    "iron",
+    "structural-frame",
+    "modular"
+  ],
+  "style": "abyss-mining-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "structural-frame",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  },
+  "design_reference": "designs/mine-support-reinforced.json",
+  "design_id": "mine-support-reinforced",
+  "design_dimensions_m": [
+    4.3,
+    0.42,
+    3.9
+  ],
+  "dimension_tolerance": 0.05,
+  "require_dimensions_match": true,
+  "design_plan": {
+    "schema_version": 1,
+    "id": "mine-support-reinforced",
+    "category": "structural-component",
+    "purpose": "Acentuar el cambio del túnel estrecho a la cámara y mantener la misma familia visual del soporte de madera.",
+    "dimensions_m": [
+      4.3,
+      0.42,
+      3.9
+    ],
+    "dimension_tolerance": 0.05,
+    "silhouette": "Marco alto con vigas laminadas, dos diagonales laterales y placas oscuras visibles en los nudos.",
+    "strategy": "freeform",
+    "detail_level": "medium",
+    "components": [
+      {
+        "id": "assembly",
+        "role": "módulo reforzado"
+      }
+    ],
+    "relations": [],
+    "materials": [
+      {
+        "role": "wood",
+        "description": "Madera de mina oscura, igual al soporte repetible"
+      },
+      {
+        "role": "iron",
+        "description": "Placas y diagonales de hierro ennegrecido"
+      }
+    ],
+    "style": {
+      "id": "abyss-mining-stylized",
+      "palette": {
+        "primary": "#35444B",
+        "secondary": "#73848A",
+        "accent": "#DFA55B",
+        "dark": "#18242A",
+        "light": "#D6D7C9",
+        "wood": "#765338",
+        "iron": "#39484A",
+        "metal": "#627276",
+        "steel_blue": "#667D82",
+        "charcoal": "#293438",
+        "brown": "#765338",
+        "ore": "#58C7D1",
+        "copper": "#A65E3E"
+      }
+    },
+    "target": "roblox",
+    "functional_requirements": [
+      "Conservar paso central de al menos 3.6 m",
+      "Origen a nivel del piso"
+    ],
+    "acceptance_criteria": [
+      "Varía la silueta respecto al marco simple",
+      "Los refuerzos no invaden el paso central"
+    ]
+  },
+  "dependencies": [
+    "designs/mine-support-reinforced.json"
+  ],
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 20000,
+    "max_vertices": 15000,
+    "max_texture_decoded_bytes": 33554432,
+    "max_objects": 64,
+    "max_mesh_parts": 64,
+    "max_bones": 128,
+    "max_roblox_lights": 16,
+    "max_roblox_effects": 32,
+    "max_neon_parts": 32,
+    "max_triangles_per_mesh": 20000,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+  "target_profile_key": "structural-component",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "material_specs": [
+    {
+      "name": "Mine timber reinforced",
+      "palette_key": "wood",
+      "roughness": 0.86,
+      "metallic": 0.0
+    },
+    {
+      "name": "Reinforcement iron",
+      "palette_key": "metal",
+      "roughness": 0.55,
+      "metallic": 0.5
+    }
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 20000,
+  "max_vertices": 15000,
+  "max_texture_decoded_bytes": 33554432,
+  "max_objects": 64,
+  "max_mesh_parts": 64,
+  "max_bones": 128,
+  "max_roblox_lights": 16,
+  "max_roblox_effects": 32,
+  "max_neon_parts": 32,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y",
+  "topology_validation": {
+    "surface_policy": "solid"
+  }
+}

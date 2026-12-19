@@ -1,0 +1,99 @@
+{
+  "request": "Pico minero manual de 0.8 m, mango de madera y cabeza de hierro oscurecido, con anclaje claro para mano.",
+  "category": "tool",
+  "purpose": "Prop de utilería reutilizable en la mina y en escenas de mantenimiento.",
+  "dimensions_m": [
+    0.49,
+    0.12,
+    0.8
+  ],
+  "silhouette": "Mango alargado con grip inferior y cabeza de dos puntas, de unos 0.49 m de ancho.",
+  "components": [
+    {
+      "id": "assembly",
+      "role": "herramienta completa"
+    }
+  ],
+  "materials": [
+    {
+      "role": "handle",
+      "description": "Madera oscura de la paleta minera"
+    },
+    {
+      "role": "head",
+      "description": "Hierro ennegrecido con acabado metálico moderado"
+    },
+    {
+      "role": "accent",
+      "description": "Cobre o ámbar para una abrazadera pequeña"
+    }
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "reuse",
+  "functional_requirements": [
+    "Orientación local +Z a lo largo del mango",
+    "Anclaje de agarre separado"
+  ],
+  "acceptance_criteria": [
+    "Se reconoce como pico a escala de avatar",
+    "No excede 2,000 triángulos"
+  ],
+  "schema_version": 1,
+  "id": "mine-pickaxe",
+  "project": "abyss-reference",
+  "style": {
+    "id": "abyss-mining-stylized",
+    "palette": {
+      "primary": "#35444B",
+      "secondary": "#73848A",
+      "accent": "#DFA55B",
+      "dark": "#18242A",
+      "light": "#D6D7C9",
+      "wood": "#765338",
+      "iron": "#39484A",
+      "ore": "#58C7D1",
+      "copper": "#A65E3E"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "tool",
+    "budget": {
+      "max_triangles": 20000,
+      "max_vertices": 15000,
+      "max_texture_decoded_bytes": 33554432,
+      "max_objects": 64,
+      "max_mesh_parts": 64,
+      "max_bones": 128,
+      "max_roblox_lights": 16,
+      "max_roblox_effects": 32,
+      "max_neon_parts": 32
+    }
+  },
+  "generator_candidates": [
+    {
+      "id": "hand-tool",
+      "name": "Modular handheld tool family",
+      "category": "tool",
+      "symbol": "hand_tool",
+      "score": 18,
+      "category_match": true,
+      "matched_terms": [
+        "agarre",
+        "anclaje",
+        "assembly",
+        "grip",
+        "herramienta",
+        "mango",
+        "mano",
+        "pico"
+      ],
+      "dimension_fit_percent": 40.0
+    }
+  ],
+  "status": "design-ready"
+}

@@ -1,0 +1,91 @@
+{
+  "request": "Farol de mina jaulado, de mano o pared, con marco de hierro, lente ámbar y Light Roblox funcional en host visible.",
+  "category": "lighting",
+  "purpose": "Iluminar cámaras mineras y servir como pieza repetible de ambientación en Roblox.",
+  "dimensions_m": [
+    0.5,
+    0.32,
+    0.55
+  ],
+  "silhouette": "Jaula compacta con tapas superior e inferior, lente frontal despejada y puntos de montaje.",
+  "components": [
+    {
+      "id": "housing",
+      "role": "jaula de hierro",
+      "object": "lantern_housing"
+    },
+    {
+      "id": "lens",
+      "role": "lente ámbar",
+      "object": "lantern_lens"
+    },
+    {
+      "id": "light_host",
+      "role": "host de PointLight",
+      "object": "lantern_housing"
+    }
+  ],
+  "materials": [
+    {
+      "role": "housing",
+      "description": "Hierro pizarra oscuro"
+    },
+    {
+      "role": "lens",
+      "description": "Ámbar luminoso separado del host"
+    }
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "hybrid",
+  "functional_requirements": [
+    "Light de Roblox en un host mesh identificable",
+    "Lente emisiva independiente",
+    "Mantener proporciones portátiles"
+  ],
+  "acceptance_criteria": [
+    "Lente visible desde frente y lados",
+    "Luz local declarada en sidecar"
+  ],
+  "schema_version": 1,
+  "id": "mine-lantern",
+  "project": "abyss-reference",
+  "style": {
+    "id": "abyss-mining-stylized",
+    "palette": {
+      "primary": "#35444B",
+      "secondary": "#73848A",
+      "accent": "#DFA55B",
+      "dark": "#18242A",
+      "light": "#D6D7C9",
+      "wood": "#765338",
+      "iron": "#39484A",
+      "metal": "#627276",
+      "steel_blue": "#667D82",
+      "charcoal": "#293438",
+      "brown": "#765338",
+      "ore": "#58C7D1",
+      "copper": "#A65E3E"
+    }
+  },
+  "target_profile": {
+    "id": "roblox",
+    "unit_scale_m": 0.28,
+    "dimensions_unit": "stud",
+    "budget_basis": "project_starter_presets_not_platform_limits",
+    "budget_category": "lighting",
+    "budget": {
+      "max_triangles": 20000,
+      "max_vertices": 15000,
+      "max_texture_decoded_bytes": 33554432,
+      "max_objects": 64,
+      "max_mesh_parts": 64,
+      "max_bones": 128,
+      "max_roblox_lights": 16,
+      "max_roblox_effects": 32,
+      "max_neon_parts": 32
+    }
+  },
+  "generator_candidates": [],
+  "status": "design-ready"
+}

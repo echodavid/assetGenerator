@@ -1,0 +1,18 @@
+{
+  "request": "Banco de mantenimiento de mina de 1.6 m con tapa de madera, estante inferior y prensa fija; prop estático para una alcoba lateral.",
+  "category": "prop",
+  "purpose": "Dar una señal de uso y escala a una estación de mantenimiento sin ocupar el recorrido principal.",
+  "dimensions_m": [1.6, 0.86, 0.95],
+  "silhouette": "Tapa gruesa apoyada en cuatro patas, estante inferior y prensa metálica compacta.",
+  "components": [{"id": "assembly", "role": "banco de trabajo"}],
+  "materials": [
+    {"role": "top", "description": "Madera gastada ámbar oscura"},
+    {"role": "frame", "description": "Estructura de madera oscura"},
+    {"role": "hardware", "description": "Hierro ennegrecido"}
+  ],
+  "detail_level": "medium",
+  "target": "roblox",
+  "strategy": "reuse",
+  "functional_requirements": ["Mantenerse dentro de la alcoba lateral", "Apariencia editable y de baja complejidad"],
+  "acceptance_criteria": ["Proporción de banco reconocible", "Materiales de acuerdo con la paleta minera"]
+}

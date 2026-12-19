@@ -914,6 +914,13 @@ if 'name' in _signature.parameters:
     _kwargs.setdefault('name', METADATA['id'])
 if 'seed' in _signature.parameters:
     _kwargs.setdefault('seed', SEED)
+if ('material' in _signature.parameters and _kwargs.get('material') is None and
+        isinstance(MATERIALS, dict) and MATERIALS):
+    _palette_key = 'wood' if 'wood' in STYLE.get('palette', {}) else next(iter(STYLE.get('palette', {})), None)
+    _kwargs['material'] = next((value for value in MATERIALS.values()
+                                if isinstance(value, bpy.types.Material) and
+                                value.get('palette_key') == _palette_key),
+                               next(iter(MATERIALS.values())))
 if 'palette' in _signature.parameters and 'STYLE' in globals():
     _kwargs.setdefault('palette', STYLE.get('palette', {}))
 _unknown = set(_kwargs) - set(_signature.parameters)
@@ -1408,6 +1415,23 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
             raise ValueError('Ruta dependency fuera del proyecto: ' + dependency)
         if not resolved.is_file():
             raise ValueError('No existe dependency: ' + dependency)
+    scene_instances = data.get('scene_instances', [])
+    if not isinstance(scene_instances, list):
+        raise ValueError('scene_instances debe ser una lista')
+    instance_ids = set()
+    for index, instance in enumerate(scene_instances):
+        if not isinstance(instance, dict):
+            raise ValueError('scene_instances[{}] debe ser un objeto'.format(index))
+        identifier, asset_id = instance.get('id'), instance.get('asset')
+        if not isinstance(identifier, str) or not identifier or identifier in instance_ids:
+            raise ValueError('scene_instances requiere IDs no vacíos y únicos')
+        instance_ids.add(identifier)
+        if not isinstance(asset_id, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', asset_id):
+            raise ValueError('scene_instances[{}].asset debe ser un ID slug'.format(index))
+        expected_dependency = 'assets/{}/model.blend'.format(asset_id)
+        if expected_dependency not in dependencies:
+            raise ValueError('scene_instance {} debe declarar dependency {}'.format(
+                identifier, expected_dependency))
     design_reference = data.get('design_reference')
     design_plan = data.get('design_plan')
     if design_reference is not None or design_plan is not None:
@@ -4346,7 +4370,6 @@ def main():
         if args.studio_script and not args.package_roblox:
             raise ValueError('--studio-script requiere --package-roblox')
         if args.package_roblox:
-            import shutil
             executable = shutil.which(str(args.rojo))
             if executable is None and Path(str(args.rojo)).is_file():
                 executable = str(Path(str(args.rojo)).resolve())

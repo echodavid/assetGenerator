@@ -2065,6 +2065,18 @@ if command == 'validate':
         part['id']: part.get('topology_validation', {})
         for part in (manifest_parts or parts) if isinstance(part, dict) and
         isinstance(part.get('topology_validation'), dict)}
+    for obj in bpy.context.scene.objects:
+        surface_policy = obj.get('surface_policy')
+        if surface_policy in ('solid', 'open'):
+            topology_policies[obj.name] = {'surface_policy': surface_policy}
+        encoded_policies = obj.get('source_topology_policies')
+        if isinstance(encoded_policies, str):
+            try:
+                for object_name, policy in json.loads(encoded_policies).items():
+                    if policy in ('solid', 'open'):
+                        topology_policies[object_name] = {'surface_policy': policy}
+            except (ValueError, AttributeError):
+                errors.append('source_topology_policies inválido en ' + obj.name)
     part_ids = {part.get('id') for part in manifest_parts if isinstance(part, dict)}
     declared_closed_meshes = set()
     declared_open_meshes = set()
@@ -2587,6 +2599,75 @@ if command == 'validate':
     report['geometry_generation_reports'] = geometry_generation_reports
     if design_plan_check is not None:
         report['design_plan_check'] = design_plan_check
+    scene_instances = []
+    for obj in bpy.context.scene.objects:
+        source_asset = obj.get('source_asset')
+        if not isinstance(source_asset, str):
+            continue
+        scene_instances.append({
+            'id': obj.get('scene_instance_id', obj.name),
+            'asset': source_asset,
+            'role': obj.get('scene_instance_role', 'prop'),
+            'approval': obj.get('source_approval', 'unknown'),
+            'location_m': [float(value) for value in obj.get(
+                'scene_instance_location_m', obj.get('instance_location', []))],
+            'rotation_rad': [float(value) for value in obj.get(
+                'scene_instance_rotation_rad', obj.get('instance_rotation', []))],
+            'scale': float(obj.get('scene_instance_scale', obj.get('instance_scale', 1.0))),
+            'objects': int(obj.get('appended_object_count', 0)),
+        })
+    scene_instances.sort(key=lambda item: (item['asset'], item['id']))
+    report['scene_instances'] = scene_instances
+    if scene_instances:
+        declared_instances = metadata.get('scene_instances', [])
+        observed_counts = {}
+        for instance in scene_instances:
+            observed_counts[instance['asset']] = observed_counts.get(instance['asset'], 0) + 1
+        declared_counts = {}
+        declared_by_id = {}
+        for item in declared_instances:
+            if isinstance(item, dict) and isinstance(item.get('asset'), str):
+                declared_counts[item['asset']] = declared_counts.get(item['asset'], 0) + item.get('count', 1)
+                if isinstance(item.get('id'), str):
+                    declared_by_id[item['id']] = item
+        observed_by_id = {item['id']: item for item in scene_instances}
+        transform_mismatches = []
+        if declared_by_id:
+            if set(declared_by_id) != set(observed_by_id):
+                transform_mismatches.append({'kind': 'instance_ids',
+                    'missing': sorted(set(declared_by_id) - set(observed_by_id)),
+                    'unexpected': sorted(set(observed_by_id) - set(declared_by_id))})
+            for identifier in sorted(set(declared_by_id) & set(observed_by_id)):
+                expected = declared_by_id[identifier]
+                observed = observed_by_id[identifier]
+                expected_location = expected.get('location_m', [0, 0, 0])
+                expected_rotation = expected.get('rotation_rad', [0, 0, 0])
+                expected_scale = expected.get('scale', 1.0)
+                matches = (expected.get('asset') == observed['asset'] and
+                    expected.get('role', 'prop') == observed['role'] and
+                    len(expected_location) == len(observed['location_m']) == 3 and
+                    len(expected_rotation) == len(observed['rotation_rad']) == 3 and
+                    all(math.isclose(float(a), float(b), rel_tol=0.0, abs_tol=1e-6)
+                        for a, b in zip(expected_location, observed['location_m'])) and
+                    all(math.isclose(float(a), float(b), rel_tol=0.0, abs_tol=1e-6)
+                        for a, b in zip(expected_rotation, observed['rotation_rad'])) and
+                    math.isclose(float(expected_scale), observed['scale'], rel_tol=0.0, abs_tol=1e-6))
+                if not matches:
+                    transform_mismatches.append({'id': identifier,
+                        'expected': expected, 'observed': observed})
+        report['scene_instance_check'] = {
+            'status': 'pass' if (not declared_instances or
+                (observed_counts == declared_counts and not transform_mismatches)) else 'mismatch',
+            'observed_counts': observed_counts,
+            'declared_counts': declared_counts,
+            'transforms_recorded': all(len(item['location_m']) == 3 and len(item['rotation_rad']) == 3
+                                       for item in scene_instances),
+            'transform_mismatches': transform_mismatches,
+        }
+        if declared_instances and report['scene_instance_check']['status'] != 'pass':
+            errors.append('scene_instances no coincide con las instancias importadas; revisar inventario y transforms')
+    report['errors'] = errors
+    report['status'] = 'pass' if not errors else 'fail'
     report['diagnostics'] = diagnostics
     report['platform_limits'] = ({'max_triangles_per_mesh': 20000,
         'source': 'https://create.roblox.com/docs/art/modeling/specifications'}
