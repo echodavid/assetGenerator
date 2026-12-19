@@ -39,11 +39,11 @@
           "root_motion": {"enum": ["none", "in_place", "baked", "runtime"]},
           "tracks": {"type": "array", "maxItems": 512, "items": {"$ref": "#/$defs/track"}},
           "events": {"type": "array", "maxItems": 512, "items": {"$ref": "#/$defs/event"}}
-      },
-      "additionalProperties": false,
-      "allOf": [
-        {"if": {"properties": {"loop": {"const": true}, "tracks": {"contains": {"properties": {"generator": {"properties": {"type": {"const": "transition"}}, "required": ["type"]}}, "required": ["generator"]}}}, "required": ["loop", "tracks"]}, "then": false}
-      ]
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {"if": {"properties": {"loop": {"const": true}, "tracks": {"contains": {"properties": {"generator": {"properties": {"type": {"const": "transition"}}, "required": ["type"]}}, "required": ["generator"]}}}, "required": ["loop", "tracks"]}, "then": false}
+        ]
       }
     }
   },

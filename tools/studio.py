@@ -28,6 +28,7 @@ EXPORT_TOOL_PATHS = ('tools/glb_inspect.py', 'tools/blender/fbx_static_inspect.p
                      'tools/blender/fbx_clip_inspect.py', 'library/blender/roblox_assembly.py',
                      'library/blender/roblox_animation.py',
                      'library/blender/roblox_mechanism.py',
+                     'library/blender/motion.py',
                      'library/blender/roblox_destruction.py',
                      'schemas/roblox-import-manifest.schema.json',
                      'schemas/environment.schema.json',

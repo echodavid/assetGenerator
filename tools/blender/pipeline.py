@@ -4096,8 +4096,22 @@ elif command == 'export':
                             not closes or
                             any(right[0] <= left[0] for left, right in zip(keys, keys[1:])))))
                 else:
-                    invalid_value = (isinstance(value, bool) or
-                        not isinstance(value, (int, float)) or not math.isfinite(value))
+                    if isinstance(value, dict):
+                        keys = value.get('keys')
+                        invalid_value = (set(value) != {'keys', 'interpolation'} or
+                            value.get('interpolation') not in ('linear', 'smooth') or
+                            not isinstance(keys, list) or len(keys) < 2 or
+                            any(not isinstance(key, (list, tuple)) or len(key) != 2 or
+                                isinstance(key[0], bool) or not isinstance(key[0], (int, float)) or
+                                not math.isfinite(key[0]) or isinstance(key[1], bool) or
+                                not isinstance(key[1], (int, float)) or not math.isfinite(key[1])
+                                for key in keys) or
+                            (isinstance(keys, list) and len(keys) >= 2 and (
+                                keys[0][0] != 0 or keys[-1][0] != clip['duration_s'] or
+                                any(right[0] <= left[0] for left, right in zip(keys, keys[1:])))))
+                    else:
+                        invalid_value = (isinstance(value, bool) or
+                            not isinstance(value, (int, float)) or not math.isfinite(value))
                 if target not in mechanism['joints'] or invalid_value:
                     raise ValueError('mechanism_motion contiene target inválido: ' + str(target))
             for target, value in clip.get('roots', {}).items():

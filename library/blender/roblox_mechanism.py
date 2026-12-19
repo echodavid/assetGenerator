@@ -417,7 +417,20 @@ function Runtime.bind(model, config, options)
         local starts, ends = {}, {}
         for target, value in pairs(clip.targets) do
             assert(joints[target], "invalid clip target: " .. tostring(target))
-            if clip.loop then
+            if type(value) == "table" then
+                assert(not clip.loop and type(value.keys) == "table" and #value.keys >= 2 and
+                    value.interpolation == "linear", "one-shot curve requires linear multi-key data")
+                local previousTime = -1
+                for _, key in ipairs(value.keys) do
+                    assert(type(key) == "table" and #key == 2 and finite(key[1]) and finite(key[2]) and
+                        key[1] > previousTime and key[1] <= clip.duration_s,
+                        "one-shot joint keys must be finite and increasing")
+                    previousTime = key[1]
+                end
+                assert(value.keys[1][1] == 0 and value.keys[#value.keys][1] == clip.duration_s,
+                    "one-shot joint keys must span the clip")
+                starts[target], ends[target] = values[target], value
+            elseif clip.loop then
                 assert(type(value) == "table" and type(value.keys) == "table" and
                     #value.keys >= 3 and
                     (value.interpolation == "linear" or value.interpolation == "smooth"),
@@ -587,6 +600,19 @@ function Runtime.bind(model, config, options)
                         end
                     end
                     local entry = loopStartValues[target]
+                    value = entry + (value - entry) * transitionAlpha
+                elseif type(finish) == "table" then
+                    local keys = finish.keys
+                    value = keys[#keys][2]
+                    for keyIndex = 2, #keys do
+                        local left, right = keys[keyIndex - 1], keys[keyIndex]
+                        if localElapsed <= right[1] then
+                            local alpha = math.max(0, (localElapsed - left[1]) / (right[1] - left[1]))
+                            value = left[2] + (right[2] - left[2]) * alpha
+                            break
+                        end
+                    end
+                    local entry = starts[target]
                     value = entry + (value - entry) * transitionAlpha
                 else
                     value = starts[target] + (finish - starts[target]) * eased

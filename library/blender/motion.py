@@ -796,10 +796,14 @@ def compile_mechanism(spec, axes):
                     raise ValueError('loop joint tracks must close to the same physical pose: ' + target)
                 targets[target] = {'keys': runtime_keys, 'interpolation': track['interpolation']}
             else:
-                if (track['interpolation'] != 'smooth' or len(keys) != 2 or
-                        keys[1][0] != clip['duration_s']):
-                    raise ValueError('one-shot joint backend requires a full-duration smooth two-key track')
-                targets[target] = keys[-1][1] * sign
+                if keys[-1][0] != clip['duration_s'] or keys[0][0] != 0:
+                    raise ValueError('one-shot joint backend requires a full-duration track')
+                if track['interpolation'] == 'smooth' and len(keys) == 2:
+                    targets[target] = keys[-1][1] * sign
+                elif track['interpolation'] == 'linear' and len(keys) >= 2:
+                    targets[target] = {'keys': runtime_keys, 'interpolation': 'linear'}
+                else:
+                    raise ValueError('one-shot joint backend supports smooth two-key or linear multi-key tracks')
         event_ids = set()
         for event in clip['events']:
             if event['id'] in event_ids:

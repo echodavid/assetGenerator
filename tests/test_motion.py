@@ -59,6 +59,28 @@ class MotionSpecTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'one finite number per target'):
             motion.compile_motion(dict(spec, clips=[dict(spec['clips'][0], tracks=[group])]))
 
+    def test_transition_profile_reaches_runtime_mechanism_as_sampled_one_shot_curve(self):
+        spec = {'version': 1, 'asset': 'paired-door',
+            'bindings': {'left': 'left-motor', 'right': 'right-motor'},
+            'axes': {'left': 'x', 'right': 'x'},
+            'clips': [{'id': 'open', 'duration_s': 1.0, 'loop': False,
+                'tracks': [{'targets': ['left', 'right'], 'type': 'joint_displacement',
+                    'value_scales': [1, -1],
+                    'generator': {'type': 'transition', 'start_value': 0,
+                                  'end_value': 1.5, 'easing': 'smoothstep', 'samples': 5}}]}]}
+        runtime = motion.compile_mechanism(spec, spec['axes'])['clips']['open']['targets']
+        self.assertEqual(runtime['left']['interpolation'], 'linear')
+        self.assertEqual(runtime['left']['keys'], [(0.0, 0.0), (0.25, 0.234375),
+            (0.5, 0.75), (0.75, 1.265625), (1.0, 1.5)])
+        self.assertEqual(runtime['right']['keys'][-1][1], -1.5)
+        with tempfile.TemporaryDirectory() as temp:
+            runtime_path = Path(temp) / 'motion-runtime.luau'
+            mechanism.generate_mechanism_runtime(runtime_path)
+            source = runtime_path.read_text()
+        self.assertIn('one-shot curve requires linear multi-key data', source)
+        self.assertIn('elseif type(finish) == "table" then', source)
+        self.assertIn('value = entry + (value - entry) * transitionAlpha', source)
+
     def test_sine_intent_expands_to_runtime_and_blender_channels(self):
         spec = {
             'version': 1, 'asset': 'floating-orb', 'fps': 24,
