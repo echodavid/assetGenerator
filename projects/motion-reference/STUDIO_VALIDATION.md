@@ -13,6 +13,7 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 - Ejecuta `roblox-assembly.luau` antes de vincular `motion-runtime.luau`; aplica `roblox-effects.luau` antes de `Runtime.bind`.
 - Carga `motion-runtime.json`, enlaza el Motor6D `door-hinge` y la luz `ag-3ad5cbcec127af811baa0282::door_warning`.
 - Reproduce `open` → `close` al menos dos veces; invierte `open` a mitad de recorrido con `close` y confirma que continúa desde el ángulo actual.
+- Reproduce `warning-cycle` durante cinco ciclos y confirma los cuatro pulsos por ciclo; detén y reinicia el controlador para comprobar que los eventos vuelven a dispararse una vez por ocurrencia.
 - Alterna `SetMasterEnabled(false/true)` mientras la luz está solicitada ON y mientras está OFF. Al restaurar el master, conserva la solicitud lógica previa.
 - Comprueba alineación del pivote, no intersección con el marco, estados finales, `Reset()` y `Destroy()` sin conexiones/propiedades residuales.
 
@@ -20,7 +21,7 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 
 - Sube y mapea los FBX `walk`, `run`, `idle`, `look`, `look-at` y `turn` usando los `logical_id` de `exports/animations/manifest.json`.
 - Reproduce los seis con `Animator`; confirma locomoción/contactos, cambio de clip sin salto inesperado, `idle` con piernas quietas, `look` con giro lateral y retorno, `look-at` apuntando al objetivo y `turn` rotando el cuerpo completo 180° sobre el root.
-- El round-trip FBX y la dirección visual de `look-at` y `turn` aún no tienen validación Blender; confirma esos gates antes de publicarlos en Studio.
+- Los seis clips y sus round-trips FBX ya pasaron Blender 5.2.2; en Studio confirma dirección, contactos, continuidad e importación real.
 - Repite el import con la variante visual de 8 studs si el flujo de retarget está disponible; confirma proporciones y root delta.
 
 ## Pabellón híbrido

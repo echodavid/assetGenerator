@@ -3974,18 +3974,48 @@ elif command == 'export':
                     isinstance(clip.get('duration_s'), bool) or
                     not isinstance(clip.get('duration_s'), (int, float)) or
                     not math.isfinite(clip['duration_s']) or clip['duration_s'] <= 0 or
+                    ('loop' in clip and not isinstance(clip['loop'], bool)) or
                     not isinstance(clip.get('targets'), dict) or
                     not isinstance(clip.get('effects', {}), dict) or
                     not isinstance(clip.get('events', []), list) or
                     not (clip.get('targets') or clip.get('effects') or clip.get('events'))):
                 raise ValueError('mechanism_motion contiene clip inválido: ' + str(clip_name))
             for target, value in clip['targets'].items():
-                if (target not in mechanism['joints'] or isinstance(value, bool) or
-                        not isinstance(value, (int, float)) or not math.isfinite(value)):
+                if clip.get('loop', False):
+                    keys = value.get('keys') if isinstance(value, dict) else None
+                    invalid_value = (not isinstance(value, dict) or
+                        set(value) != {'keys', 'interpolation'} or
+                        value.get('interpolation') not in ('linear', 'smooth') or
+                        not isinstance(keys, list) or len(keys) < 3 or
+                        any(not isinstance(key, (list, tuple)) or len(key) != 2 or
+                            isinstance(key[0], bool) or not isinstance(key[0], (int, float)) or
+                            not math.isfinite(key[0]) or isinstance(key[1], bool) or
+                            not isinstance(key[1], (int, float)) or not math.isfinite(key[1])
+                            for key in keys) or
+                        (isinstance(keys, list) and len(keys) >= 2 and (
+                            keys[0][0] != 0 or keys[-1][0] != clip['duration_s'] or
+                            not math.isclose(keys[0][1], keys[-1][1], rel_tol=0.0, abs_tol=1e-6) or
+                            any(right[0] <= left[0] for left, right in zip(keys, keys[1:])))))
+                else:
+                    invalid_value = (isinstance(value, bool) or
+                        not isinstance(value, (int, float)) or not math.isfinite(value))
+                if target not in mechanism['joints'] or invalid_value:
                     raise ValueError('mechanism_motion contiene target inválido: ' + str(target))
             for target, change in clip.get('effects', {}).items():
-                if (target not in mechanism.get('effects', {}) or not isinstance(change, dict) or
-                        type(change.get('initial')) is not bool or type(change.get('final')) is not bool):
+                if clip.get('loop', False):
+                    keys = change.get('keys') if isinstance(change, dict) else None
+                    invalid_change = (not isinstance(change, dict) or set(change) != {'keys'} or
+                        not isinstance(keys, list) or len(keys) < 2 or
+                        any(not isinstance(key, (list, tuple)) or len(key) != 2 or
+                            isinstance(key[0], bool) or not isinstance(key[0], (int, float)) or
+                            not math.isfinite(key[0]) or type(key[1]) is not bool for key in keys) or
+                        (isinstance(keys, list) and len(keys) >= 2 and (
+                            keys[0][0] != 0 or keys[-1][0] != clip['duration_s'] or
+                            any(right[0] <= left[0] for left, right in zip(keys, keys[1:])))))
+                else:
+                    invalid_change = (not isinstance(change, dict) or
+                        type(change.get('initial')) is not bool or type(change.get('final')) is not bool)
+                if target not in mechanism.get('effects', {}) or invalid_change:
                     raise ValueError('mechanism_motion contiene estado de efecto inválido: ' + str(target))
         generate_mechanism_runtime(output / 'motion-runtime.luau')
         (output / 'motion-runtime.json').write_text(json.dumps(

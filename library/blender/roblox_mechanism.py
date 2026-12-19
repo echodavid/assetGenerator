@@ -183,37 +183,136 @@ function Runtime.bind(model, config, options)
         assert(finite(speed) and speed > 0, "speed must be positive and finite")
         local starts, ends = {}, {}
         for target, value in pairs(clip.targets) do
-            assert(joints[target] and finite(value), "invalid clip target: " .. tostring(target))
-            starts[target], ends[target] = values[target], value
+            assert(joints[target], "invalid clip target: " .. tostring(target))
+            if clip.loop then
+                assert(type(value) == "table" and type(value.keys) == "table" and
+                    #value.keys >= 3 and
+                    (value.interpolation == "linear" or value.interpolation == "smooth"),
+                    "loop target requires a multi-key curve")
+                local first = value.keys[1]
+                assert(type(first) == "table" and #first == 2 and first[1] == 0 and finite(first[2]),
+                    "loop target must start at zero")
+                local previousTime = -1
+                for _, key in ipairs(value.keys) do
+                    assert(type(key) == "table" and #key == 2 and finite(key[1]) and finite(key[2]) and
+                        key[1] > previousTime and key[1] <= clip.duration_s,
+                        "loop target keys must be finite and increasing")
+                    previousTime = key[1]
+                end
+                local last = value.keys[#value.keys]
+                assert(#value.keys >= 3 and last[1] == clip.duration_s and
+                    math.abs(first[2] - last[2]) <= 1e-6,
+                    "loop target must span the clip and close continuously")
+                starts[target] = first[2]
+                ends[target] = value
+            else
+                assert(finite(value), "invalid clip target: " .. tostring(target))
+                starts[target], ends[target] = values[target], value
+            end
         end
-        local effectEnds = {}
+        local effectEnds, effectStarts = {}, {}
         for target, change in pairs(clip.effects or {}) do
-            assert(effects[target] and type(change.initial) == "boolean" and type(change.final) == "boolean",
-                "invalid effect target")
-            effectEnds[target] = change.final
-            setEffect(target, change.initial)
+            assert(effects[target], "invalid effect target")
+            if clip.loop then
+                assert(type(change) == "table" and type(change.keys) == "table" and #change.keys >= 2,
+                    "loop effect requires step keys")
+                local previousTime = -1
+                for _, key in ipairs(change.keys) do
+                    assert(type(key) == "table" and #key == 2 and finite(key[1]) and
+                        type(key[2]) == "boolean" and key[1] > previousTime and
+                        key[1] <= clip.duration_s, "loop effect keys must be ordered boolean states")
+                    previousTime = key[1]
+                end
+                assert(change.keys[1][1] == 0 and change.keys[#change.keys][1] == clip.duration_s,
+                    "loop effect keys must span the clip")
+                effectStarts[target] = change.keys[1][2]
+            else
+                assert(type(change) == "table" and type(change.initial) == "boolean" and type(change.final) == "boolean",
+                    "invalid effect target")
+                effectEnds[target] = change.final
+                effectStarts[target] = change.initial
+            end
         end
         stop()
         eventFired = {}
         state = nil
-        local elapsed = 0
+        if clip.loop then
+            for target, initialValue in pairs(starts) do apply(target, initialValue) end
+        end
+        for target, initialValue in pairs(effectStarts) do setEffect(target, initialValue) end
+        local elapsed, previousElapsed = 0, 0
         active = name
         connection = RunService.Heartbeat:Connect(function(dt)
             if not model:IsDescendantOf(workspace) then stop(); state = "interrupted"; return end
-            elapsed = math.min(clip.duration_s, elapsed + dt * speed)
-            local t = elapsed / clip.duration_s
+            previousElapsed = elapsed
+            elapsed = clip.loop and (elapsed + dt * speed) or
+                math.min(clip.duration_s, elapsed + dt * speed)
+            local localElapsed = elapsed
+            if clip.loop then
+                localElapsed = elapsed % clip.duration_s
+                if elapsed > 0 and localElapsed == 0 then
+                    localElapsed = clip.duration_s
+                end
+                if math.floor(elapsed / clip.duration_s) - math.floor(previousElapsed / clip.duration_s) > 10000 then
+                    stop(); state = "cycle_budget_exceeded"; return
+                end
+            end
+            local t = localElapsed / clip.duration_s
             local eased = t * t * (3 - 2 * t)
             for target, finish in pairs(ends) do
-                apply(target, starts[target] + (finish - starts[target]) * eased)
+                if clip.loop then
+                    local keys = clip.targets[target].keys
+                    local value = keys[#keys][2]
+                    for keyIndex = 2, #keys do
+                        local left, right = keys[keyIndex - 1], keys[keyIndex]
+                        if localElapsed <= right[1] then
+                            local alpha = math.max(0, (localElapsed - left[1]) / (right[1] - left[1]))
+                            if clip.targets[target].interpolation == "smooth" then
+                                alpha = alpha * alpha * (3 - 2 * alpha)
+                            end
+                            value = left[2] + (right[2] - left[2]) * alpha
+                            break
+                        end
+                    end
+                    apply(target, value)
+                else
+                    apply(target, starts[target] + (finish - starts[target]) * eased)
+                end
             end
-            for target, finish in pairs(effectEnds) do if t >= 1 then setEffect(target, finish) end end
+            if clip.loop then
+                for target, track in pairs(clip.effects or {}) do
+                    local value = track.keys[1][2]
+                    for keyIndex = 2, #track.keys do
+                        local key = track.keys[keyIndex]
+                        if localElapsed >= key[1] then value = key[2] else break end
+                    end
+                    if effectRequested[target] ~= value then setEffect(target, value) end
+                end
+            else
+                for target, finish in pairs(effectEnds) do if t >= 1 then setEffect(target, finish) end end
+            end
             for index, event in ipairs(clip.events or {}) do
-                if elapsed >= event.time_s and dispatch(name, event.id or index) then
+                if clip.loop then
+                    local firstCycle = math.floor(previousElapsed / clip.duration_s)
+                    local lastCycle = math.floor(elapsed / clip.duration_s)
+                    for eventCycle = firstCycle, lastCycle do
+                        local occurrence = eventCycle * clip.duration_s + event.time_s
+                        local crossed = occurrence > previousElapsed and occurrence <= elapsed
+                        if previousElapsed == 0 and occurrence == 0 then crossed = true end
+                        if crossed then
+                            if event.type == "effect_state" then setEffect(event.target, event.value)
+                            elseif event.type == "state" then state = event.value end
+                        end
+                    end
+                elseif elapsed >= event.time_s and dispatch(name, event.id or index) then
                     if event.type == "effect_state" then setEffect(event.target, event.value)
                     elseif event.type == "state" then state = event.value end
                 end
             end
-            if t >= 1 then state = clip.state or name; stop() end
+            if t >= 1 then
+                state = clip.state or name
+                if not clip.loop then stop() end
+            end
         end)
     end
     function controller:GetState() return state, active end

@@ -1,6 +1,6 @@
 # Puerta industrial
 
-Puerta editable de 1.76 × 0.24 × 2.2 m; marco fijo, hoja y pivote lateral. `motion.json` es la fuente de verdad para `open`/`close`: `animate` compila el mismo timeline a acciones Blender muestreadas, clips FBX de round-trip y config para Motor6D. La luz de aviso se enciende al abrir, permanece encendida y se apaga al final del cierre.
+Puerta editable de 1.76 × 0.24 × 2.2 m; marco fijo, hoja y pivote lateral. `motion.json` es la fuente de verdad para `open`/`close`: `animate` compila el mismo timeline a acciones Blender muestreadas, clips FBX de round-trip y config para Motor6D. La luz de aviso se enciende al abrir, permanece encendida y se apaga al final del cierre. El clip de runtime `warning-cycle` demuestra eventos repetidos en un loop sin movimiento articular.
 
 ## Regenerar
 

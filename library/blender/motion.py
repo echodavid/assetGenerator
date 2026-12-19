@@ -184,25 +184,40 @@ def compile_mechanism(spec, axes):
         else:
             raise ValueError('mixed or unsupported target channel: ' + target)
     for name, clip in compiled['clips'].items():
-        if clip['loop'] or clip['root_motion'] != 'none':
-            raise ValueError('mechanism backend does not support loop or root motion')
+        if clip['root_motion'] != 'none':
+            raise ValueError('mechanism backend does not support root motion')
         targets, effects = {}, {}
         for track in clip['tracks']:
             target, kind, keys = track['target'], track['type'], track['keys']
             if target in targets or target in effects:
                 raise ValueError('runtime permits one track per target in a clip')
             if kind == 'effect_state':
+                if clip['loop']:
+                    if (track['interpolation'] != 'step' or track['priority'] != 0 or
+                            len(keys) < 2 or keys[0][0] != 0 or
+                            keys[-1][0] != clip['duration_s']):
+                        raise ValueError('loop effect tracks require step keys spanning the full duration')
+                    effects[target] = {'keys': keys}
+                    continue
                 if track['interpolation'] != 'step' or track['priority'] != 0 or len(keys) != 2 or keys[0][0] != 0 or keys[-1][0] != clip['duration_s']:
                     raise ValueError('effect state requires two full-duration step keys')
                 effects[target] = {'initial': keys[0][1], 'final': keys[-1][1]}
                 continue
-            if (kind not in ('joint_angle', 'joint_displacement') or
-                    track['interpolation'] != 'smooth' or track['priority'] != 0 or
-                    len(keys) != 2 or keys[0][0] != 0 or keys[1][0] != clip['duration_s']):
-                raise ValueError('joint backend requires a full-duration smooth two-key track')
+            if (kind not in ('joint_angle', 'joint_displacement') or track['priority'] != 0 or
+                    keys[0][0] != 0 or keys[-1][0] != clip['duration_s']):
+                raise ValueError('joint backend requires a full-duration track')
             if target not in result['joints']:
                 raise ValueError('joint target has no Motor6D binding: ' + target)
-            targets[target] = keys[-1][1]
+            if clip['loop']:
+                if (track['interpolation'] not in ('linear', 'smooth') or len(keys) < 3 or
+                        not math.isclose(keys[0][1], keys[-1][1], rel_tol=0.0, abs_tol=1e-6)):
+                    raise ValueError('loop joint tracks must start and end at the same value: ' + target)
+                targets[target] = {'keys': keys, 'interpolation': track['interpolation']}
+            else:
+                if (track['interpolation'] != 'smooth' or len(keys) != 2 or
+                        keys[1][0] != clip['duration_s']):
+                    raise ValueError('one-shot joint backend requires a full-duration smooth two-key track')
+                targets[target] = keys[-1][1]
         event_ids = set()
         for event in clip['events']:
             if event['id'] in event_ids:
@@ -223,7 +238,8 @@ def compile_mechanism(spec, axes):
         final_state = next((event['value'] for event in reversed(clip['events'])
                             if event['type'] == 'state' and
                             event['time_s'] == clip['duration_s']), name)
-        result['clips'][name] = {'duration_s': clip['duration_s'], 'targets': targets,
+        result['clips'][name] = {'duration_s': clip['duration_s'], 'loop': clip['loop'],
+                                 'targets': targets,
                                  'effects': effects, 'events': clip['events'], 'state': final_state}
     return result
 
