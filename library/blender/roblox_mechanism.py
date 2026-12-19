@@ -517,6 +517,7 @@ function Runtime.bind(model, config, options)
                 rootEntryYaw)
         end
         local elapsed, previousElapsed = 0, 0
+        local dirtyJoints = {}
         active = name
         activeStep = function(dt)
             if not model:IsDescendantOf(workspace) or not bindingsAlive() then
@@ -540,7 +541,7 @@ function Runtime.bind(model, config, options)
             local transitionElapsed = elapsed / speed
             local transitionAlpha = fadeTime == 0 and 1 or math.min(1, transitionElapsed / fadeTime)
             transitionAlpha = transitionAlpha * transitionAlpha * (3 - 2 * transitionAlpha)
-            local dirtyJoints = {}
+            for joint in pairs(dirtyJoints) do dirtyJoints[joint] = nil end
             for target, finish in pairs(ends) do
                 local value
                 if clip.loop then
