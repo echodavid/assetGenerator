@@ -71,12 +71,23 @@ local ok, failure = xpcall(function()
 	expectState("open")
 
 	controller:Play("warning-cycle")
-	task.wait(0.25)
+	local warningMarkerDeadline = os.clock() + 2
+	while (markerCounts["warning-cycle:warning-pulse"] or 0) < 1 and
+		os.clock() < warningMarkerDeadline do task.wait() end
+	assert(markerCounts["warning-cycle:warning-pulse"] == 1,
+		"warning-cycle marker should fire once per loop")
 	assert(controller:Pause(), "Pause should pause an active clip")
 	local _, active, paused = controller:GetState()
 	assert(paused and active == "warning-cycle", "GetState should report the paused clip")
-	task.wait(0.15)
+	task.wait(1.3)
+	assert(markerCounts["warning-cycle:warning-pulse"] == 1,
+		"paused clip must not dispatch timeline markers")
 	assert(controller:Resume(), "Resume should resume a paused clip")
+	warningMarkerDeadline = os.clock() + 2
+	while (markerCounts["warning-cycle:warning-pulse"] or 0) < 2 and
+		os.clock() < warningMarkerDeadline do task.wait() end
+	assert(markerCounts["warning-cycle:warning-pulse"] == 2,
+		"warning-cycle marker should fire exactly once on the next loop")
 	controller:Stop()
 	expectState("stopped")
 	controller:Reset()

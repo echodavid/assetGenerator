@@ -256,6 +256,12 @@
             "value": true
           },
           {
+            "id": "warning-pulse-marker",
+            "time_s": 0.1,
+            "type": "marker",
+            "name": "warning-pulse"
+          },
+          {
             "id": "pulse-off-a",
             "time_s": 0.35,
             "type": "effect_state",
@@ -290,7 +296,7 @@
   },
   "motion_source": {
     "path": "assets/industrial-door/motion.json",
-    "sha256": "cbe2e95acff8284bd9e371b4ab1b4753c88045844e9bc7d09d414cf85a59fdfc"
+    "sha256": "0c3b99ad65d584a110a66ca9f2bc7aa102f844252b87e069d9d69cfe8fc0cdc8"
   },
   "dependencies": [
     "assets/industrial-door/motion.json"
