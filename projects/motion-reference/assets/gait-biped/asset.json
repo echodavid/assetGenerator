@@ -667,6 +667,7 @@
       {
         "id": "turn",
         "duration_s": 1.1666666667,
+        "backend": "auto",
         "export_fbx": false,
         "start": 1,
         "end": 29,

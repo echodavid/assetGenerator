@@ -339,6 +339,7 @@
       {
         "id": "open",
         "duration_s": 1.2,
+        "backend": "auto",
         "export_fbx": true,
         "start": 1,
         "end": 30,
@@ -369,6 +370,7 @@
       {
         "id": "close",
         "duration_s": 1.2,
+        "backend": "auto",
         "export_fbx": true,
         "start": 32,
         "end": 61,
@@ -399,6 +401,7 @@
       {
         "id": "warning-cycle",
         "duration_s": 1.2,
+        "backend": "auto",
         "export_fbx": true,
         "start": 63,
         "end": 92,
