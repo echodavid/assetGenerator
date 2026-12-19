@@ -1,5 +1,11 @@
 # Avance
 
+## V4 — sincronización de exports tras integrar bundle al CLI (19 de diciembre de 2026)
+
+- El cambio de `tools/studio.py` dejó stale únicamente exports; las demás operaciones y revisiones visuales seguían actuales. Regeneré los exports de `industrial-door`, `paired-sliding-door`, `gait-biped`, `collapse-pavilion`, `rotor-fan`, `giant-spider`, `dragon`, `serpent` y `mechanical-jellyfish` sin rehacer BLENDs, validaciones ni renders.
+- Volví a empaquetar sus RBXMX con los smoke existentes cuando los hay. Los nueve assets reportan build/validate/render/export/review `current`; cada paquete está `prepared_pending_studio_import`, Luau syntax `not_performed` y Studio import `pending`.
+- Se mantuvo `gear-pair` actual con el smoke agregado por `animate --package-roblox`. No se tocaron los cambios locales del proyecto de mina/Louvre.
+
 ## V4 UX — export y bundle Roblox en una ejecución (19 de diciembre de 2026)
 
 - `studio.py animate` ahora acepta `--package-roblox`, `--rojo` y `--studio-script` repetible. `--package-roblox` exige `--quality`; verifica Rojo, rutas bajo el proyecto y extensión `.server.luau`/`.client.luau` antes de compilar MotionSpec. Empaqueta solo después de que quality complete build/validate/render/export y agrega al JSON de salida el estado/hash del RBXMX y el siguiente paso Studio.
