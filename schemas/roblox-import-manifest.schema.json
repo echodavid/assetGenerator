@@ -2320,6 +2320,9 @@
           "looped": {
             "type": "boolean"
           },
+          "priority": {
+            "enum": ["Core", "Idle", "Movement", "Action", "Action2", "Action3", "Action4"]
+          },
           "active_joints": {
             "type": "array",
             "uniqueItems": true,

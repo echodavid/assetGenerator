@@ -2630,7 +2630,7 @@ elif command == 'export':
             if (not isinstance(clip, dict) or
                     not {'name', 'start', 'end', 'root_motion'}.issubset(clip) or
                     set(clip) - {'name', 'start', 'end', 'root_motion', 'action', 'loop',
-                                 'active_joints',
+                                 'active_joints', 'priority',
                                  'root_motion_node', 'root_motion_delta',
                                  'root_motion_delta_scale',
                                  'loop_position_tolerance', 'loop_angle_tolerance',
@@ -2643,6 +2643,8 @@ elif command == 'export':
                         not -100000 <= clip[field] <= 100000 for field in ('start', 'end')) or
                     not 0 < clip['end'] - clip['start'] <= 10000 or
                     clip['root_motion'] not in ('preserve', 'in_place') or
+                    ('priority' in clip and clip['priority'] not in (
+                        'Core', 'Idle', 'Movement', 'Action', 'Action2', 'Action3', 'Action4')) or
                     ('action' in clip and not (
                         (isinstance(clip['action'], str) and clip['action'] and
                          len(clip['action']) <= 128) or
@@ -4369,6 +4371,7 @@ elif command == 'export':
                                   'name': clip['name'], 'format': 'fbx',
                                   'file': 'animations/' + clip['name'] + '.fbx',
                                   'looped': clip.get('loop', False),
+                                  'priority': clip.get('priority', 'Action'),
                                   **({'active_joints': clip['active_joints']}
                                      if clip.get('active_joints') is not None else {}),
                                   'root_motion': clip['root_motion'],
@@ -4429,6 +4432,8 @@ elif command == 'export':
         record = {key: animation[key] for key in (
             'logical_id', 'name', 'format', 'file', 'file_bytes', 'file_sha256',
             'duration_seconds', 'looped', 'resource_id', 'status')}
+        if 'priority' in animation:
+            record['priority'] = animation['priority']
         if 'active_joints' in animation:
             record['active_joints'] = animation['active_joints']
         for key in ('channels', 'fps_expected', 'time_origin_seconds', 'time_range_seconds'):

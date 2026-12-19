@@ -523,6 +523,7 @@
       "start": 1,
       "end": 25,
       "root_motion": "preserve",
+      "priority": "Movement",
       "loop": true,
       "root_motion_node": "biped_root",
       "root_motion_delta": [
@@ -552,6 +553,7 @@
       "start": 27,
       "end": 45,
       "root_motion": "preserve",
+      "priority": "Movement",
       "loop": true,
       "root_motion_node": "biped_root",
       "root_motion_delta": [
@@ -581,6 +583,7 @@
       "start": 47,
       "end": 71,
       "root_motion": "preserve",
+      "priority": "Idle",
       "loop": true,
       "loop_position_tolerance": 0.01,
       "loop_angle_tolerance": 0.02,
@@ -601,6 +604,7 @@
       "start": 73,
       "end": 97,
       "root_motion": "preserve",
+      "priority": "Action",
       "loop": false,
       "active_joints": [
         "neck"
@@ -614,6 +618,7 @@
       "start": 99,
       "end": 127,
       "root_motion": "preserve",
+      "priority": "Action",
       "loop": false,
       "active_joints": [
         "neck"

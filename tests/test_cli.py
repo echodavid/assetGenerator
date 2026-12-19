@@ -419,6 +419,8 @@ class MetadataTest(unittest.TestCase):
                 dict(metadata, fbx_axis_forward='X', fbx_axis_up='-X'),
                 dict(metadata, fbx_clips=[{'name':'../bad', 'start':1, 'end':7, 'root_motion':'preserve'}]),
                 dict(metadata, fbx_clips=[{'name':'idle', 'start':7, 'end':1, 'root_motion':'preserve'}]),
+                dict(metadata, fbx_clips=[{'name':'walk', 'start':1, 'end':25,
+                                           'root_motion':'preserve', 'priority':'SuperAction'}]),
                 dict(metadata, fbx_clips=[{'name':'idle', 'start':1, 'end':7, 'root_motion':'preserve'},
                                           {'name':'idle', 'start':7, 'end':13, 'root_motion':'preserve'}]),
                 dict(metadata, max_triangles=0), dict(metadata, max_vertices=True),
@@ -531,6 +533,7 @@ class MetadataTest(unittest.TestCase):
             asset.mkdir(parents=True)
             target = asset / 'asset.json'
             clip = {'name': 'walk', 'start': 1, 'end': 25, 'root_motion': 'preserve',
+                    'priority': 'Movement',
                     'root_motion_node': 'root', 'root_motion_delta': [0, -0.22, 0],
                     'root_motion_delta_scale': {'parameter': 'height_studs',
                                                 'reference_value': 6}}
@@ -713,6 +716,7 @@ class SchemaContractTest(unittest.TestCase):
                 'name': 'idle', 'format': 'fbx', 'file': 'animations/idle.fbx',
                 'file_bytes': 1, 'file_sha256': '0' * 64, 'duration_seconds': 1.0,
                 'looped': True, 'active_joints': ['neck', 'left_shoulder'],
+                'priority': 'Action',
                 'resource_id': None, 'status': 'pending_upload',
                 'verification': {'round_trip_status': 'pass', 'binding_count': 0,
                     'verified_binding_count': 0, 'bindings': [], 'frame_range': None}}],

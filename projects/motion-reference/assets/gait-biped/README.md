@@ -4,14 +4,14 @@ Parametric rigid biped demonstrating planted-foot IK gait and reusable FBX clips
 
 ## Clips
 
-- `walk`: 1.0 s loop, 24 fps, 6 Motor6D joints active.
-- `run`: 0.75 s loop, 24 fps, same planted-foot constraints with 128 FABRIK iterations.
-- `idle`: 1.0 s loop, 24 fps; only shoulders and neck are active, while leg joints remain still.
-- `look`: 1.0 s one-shot side glance with soft return; only the neck joint is active.
-- `look-at`: 1.17 s one-shot that aims the neck joint toward a declared world-space target and holds the pose.
+- `walk`: 1.0 s loop, 24 fps, 7 Motor6D joints active, Roblox priority `Movement`.
+- `run`: 0.75 s loop, 24 fps, same planted-foot constraints with 128 FABRIK iterations, priority `Movement`.
+- `idle`: 1.0 s loop, 24 fps; only shoulders and neck are active, while leg joints remain still, priority `Idle`.
+- `look`: 1.0 s one-shot side glance with soft return; only the neck joint is active, priority `Action` so it can layer over locomotion.
+- `look-at`: 1.17 s one-shot that aims the neck joint toward a declared world-space target and holds the pose, priority `Action`.
 - `turn`: 1.17 s root-yaw runtime clip that rotates the complete model 180° around its vertical pivot. Blender preview comes from `motion.json`; in Studio bind `motion-runtime` with `{rootMotionOnly = true}` so it can coexist with the Animator that plays the five skeletal FBX clips. This mode never binds or writes the Motor6D channels.
 
-The export contract supports optional per-clip `active_joints`; omitted values retain the legacy requirement that every declared Motor6D has verified transform bindings. `walk`, `run`, `idle`, `look`, and `look-at` pass FBX inspection and round-trip in the current Blender 5.2.2 package; the complete six-clip package was regenerated at 6 studs. Root yaw uses a dedicated runtime route. The updated sheet and sampled GIF/MP4 cover all six clips, including `turn`.
+The export contract supports optional per-clip `active_joints`; omitted values retain the legacy requirement that every declared Motor6D has verified transform bindings. Each FBX clip declares its Roblox `AnimationTrack.Priority`; the generated player defaults to that priority and still allows a per-play override. This enables `look` (Action, neck-only) to run over `walk` (Movement), where Roblox resolves the higher priority per animated joint. `walk`, `run`, `idle`, `look`, and `look-at` pass FBX inspection and round-trip in the current Blender 5.2.2 package; the complete six-clip package was regenerated at 6 studs. Root yaw uses a dedicated runtime route. The updated sheet and sampled GIF/MP4 cover all six clips, including `turn`. Concurrent playback remains pending Studio verification.
 
 ## Regenerate
 

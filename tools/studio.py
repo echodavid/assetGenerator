@@ -2966,6 +2966,8 @@ def execute_operation(directory, operation):
                     'duration_seconds', 'looped', 'resource_id', 'status')}
                 for animation in manifest.get('animations', [])]
             for record, animation in zip(expected_animation_records, manifest.get('animations', [])):
+                if 'priority' in animation:
+                    record['priority'] = animation['priority']
                 if 'active_joints' in animation:
                     record['active_joints'] = animation['active_joints']
                 for key in ('channels', 'fps_expected', 'time_origin_seconds', 'time_range_seconds'):

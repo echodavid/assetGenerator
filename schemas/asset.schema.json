@@ -1311,6 +1311,11 @@
           "loop": {
             "type": "boolean"
           },
+          "priority": {
+            "enum": ["Core", "Idle", "Movement", "Action", "Action2", "Action3", "Action4"],
+            "default": "Action",
+            "description": "Roblox AnimationTrack priority; permits intentional per-joint layering with concurrent clips."
+          },
           "active_joints": {
             "type": "array",
             "minItems": 1,

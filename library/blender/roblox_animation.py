@@ -28,22 +28,27 @@ def generate_animation_player(animations, output_path):
         raise ValueError('animations debe ser una lista')
     records = []
     seen = set()
+    priorities = {'Core', 'Idle', 'Movement', 'Action', 'Action2', 'Action3', 'Action4'}
     for animation in animations:
         if not isinstance(animation, dict):
             raise ValueError('cada animation debe ser un objeto')
         logical_id = animation.get('logical_id')
         looped = animation.get('looped', False)
+        priority = animation.get('priority', 'Action')
         if not isinstance(logical_id, str) or not logical_id.strip() or logical_id in seen:
             raise ValueError('logical_id de animación debe ser único y no vacío')
         if not isinstance(looped, bool):
             raise ValueError('looped debe ser booleano: ' + logical_id)
+        if priority not in priorities:
+            raise ValueError('priority debe ser un Enum.AnimationPriority válido: ' + logical_id)
         seen.add(logical_id)
-        records.append((logical_id, looped))
+        records.append((logical_id, looped, priority))
     records.sort()
     config = '{' + ', '.join(
         '[' + _luau_string(identifier) + '] = {looped = ' +
-        ('true' if looped else 'false') + ', priority = "Action"}'
-        for identifier, looped in records) + '}'
+        ('true' if looped else 'false') + ', priority = ' +
+        _luau_string(priority) + '}'
+        for identifier, looped, priority in records) + '}'
     source = '''-- Generated animation playback harness. No remote asset IDs are fabricated.
 local Player = {}
 local CONFIG = __ANIMATION_CONFIG__
