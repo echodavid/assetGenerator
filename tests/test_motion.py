@@ -79,7 +79,9 @@ class MotionSpecTest(unittest.TestCase):
             source = runtime_path.read_text()
         self.assertIn('one-shot curve requires linear multi-key data', source)
         self.assertIn('elseif type(finish) == "table" then', source)
-        self.assertIn('value = entry + (value - entry) * transitionAlpha', source)
+        self.assertIn('local authoredDelta = authoredEnd - authoredStart', source)
+        self.assertIn('local progress = math.abs(authoredDelta) <= 1e-8 and 0 or', source)
+        self.assertIn('value = entry + (authoredEnd - entry) * progress * transitionAlpha', source)
 
     def test_trapezoid_profile_has_constant_speed_cruise_and_exact_endpoints(self):
         spec = {'version': 1, 'asset': 'lift', 'bindings': {'car': 'car-motor'},

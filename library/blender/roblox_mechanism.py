@@ -612,8 +612,13 @@ function Runtime.bind(model, config, options)
                             break
                         end
                     end
+                    local authoredStart = keys[1][2]
+                    local authoredEnd = keys[#keys][2]
+                    local authoredDelta = authoredEnd - authoredStart
+                    local progress = math.abs(authoredDelta) <= 1e-8 and 0 or
+                        math.max(0, math.min(1, (value - authoredStart) / authoredDelta))
                     local entry = starts[target]
-                    value = entry + (value - entry) * transitionAlpha
+                    value = entry + (authoredEnd - entry) * progress * transitionAlpha
                 else
                     value = starts[target] + (finish - starts[target]) * eased
                 end
