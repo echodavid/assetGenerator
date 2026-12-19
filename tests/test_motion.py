@@ -20,6 +20,58 @@ destruction = load_module('roblox_destruction_v4', 'library/blender/roblox_destr
 
 
 class MotionSpecTest(unittest.TestCase):
+    def test_path_follow_expands_adaptively_into_runtime_root_channels(self):
+        spec = {
+            'version': 1, 'asset': 'mine-cart',
+            'bindings': {'cart': 'cart-root'},
+            'clips': [{'id': 'roll-in', 'duration_s': 2.0,
+                'root_motion': 'runtime', 'tracks': [{
+                    'target': 'cart', 'type': 'path_follow',
+                    'points': [[0, 0, 0], [1, 0, 0], [1, 2, 0], [3, 2, 0]],
+                    'spatial_tolerance': 0.005,
+                }]}],
+        }
+        compiled = motion.compile_motion(spec)
+        tracks = compiled['clips']['roll-in']['tracks']
+        self.assertEqual({track['type'] for track in tracks},
+                         {'root_translation', 'root_yaw'})
+        translation = next(track for track in tracks if track['type'] == 'root_translation')
+        yaw = next(track for track in tracks if track['type'] == 'root_yaw')
+        self.assertGreater(len(translation['keys']), 4)
+        self.assertEqual(translation['keys'][0][0], 0.0)
+        self.assertEqual(translation['keys'][-1][0], 2.0)
+        self.assertEqual(translation['keys'][0][1], (0.0, 0.0, 0.0))
+        self.assertEqual(translation['keys'][-1][1], (3.0, 2.0, 0.0))
+        self.assertTrue(any(abs(value) > 0.2 for _, value in yaw['keys']))
+        runtime = motion.compile_mechanism(spec, {})
+        self.assertEqual(set(runtime['clips']['roll-in']['roots']['cart']),
+                         {'translation', 'yaw'})
+        cart_path = motion.compile_path_follow(
+            [[0, 0, 0], [0, 1, 0], [0, 2, 0]], 1.0, forward_axis='+Y')
+        self.assertTrue(all(abs(yaw) < 1e-9 for _, yaw in cart_path['yaw_keys']))
+
+    def test_path_follow_is_visible_in_blender_preview_and_rejects_bad_path_budget(self):
+        spec = {
+            'version': 1, 'asset': 'lift', 'bindings': {'root': 'lift-root'},
+            'preview_bindings': {'root': 'lift_model'}, 'fps': 24,
+            'clips': [{'id': 'rise', 'duration_s': 1.0,
+                'root_motion': 'runtime', 'tracks': [{
+                    'target': 'root', 'type': 'path_follow',
+                    'points': [[0, 0, 0], [0, 0, 2]],
+                }]}],
+        }
+        compiled = motion.compile_motion(spec)
+        self.assertEqual(len(compiled['clips']['rise']['tracks']), 2)
+        preview = motion.compile_blender_preview(spec)
+        self.assertEqual({track['type'] for track in preview['clips'][0]['tracks']},
+                         {'root_translation', 'root_yaw'})
+        with self.assertRaisesRegex(ValueError, 'max_keys'):
+            motion.compile_path_follow([[0, 0, 0], [1, 0, 0], [1, 1, 0]],
+                                       1.0, spatial_tolerance=1e-9, max_keys=3)
+        with self.assertRaisesRegex(ValueError, 'endpoints'):
+            motion.compile_path_follow([[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+                                       1.0, loop=True)
+
     def test_root_yaw_composes_with_root_translation_and_previews_on_blender_z(self):
         spec = {
             'version': 1, 'asset': 'turning-platform',

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:asset-generator:schema:motion:1",
   "title": "AssetGenerator MotionSpec v1",
-  "description": "Declarative semantic motion tracks for joints, root translation/yaw, effect state and events. Joint axes are authored in Blender space and converted to Roblox; limits are offsets from the rest pose.",
+  "description": "Declarative semantic motion tracks for joints, root translation/yaw, Catmull-Rom path following, effect state and events. Path points use Blender Z-up coordinates and convert to Roblox in the root backend.",
   "type": "object",
   "required": ["version", "asset", "bindings", "clips"],
   "properties": {
@@ -45,10 +45,14 @@
   },
   "$defs": {
     "track": {
-      "type": "object", "required": ["target", "type", "keys"],
+      "type": "object", "required": ["target", "type"],
       "properties": {
         "target": {"type": "string", "minLength": 1},
-        "type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_yaw", "effect_state"]},
+        "type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_yaw", "path_follow", "effect_state"]},
+        "points": {"type": "array", "minItems": 2, "maxItems": 128, "items": {"$ref": "#/$defs/vector3"}},
+        "forward_axis": {"enum": ["+X", "-X", "+Y", "-Y"], "default": "+X", "description": "Positive Blender-local horizontal heading axis of the root model at its rest pose."},
+        "spatial_tolerance": {"type": "number", "exclusiveMinimum": 0, "default": 0.02},
+        "max_keys": {"type": "integer", "minimum": 2, "maximum": 256, "default": 256},
         "interpolation": {"enum": ["linear", "smooth", "step"]},
         "priority": {"type": "integer", "minimum": -1000, "maximum": 1000},
         "blend": {"const": "override"},
@@ -62,8 +66,13 @@
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {"if": {"properties": {"type": {"const": "path_follow"}}, "required": ["type"]}, "then": {"required": ["points"], "not": {"anyOf": [{"required": ["keys"]}, {"required": ["interpolation"]}, {"required": ["blend"]}, {"properties": {"priority": {"not": {"const": 0}}}, "required": ["priority"]}]}}},
+        {"if": {"properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_yaw", "effect_state"]}}, "required": ["type"]}, "then": {"required": ["keys"], "not": {"anyOf": [{"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["max_keys"]}]}}}
+      ]
     },
+    "vector3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
     "event": {
       "oneOf": [
         {"type": "object", "required": ["id", "time_s", "type", "target", "value"],

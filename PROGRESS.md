@@ -1359,6 +1359,8 @@
 
 ## V4 - validación Blender 5.2.2 (18 dic 2026)
 
+- V4 MotionSpec general: agregado track declarativo `path_follow` con muestreo adaptativo de Catmull-Rom, presupuesto acotado, tiempo aproximado por longitud y yaw de tangente relativa al forward axis. El compilador lo expande a canales root_translation/root_yaw existentes, por lo que comparte preview Blender, manifest y runtime. `mine-cart` sirve como consumidor reproducible con `rail-run`, PNG/MP4 de preview y README; su uso en `mine-blockout` continúa estático. Prueba focal de motion pasa (12/12), quality `mine-cart` pasa build/validate/render/export en Blender 5.2.2 y schema se valida; el runtime aún requiere playback Studio. El backend no representa roll/pitch ni dinámica de ruedas.
+
 - Puerta industrial: build/validate/render/export pass; dos clips FBX con round-trip verificado. GIF/MP4 de poses disponible. El Luau de Motor6D/efectos no se ejecutó en Studio en esta sesión.
 - Bípedo: gait IK pasa con pies conectados y hombros animados; metadatos Motor6D/canales incluidos. Retarget del mismo source a 8 studs pasó con dimensiones escaladas; fixture restaurado a 6. GIF, MP4 y comparación PNG guardados. Bloqueo: sigue siendo blockout; faltan mirada dirigida, idle/turn y prueba de runtime Studio.
 - Pabellón: quality completo pass; hoja y GIF/MP4 confirman secuencia intacto->colapso. Ruta híbrida declarada: 12 fragmentos cinemáticos + 3 techos liberados a física; no hay polvo. Requiere ejecutar colisiones, aterrizaje, reset y cleanup en Studio.

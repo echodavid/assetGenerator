@@ -14,7 +14,8 @@ def _number(value):
 def compile_motion(spec):
     """Validate and normalize a motion document without mutating its input.
 
-    Supported tracks are scalar joints, root translation/yaw, and discrete effects.
+    Supported authoring tracks include scalar joints, root translation/yaw,
+    discrete effects, and adaptive Catmull-Rom path following.
     Overlapping writes require distinct priorities and explicit override mode.
     Unsupported track kinds fail explicitly rather than pretending to export.
     """
@@ -31,6 +32,7 @@ def compile_motion(spec):
         raise ValueError('bindings must map semantic targets to identities')
     if not isinstance(clips, list) or not 1 <= len(clips) <= 128:
         raise ValueError('clips must contain 1..128 entries')
+    clips = _expand_path_tracks(clips)
     result = {'version': 1, 'asset': asset, 'bindings': dict(bindings), 'clips': {}}
     for clip in clips:
         if not isinstance(clip, dict):
@@ -119,6 +121,50 @@ def compile_motion(spec):
     return result
 
 
+def _expand_path_tracks(clips):
+    """Expand path-follow authoring tracks into portable root channels."""
+    expanded = []
+    for clip in clips:
+        if not isinstance(clip, dict):
+            expanded.append(clip)
+            continue
+        tracks = clip.get('tracks', [])
+        if not isinstance(tracks, list):
+            expanded.append(clip)
+            continue
+        result = dict(clip)
+        output = []
+        for track in tracks:
+            if not isinstance(track, dict) or track.get('type') != 'path_follow':
+                output.append(track)
+                continue
+            if set(track) - {'target', 'type', 'points', 'forward_axis', 'spatial_tolerance', 'max_keys', 'priority', 'blend'}:
+                raise ValueError('path_follow has unsupported fields')
+            if track.get('priority', 0) != 0 or track.get('blend', 'override') != 'override':
+                raise ValueError('path_follow currently requires priority 0 and override blend')
+            path = compile_path_follow(
+                track.get('points'), clip.get('duration_s'),
+                spatial_tolerance=track.get('spatial_tolerance', 0.02),
+                loop=clip.get('loop', False), max_keys=track.get('max_keys', 256),
+                forward_axis=track.get('forward_axis', '+X'))
+            if path['sample_count'] < 2:
+                raise ValueError('path_follow produced fewer than two samples')
+            target = track.get('target')
+            output.extend((
+                {'target': target, 'type': 'root_translation',
+                 'interpolation': path['interpolation'], 'priority': 0,
+                 'keys': path['translation_keys']},
+                {'target': target, 'type': 'root_yaw',
+                 'interpolation': path['interpolation'], 'priority': 0,
+                 'keys': path['yaw_keys']},
+            ))
+        result['tracks'] = output
+        if len(output) > 512:
+            raise ValueError('expanded path_follow tracks exceed the 512-track clip limit')
+        expanded.append(result)
+    return expanded
+
+
 def evaluate_clip(compiled, clip_id, time_s):
     """Return semantic channel values at time_s, clamped or wrapped by loop policy."""
     if not _number(time_s):
@@ -167,6 +213,150 @@ def events_between(compiled, clip_id, start_s, end_s):
     return [dict(e, occurrence_s=cycle * duration + e['time_s'])
             for cycle in range(first, last + 1) for e in clip['events']
             if start_s < cycle * duration + e['time_s'] <= end_s]
+
+
+def compile_path_follow(points, duration_s, spatial_tolerance=0.02,
+                        loop=False, max_keys=256, forward_axis='+X'):
+    """Sample a Catmull-Rom path into root translation and tangent yaw tracks.
+
+    Points use Blender world coordinates and asset units. The generated MotionSpec
+    keys can be added to a clip with root_motion='runtime'. Adaptive subdivision
+    bounds midpoint chord error by ``spatial_tolerance``; orientation is yaw about
+    Blender Z relative to the declared root forward axis, the orientation channel
+    currently supported by the Roblox root backend. Loop paths require coincident
+    endpoints and matching endpoint tangent.
+    """
+    if (not isinstance(points, (list, tuple)) or not 2 <= len(points) <= 128 or
+            any(not isinstance(point, (list, tuple)) or len(point) != 3 or
+                any(not _number(value) for value in point) for point in points)):
+        raise ValueError('path points must contain at least two finite 3D points')
+    if not _number(duration_s) or duration_s <= 0:
+        raise ValueError('path duration must be finite and positive')
+    if not _number(spatial_tolerance) or spatial_tolerance <= 0:
+        raise ValueError('path spatial_tolerance must be finite and positive')
+    if isinstance(loop, bool) is False:
+        raise ValueError('path loop must be boolean')
+    if isinstance(max_keys, bool) or not isinstance(max_keys, int) or not 2 <= max_keys <= 256:
+        raise ValueError('path max_keys must be an integer in 2..256')
+    if forward_axis not in ('+X', '-X', '+Y', '-Y'):
+        raise ValueError('path forward_axis must be +X, -X, +Y or -Y')
+    forward_yaw = {'+X': 0.0, '-X': math.pi, '+Y': math.pi / 2, '-Y': -math.pi / 2}[forward_axis]
+
+    pts = [tuple(float(value) for value in point) for point in points]
+    if loop:
+        if sum((a - b) ** 2 for a, b in zip(pts[0], pts[-1])) > spatial_tolerance ** 2:
+            raise ValueError('loop path endpoints must coincide within spatial_tolerance')
+        if len(pts) < 4:
+            raise ValueError('loop Catmull-Rom paths require at least four points including closure')
+
+    segments = len(pts) - 1
+
+    def sample(segment, u):
+        p1, p2 = pts[segment], pts[segment + 1]
+        p0 = pts[segment - 1] if segment else (pts[-2] if loop else p1)
+        p3 = pts[segment + 2] if segment + 2 < len(pts) else (pts[1] if loop else p2)
+        u2, u3 = u * u, u * u * u
+        position = tuple(0.5 * ((2 * p1[i]) + (-p0[i] + p2[i]) * u +
+                                (2*p0[i] - 5*p1[i] + 4*p2[i] - p3[i]) * u2 +
+                                (-p0[i] + 3*p1[i] - 3*p2[i] + p3[i]) * u3)
+                          for i in range(3))
+        tangent = tuple(0.5 * ((-p0[i] + p2[i]) +
+                               2 * (2*p0[i] - 5*p1[i] + 4*p2[i] - p3[i]) * u +
+                               3 * (-p0[i] + 3*p1[i] - 3*p2[i] + p3[i]) * u2)
+                         for i in range(3))
+        horizontal = math.hypot(tangent[0], tangent[1])
+        if horizontal <= 1e-10:
+            horizontal = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+            tangent = (p2[0] - p1[0], p2[1] - p1[1], tangent[2])
+        yaw = (math.atan2(tangent[1], tangent[0]) - forward_yaw
+               if horizontal > 1e-10 else 0.0)
+        return position, yaw
+
+    samples = []
+    for segment in range(segments):
+        left = (segment, 0.0, sample(segment, 0.0))
+        right = (segment, 1.0, sample(segment, 1.0))
+        stack = [(left, right)]
+        accepted = []
+        while stack:
+            a, b = stack.pop()
+            errors = []
+            for fraction in (0.25, 0.5, 0.75):
+                u = a[1] + (b[1] - a[1]) * fraction
+                probe = sample(a[0], u)
+                chord = tuple(a[2][0][i] + (b[2][0][i] - a[2][0][i]) * fraction
+                              for i in range(3))
+                errors.append(math.sqrt(sum((probe[0][i] - chord[i]) ** 2
+                                            for i in range(3))))
+            if max(errors) > spatial_tolerance:
+                middle_u = (a[1] + b[1]) * 0.5
+                middle = (a[0], middle_u, sample(a[0], middle_u))
+                if len(samples) + len(accepted) + len(stack) + 2 >= max_keys:
+                    raise ValueError('adaptive path sampling exceeds max_keys; increase tolerance')
+                stack.append((middle, b))
+                stack.append((a, middle))
+            else:
+                accepted.append(b)
+        samples.extend(item[2] for item in sorted(accepted, key=lambda item: item[1]))
+    sampled = [sample(0, 0.0)] + samples
+    if len(sampled) > max_keys:
+        raise ValueError('adaptive path sampling exceeds max_keys; increase tolerance')
+
+    # Unwrap tangent yaw so the root follows turns continuously through +/-pi.
+    yaw_values = [sampled[0][1]]
+    for _, yaw in sampled[1:]:
+        previous = yaw_values[-1]
+        delta = (yaw - previous + math.pi) % (2 * math.pi) - math.pi
+        yaw_values.append(previous + delta)
+    if loop:
+        if len(sampled) < 3:
+            raise ValueError('loop path requires at least three sampled keys')
+        yaw_delta = (yaw_values[-1] - yaw_values[0] + math.pi) % (2 * math.pi) - math.pi
+        if abs(yaw_delta) > 1e-6:
+            raise ValueError('loop path tangent orientation must close without net yaw')
+        sampled[-1] = (pts[0], sampled[-1][1])
+    cumulative = [0.0]
+    for (first, _), (second, _) in zip(sampled, sampled[1:]):
+        cumulative.append(cumulative[-1] + math.sqrt(sum((b-a)**2 for a,b in zip(first, second))))
+    total_length = cumulative[-1]
+    if total_length <= 1e-10:
+        raise ValueError('path length must be positive')
+    keys = []
+    for (position, _), yaw, distance in zip(sampled, yaw_values, cumulative):
+        time_s = duration_s * distance / total_length
+        keys.append((time_s, position, yaw))
+    keys[0] = (0.0, keys[0][1], keys[0][2])
+    keys[-1] = (float(duration_s), keys[-1][1], keys[-1][2])
+    return {
+        'duration_s': float(duration_s), 'loop': loop,
+        'interpolation': 'linear', 'sample_count': len(keys),
+        'spatial_tolerance': float(spatial_tolerance),
+        'translation_keys': [[t, list(position)] for t, position, _ in keys],
+        'yaw_keys': [[t, yaw] for t, _, yaw in keys],
+        'root_motion': 'runtime',
+    }
+
+
+def make_path_follow_clip(clip_id, target, points, duration_s,
+                          spatial_tolerance=0.02, loop=False, max_keys=256,
+                          forward_axis='+X'):
+    """Return one root-motion clip ready to append to a MotionSpec document."""
+    if not isinstance(clip_id, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', clip_id):
+        raise ValueError('path clip_id must be lowercase kebab-case')
+    if not isinstance(target, str) or not target:
+        raise ValueError('path target must be a nonempty semantic binding')
+    path = compile_path_follow(points, duration_s, spatial_tolerance, loop, max_keys,
+                               forward_axis)
+    return {
+        'id': clip_id, 'duration_s': path['duration_s'], 'loop': path['loop'],
+        'root_motion': path['root_motion'],
+        'tracks': [
+            {'target': target, 'type': 'root_translation',
+             'interpolation': path['interpolation'], 'keys': path['translation_keys']},
+            {'target': target, 'type': 'root_yaw',
+             'interpolation': path['interpolation'], 'keys': path['yaw_keys']},
+        ],
+    }
 
 
 def compile_mechanism(spec, axes):

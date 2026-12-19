@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "asset": "mine-cart",
+  "bindings": {
+    "cart": "mine_cart"
+  },
+  "preview_bindings": {
+    "cart": "mine_cart"
+  },
+  "fps": 24,
+  "clips": [
+    {
+      "id": "rail-run",
+      "duration_s": 3.0,
+      "loop": false,
+      "root_motion": "runtime",
+      "tracks": [
+        {
+          "target": "cart",
+          "type": "path_follow",
+          "forward_axis": "+Y",
+          "spatial_tolerance": 0.02,
+          "max_keys": 128,
+          "points": [
+            [
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              5.36,
+              0.0
+            ],
+            [
+              0.0,
+              10.71,
+              0.0
+            ]
+          ]
+        }
+      ],
+      "events": [
+        {
+          "id": "departure",
+          "time_s": 0.0,
+          "type": "state",
+          "value": "moving"
+        },
+        {
+          "id": "arrived",
+          "time_s": 3.0,
+          "type": "state",
+          "value": "stopped"
+        }
+      ]
+    }
+  ],
+  "axes": {}
+}
