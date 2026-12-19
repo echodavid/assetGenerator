@@ -514,6 +514,19 @@ function Runtime.bind(model, config, options)
         eventFired = {}
         state = clip.initial_state or "playing"
         for target, initialValue in pairs(effectStarts) do setEffect(target, initialValue) end
+        -- Resolve time-zero events synchronously so callers observing GetState()
+        -- immediately after Play see the requested state, not a one-frame delay.
+        if not clip.loop then
+            for index, event in ipairs(clip.events or {}) do
+                if event.time_s == 0 and dispatch(name, event.id or index) then
+                    if event.type == "effect_state" then setEffect(event.target, event.value)
+                    elseif event.type == "state" then state = event.value
+                    elseif event.type == "marker" and onMarker then
+                        task.spawn(onMarker, event.name, name, event)
+                    end
+                end
+            end
+        end
         if hasRootTracks then
             applyRoot(rootBase,
                 {rootEntryTranslation.X, rootEntryTranslation.Y, rootEntryTranslation.Z},
