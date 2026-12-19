@@ -1435,6 +1435,18 @@
               },
               "studio_notes": {"type": "string"}
             },
+            "allOf": [
+              {
+                "if": {"properties": {"studio_playback_status": {"enum": ["pass", "fail"]}},
+                       "required": ["studio_playback_status"]},
+                "then": {"properties": {"studio_evidence_files": {"minItems": 1}}}
+              },
+              {
+                "if": {"properties": {"studio_playback_status": {"const": "pending_studio_verification"}},
+                       "required": ["studio_playback_status"]},
+                "then": {"properties": {"studio_evidence_files": {"maxItems": 0}}}
+              }
+            ],
             "additionalProperties": false
           }
         },
@@ -1451,10 +1463,71 @@
               "items": {"type": "string", "minLength": 1}
             }
           },
+          "allOf": [
+            {
+              "if": {"properties": {"status": {"const": "pending"}}, "required": ["status"]},
+              "then": {"properties": {
+                "studio_version": {"const": null},
+                "place_version": {"const": null},
+                "verified_at": {"const": null},
+                "evidence_files": {"maxItems": 0}
+              }}
+            },
+            {
+              "if": {"properties": {"status": {"enum": ["partial", "pass", "fail"]}},
+                     "required": ["status"]},
+              "then": {"properties": {
+                "studio_version": {"type": "string", "minLength": 1},
+                "place_version": {"type": "string", "minLength": 1},
+                "verified_at": {"type": "string", "format": "date-time"},
+                "evidence_files": {"minItems": 1}
+              }}
+            }
+          ],
           "additionalProperties": false
         },
         "status": {"const": "generated_pending_studio_verification"}
       },
+      "allOf": [
+        {
+          "if": {"properties": {"studio_verification": {
+            "properties": {"status": {"const": "pass"}}, "required": ["status"]
+          }}, "required": ["studio_verification"]},
+          "then": {"properties": {"clips": {"items": {
+            "properties": {"studio_playback_status": {"const": "pass"}}
+          }}}}
+        },
+        {
+          "if": {"properties": {"studio_verification": {
+            "properties": {"status": {"const": "fail"}}, "required": ["status"]
+          }}, "required": ["studio_verification"]},
+          "then": {"properties": {"clips": {"contains": {
+            "properties": {"studio_playback_status": {"const": "fail"}},
+            "required": ["studio_playback_status"]
+          }}}}
+        },
+        {
+          "if": {"properties": {"studio_verification": {
+            "properties": {"status": {"const": "partial"}}, "required": ["status"]
+          }}, "required": ["studio_verification"]},
+          "then": {"properties": {"clips": {"allOf": [
+            {"contains": {"properties": {
+              "studio_playback_status": {"enum": ["pass", "fail"]}
+            }, "required": ["studio_playback_status"]}},
+            {"contains": {"properties": {
+              "studio_playback_status": {"const": "pending_studio_verification"}
+            }, "required": ["studio_playback_status"]}}
+          ]}}}
+        },
+        {
+          "if": {"properties": {"studio_verification": {
+            "properties": {"status": {"const": "pending"}}, "required": ["status"]
+          }}, "required": ["studio_verification"]},
+          "then": {"properties": {"clips": {"items": {
+            "properties": {"studio_playback_status": {"const": "pending_studio_verification"}}
+          }}}}
+        }
+      ],
       "additionalProperties": false
     },
     "textures": {
