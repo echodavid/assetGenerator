@@ -1,6 +1,6 @@
 # Puerta industrial
 
-Puerta editable de 1.76 × 0.24 × 2.2 m; marco fijo, hoja y pivote lateral. `motion.json` es la fuente de verdad para `open`/`close`: el eje local Z de Blender se convierte al eje Y vertical de Roblox antes de generar Motor6D. `animate` compila el mismo timeline a acciones Blender muestreadas, clips FBX y config runtime. El límite angular declarado restringe la hoja a −0.02…π/2 rad y se comprueba durante compilación y playback. La luz de aviso se enciende al abrir, permanece encendida y se apaga al final del cierre. El clip `warning-cycle` combina una vibración cíclica leve de la hoja cerrada con pulsos de luz repetidos.
+Puerta editable de 1.76 × 0.24 × 2.2 m; marco fijo, hoja y pivote lateral. `motion.json` es la fuente de verdad para `open`/`close`: el eje local Z de Blender se convierte al eje Y vertical de Roblox antes de generar Motor6D. `animate` compila el mismo timeline a acciones Blender muestreadas, clips FBX y config runtime. El límite angular declarado restringe la hoja a −0.02…π/2 rad y se comprueba durante compilación y playback. Validate muestrea 25 poses por clip con BVH mundial entre hoja y marco; es una comprobación discreta de Blender, no sweep continuo ni física de Studio. La luz de aviso se enciende al abrir, permanece encendida y se apaga al final del cierre. El clip `warning-cycle` combina una vibración cíclica leve de la hoja cerrada con pulsos de luz repetidos.
 
 ## Regenerar
 

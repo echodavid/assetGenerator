@@ -704,6 +704,37 @@
       },
       "additionalProperties": false
     },
+    "motion_clearance_check": {
+      "type": "object",
+      "required": ["clips", "pairs"],
+      "properties": {
+        "clips": {
+          "type": "array", "minItems": 1, "maxItems": 128, "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "samples": {"type": "integer", "minimum": 2, "maximum": 101},
+        "allowed_triangle_pairs": {"type": "integer", "minimum": 0},
+        "pairs": {
+          "type": "array", "minItems": 1, "maxItems": 16,
+          "items": {
+            "type": "object", "required": ["id", "moving_objects", "obstacle_objects"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "moving_objects": {
+                "type": "array", "minItems": 1, "uniqueItems": true,
+                "items": {"type": "string", "minLength": 1}
+              },
+              "obstacle_objects": {
+                "type": "array", "minItems": 1, "uniqueItems": true,
+                "items": {"type": "string", "minLength": 1}
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "skinning_check": {
       "type": "object",
       "required": [

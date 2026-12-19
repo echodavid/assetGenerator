@@ -91,6 +91,18 @@
       "attachment1": "hinge_leaf"
     }
   ],
+  "motion_clearance_check": {
+    "clips": ["open", "close", "warning-cycle"],
+    "samples": 25,
+    "allowed_triangle_pairs": 0,
+    "pairs": [
+      {
+        "id": "door-leaf-frame-sweep",
+        "moving_objects": ["door_leaf"],
+        "obstacle_objects": ["door_frame"]
+      }
+    ]
+  },
   "mechanism_motion": {
     "joints": {
       "leaf": {

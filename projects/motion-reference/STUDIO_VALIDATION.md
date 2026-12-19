@@ -20,6 +20,8 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 
   El primer comando compila MotionSpec; `quality` reconstruye Blender, previews y exports. No pruebes `exports/` antiguos si el segundo comando aún no se ha ejecutado.
 
+- Antes de Studio, revisa `validation.json`: `motion_clearance_check.status` debe ser `pass` y cubrir `open`, `close` y `warning-cycle`, con 25 muestras por clip para `door-leaf-frame-sweep`. Si falla, inspecciona los frames reportados y corrige geometría, pivote o trayectoria; no aumentes `allowed_triangle_pairs` para ocultar un cruce. Es muestreo discreto de superficies en Blender, así que la comprobación visual y de colisiones en Studio sigue siendo necesaria.
+
 - En un Script de servidor, ejecuta ensamblaje y efectos antes del binding; el módulo de configuración ya decodifica el JSON exportado:
 
   ```lua

@@ -1,7 +1,9 @@
 """Diagnósticos acotados para transformaciones animadas de objetos."""
 import math
 import bpy
+import bmesh
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 
 def inspect_motion(joints, frames, expected_motion=0.0, max_vertices=50000,
@@ -245,6 +247,159 @@ def inspect_loop(objects, start, end, samples=9, position_tolerance=0.001, angle
                         'loop_closed': position_gap <= position_tolerance and rotation_gap <= angle_tolerance and scale_gap <= scale_tolerance})
     return {'start': start, 'end': end, 'samples': samples,
             'loop_closed': all(item['loop_closed'] for item in results), 'objects': results}
+
+
+def inspect_motion_clearance(clips, pairs, samples=17, allowed_triangle_pairs=0):
+    """Sample preview Actions and report world-space mesh intersections.
+
+    Each collision pair names moving and obstacle Blender objects. A named
+    non-mesh object expands to its descendant meshes, so a moving pivot can be
+    checked against a static assembly. Scene frame and Action assignments are
+    restored even when evaluation fails.
+    """
+    clips, pairs = list(clips), list(pairs)
+    if not clips or not pairs:
+        raise ValueError('clips y pairs deben contener al menos un elemento')
+    if (isinstance(samples, bool) or not isinstance(samples, int) or
+            not 2 <= samples <= 101):
+        raise ValueError('samples debe estar entre 2 y 101')
+    if (isinstance(allowed_triangle_pairs, bool) or
+            not isinstance(allowed_triangle_pairs, int) or allowed_triangle_pairs < 0):
+        raise ValueError('allowed_triangle_pairs debe ser un entero no negativo')
+
+    def expand(names, label):
+        if (not isinstance(names, (list, tuple)) or not names or
+                any(not isinstance(name, str) or not name for name in names) or
+                len(names) != len(set(names))):
+            raise ValueError(label + ' debe contener nombres únicos')
+        meshes = []
+        for name in names:
+            obj = bpy.data.objects.get(name)
+            if obj is None:
+                raise ValueError('Objeto de colisión ausente: ' + name)
+            if obj.type == 'MESH':
+                meshes.append(obj)
+            else:
+                meshes.extend(child for child in obj.children_recursive if child.type == 'MESH')
+        unique = {obj.name: obj for obj in meshes}
+        if not unique:
+            raise ValueError(label + ' no resuelve a ninguna malla')
+        return list(unique.values())
+
+    resolved_pairs = []
+    pair_ids = set()
+    for pair in pairs:
+        if (not isinstance(pair, dict) or set(pair) !=
+                {'id', 'moving_objects', 'obstacle_objects'} or
+                not isinstance(pair['id'], str) or not pair['id']):
+            raise ValueError('cada collision pair requiere id, moving_objects y obstacle_objects')
+        if pair['id'] in pair_ids:
+            raise ValueError('collision pair ids deben ser únicos')
+        pair_ids.add(pair['id'])
+        moving = expand(pair['moving_objects'], pair['id'] + '.moving_objects')
+        obstacles = expand(pair['obstacle_objects'], pair['id'] + '.obstacle_objects')
+        if {obj.name for obj in moving}.intersection(obj.name for obj in obstacles):
+            raise ValueError('moving_objects y obstacle_objects se solapan en ' + pair['id'])
+        resolved_pairs.append({'id': pair['id'], 'moving': moving, 'obstacles': obstacles})
+
+    action_restore = {}
+    reports, failures = [], []
+    scene = bpy.context.scene
+    previous_frame = (scene.frame_current, scene.frame_subframe)
+    try:
+        for clip in clips:
+            if (not isinstance(clip, dict) or not isinstance(clip.get('id'), str) or
+                    not clip.get('id') or
+                    isinstance(clip.get('start'), bool) or
+                    not isinstance(clip.get('start'), int) or
+                    isinstance(clip.get('end'), bool) or
+                    not isinstance(clip.get('end'), int) or clip['start'] >= clip['end'] or
+                    not isinstance(clip.get('actions'), dict) or not clip['actions'] or
+                    any(not isinstance(object_name, str) or not object_name or
+                        not isinstance(action_name, str) or not action_name
+                        for object_name, action_name in clip['actions'].items())):
+                raise ValueError('clip requiere id, rango y mapa de Actions')
+            for obj, action, slot, had_animation_data in action_restore.values():
+                if not had_animation_data:
+                    obj.animation_data_clear()
+                else:
+                    obj.animation_data.action = action
+                    if hasattr(obj.animation_data, 'action_slot'):
+                        obj.animation_data.action_slot = slot
+            for object_name, action_name in clip['actions'].items():
+                obj = bpy.data.objects.get(object_name)
+                action = bpy.data.actions.get(action_name)
+                if obj is None or action is None:
+                    raise ValueError('Action u objeto ausente en {}: {} → {}'.format(
+                        clip['id'], object_name, action_name))
+                if obj.name not in action_restore:
+                    had_animation_data = obj.animation_data is not None
+                    animation_data = obj.animation_data_create()
+                    action_restore[obj.name] = (
+                        obj, animation_data.action,
+                        getattr(animation_data, 'action_slot', None), had_animation_data)
+                animation_data = obj.animation_data_create()
+                animation_data.action = action
+                if hasattr(animation_data, 'action_slot') and getattr(action, 'slots', None):
+                    animation_data.action_slot = action.slots[0]
+            animated_sources = set(clip['actions'])
+            for pair in resolved_pairs:
+                for moving in pair['moving']:
+                    ancestor = moving
+                    while ancestor is not None and ancestor.name not in animated_sources:
+                        ancestor = ancestor.parent
+                    if ancestor is None:
+                        raise ValueError('el clip {} no anima la malla móvil ni sus padres: {}'.format(
+                            clip['id'], moving.name))
+            frame_reports = []
+            for sample in range(samples):
+                frame = clip['start'] + (clip['end'] - clip['start']) * sample / (samples - 1)
+                whole = math.floor(frame)
+                scene.frame_set(whole, subframe=frame - whole)
+                bpy.context.view_layer.update()
+                depsgraph = bpy.context.evaluated_depsgraph_get()
+                trees = {}
+
+                def tree_for(obj):
+                    if obj.name in trees:
+                        return trees[obj.name]
+                    evaluated = obj.evaluated_get(depsgraph)
+                    mesh = evaluated.to_mesh()
+                    bm = bmesh.new()
+                    try:
+                        bm.from_mesh(mesh)
+                        bm.transform(evaluated.matrix_world)
+                        bmesh.ops.triangulate(bm, faces=list(bm.faces))
+                        trees[obj.name] = BVHTree.FromBMesh(bm, epsilon=0.0)
+                    finally:
+                        bm.free()
+                        evaluated.to_mesh_clear()
+                    return trees[obj.name]
+
+                for pair in resolved_pairs:
+                    intersections = 0
+                    for moving in pair['moving']:
+                        for obstacle in pair['obstacles']:
+                            intersections += len(tree_for(moving).overlap(tree_for(obstacle)))
+                    frame_reports.append({'pair': pair['id'], 'frame': frame,
+                                          'triangle_pairs': intersections})
+                    if intersections > allowed_triangle_pairs:
+                        failures.append({'clip': clip['id'], 'pair': pair['id'],
+                                         'frame': frame, 'triangle_pairs': intersections})
+            reports.append({'clip': clip['id'], 'samples': samples, 'pairs': frame_reports})
+    finally:
+        for obj, action, slot, had_animation_data in action_restore.values():
+            if not had_animation_data:
+                obj.animation_data_clear()
+            else:
+                animation_data = obj.animation_data
+                animation_data.action = action
+                if hasattr(animation_data, 'action_slot'):
+                    animation_data.action_slot = slot
+        scene.frame_set(previous_frame[0], subframe=previous_frame[1])
+    return {'status': 'pass' if not failures else 'fail', 'method': 'sampled_world_space_BVH',
+            'allowed_triangle_pairs': allowed_triangle_pairs,
+            'clips': reports, 'intersection_failures': failures}
 
 
 def inspect_deformation(obj, start, end, samples=9, tolerance=0.001, max_vertices=100000):
