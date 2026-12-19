@@ -4707,6 +4707,10 @@ elif command == 'export':
     mechanism_motion_manifest = None
     if mechanism is not None:
         has_root_tracks = any(clip.get('roots') for clip in mechanism['clips'].values())
+        preview_clip_ids = {clip.get('id') for clip in metadata.get('motion_preview', {}).get('clips', [])
+                            if isinstance(clip, dict)}
+        fbx_files_by_name = {record['name']: record['file'] for record in animation_records
+                             if record.get('format') == 'fbx'}
         mechanism_motion_manifest = {
             'module': 'motion-runtime.luau',
             'configuration': 'motion-runtime.json',
@@ -4726,7 +4730,9 @@ elif command == 'export':
                 'joint_targets': sorted(clip.get('targets', {})),
                 'root_targets': sorted(clip.get('roots', {})),
                 'effect_targets': sorted(clip.get('effects', {})),
-                'event_count': len(clip.get('events', []))}
+                'event_count': len(clip.get('events', [])),
+                'preview_file': (fbx_files_by_name.get(name)
+                                 if name in preview_clip_ids else None)}
                 for name, clip in mechanism['clips'].items()],
             'status': 'generated_pending_studio_verification'}
     import_manifest = {

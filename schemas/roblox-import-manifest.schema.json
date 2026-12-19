@@ -1367,7 +1367,8 @@
           "items": {
             "type": "object",
             "required": ["name", "duration_seconds", "looped", "root_motion",
-                         "joint_targets", "root_targets", "effect_targets", "event_count"],
+                         "joint_targets", "root_targets", "effect_targets", "event_count",
+                         "preview_file"],
             "properties": {
               "name": {"type": "string", "minLength": 1},
               "duration_seconds": {"type": "number", "exclusiveMinimum": 0},
@@ -1379,7 +1380,8 @@
                                "items": {"type": "string", "minLength": 1}},
               "effect_targets": {"type": "array", "uniqueItems": true,
                                  "items": {"type": "string", "minLength": 1}},
-              "event_count": {"type": "integer", "minimum": 0}
+              "event_count": {"type": "integer", "minimum": 0},
+              "preview_file": {"type": ["string", "null"]}
             },
             "additionalProperties": false
           }

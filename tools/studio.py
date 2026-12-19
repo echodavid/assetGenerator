@@ -1994,6 +1994,14 @@ def execute_operation(directory, operation):
                     'axis_mapping': 'Blender (x,y,z) -> Roblox (x,z,-y)',
                     'export_scale': export_scale,
                     'status': 'converted_in_motion_runtime_json'} if has_root_tracks else None)
+                preview_clip_ids = {clip.get('id') for clip in metadata.get('motion_preview', {}).get('clips', [])
+                                    if isinstance(clip, dict)}
+                fbx_files_by_name = {record.get('name'): record.get('file')
+                                     for record in manifest.get('animations', [])
+                                     if record.get('format') == 'fbx'}
+                if any(name in preview_clip_ids and name not in fbx_files_by_name
+                       for name in runtime_config['clips']):
+                    raise RuntimeError('Un clip MotionSpec con preview no tiene FBX en el handoff')
                 expected_motion_record = {
                     'module': module_name,
                     'configuration': config_name,
@@ -2008,7 +2016,9 @@ def execute_operation(directory, operation):
                         'joint_targets': sorted(clip.get('targets', {})),
                         'root_targets': sorted(clip.get('roots', {})),
                         'effect_targets': sorted(clip.get('effects', {})),
-                        'event_count': len(clip.get('events', []))}
+                        'event_count': len(clip.get('events', [])),
+                        'preview_file': (fbx_files_by_name.get(name)
+                                         if name in preview_clip_ids else None)}
                         for name, clip in runtime_config['clips'].items()],
                     'status': 'generated_pending_studio_verification'}
                 if mechanism_record != expected_motion_record:
