@@ -63,6 +63,19 @@ class BakedTextureBindingTest(unittest.TestCase):
                 'mesh-001-base_color.png', 'base_color')
 
 class AnimationVerificationTest(unittest.TestCase):
+    def test_animate_replaces_prior_motion_generated_fbx_clips_only(self):
+        previous = {'clips': [
+            {'id': 'float', 'actions': {'root': 'AGMotion_float_0'}},
+            {'id': 'wave', 'actions': {'tail': 'AGMotion_wave_0'}},
+        ]}
+        clips = [
+            {'name': 'AGMotion_float_0', 'action': {'root': 'AGMotion_float_0'}},
+            {'name': 'AGMotion_wave_0', 'action': {'tail': 'AGMotion_wave_0'}},
+            {'name': 'authored-turn', 'action': {'root': 'turn-authored-action'}},
+        ]
+        remaining = studio.replace_motion_generated_fbx_clips(clips, previous)
+        self.assertEqual([clip['name'] for clip in remaining], ['authored-turn'])
+
     def test_accepts_complete_glb_channel_evidence(self):
         studio.validate_animation_verification({
             'format': 'glb', 'channels': 1, 'time_origin_seconds': 0.25,
