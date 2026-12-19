@@ -10,3 +10,5 @@ python3 tools/package_roblox_scripts.py root-tilt-platform --project motion-refe
 ```
 
 The [motion sheet](evidence/root-tilt-motion-sheet.png) and [video](evidence/root-tilt-tip-recover.mp4) are Blender previews. The [Studio smoke](../../studio/root-tilt-smoke.server.luau) is prepared but has not been run in Roblox Studio.
+
+Blender 5.2.2 build, validation, render, export, and visual review are current. The [RBXMX package](exports/roblox-scripts.rbxmx) includes five modules and the smoke script; Luau syntax, Studio import, and playback remain unverified.

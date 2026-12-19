@@ -1,5 +1,10 @@
 # Avance
 
+## V4 — refresco de referencia root motion (19 de diciembre de 2026)
+
+- Detecté que `root-tilt-platform` había quedado stale y sin revisión después de cambios compartidos. Lo regeneré con `quality --target roblox --force-target` en Blender 5.2.2; build, validate, render y export pasan. Inspeccioné la hoja multiángulo y el motion sheet, sincronicé el PNG y MP4 de evidencia y registré revisión visual `current`.
+- Actualicé el paquete Rojo 7.7.1 con cinco módulos y `root-tilt-smoke.server.luau`. El paquete está `prepared_pending_studio_import`; la sintaxis Luau no se comprobó y Studio import/playback sigue pendiente. Verifiqué por CLI que las siete referencias de `motion-reference` reportan build/validate/render/export/review `current`.
+
 ## V4 — sincronización de exports tras integrar bundle al CLI (19 de diciembre de 2026)
 
 - El cambio de `tools/studio.py` dejó stale únicamente exports; las demás operaciones y revisiones visuales seguían actuales. Regeneré los exports de `industrial-door`, `paired-sliding-door`, `gait-biped`, `collapse-pavilion`, `rotor-fan`, `giant-spider`, `dragon`, `serpent` y `mechanical-jellyfish` sin rehacer BLENDs, validaciones ni renders.
