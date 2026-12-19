@@ -110,6 +110,10 @@ function Runtime.bind(model, config, options)
         end
         assert(found and found:IsA("Motor6D"), "missing Motor6D: " .. spec.id)
         assert(not owners[found], "joint already controlled: " .. spec.id)
+        if jointWriteMode == "replicated_c0" then
+            assert(found.Transform == CFrame.identity,
+                "replicated_c0 requires identity rest Transform: " .. spec.id)
+        end
         for _, joint in pairs(joints) do assert(joint ~= found, "duplicate joint binding") end
         joints[target], initial[target], initialC0[target], values[target] =
             found, found.Transform, found.C0, 0

@@ -41,7 +41,7 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 - Con la hoja cerrada, reproduce `warning-cycle` durante cinco ciclos y confirma la oscilación simétrica de ±0.02 rad y los cuatro pulsos de luz por ciclo; detén y reinicia para comprobar una ejecución por ocurrencia.
 - Alterna `SetMasterEnabled(false/true)` mientras la luz está solicitada ON y mientras está OFF. Al restaurar el master, conserva la solicitud lógica previa.
 - Comprueba alineación del pivote, no intersección con el marco, estados finales, `Reset()` y `Destroy()` sin conexiones/propiedades residuales.
-- Inicia el controlador desde servidor con `jointWriteMode = "replicated_c0"`; observa la apertura desde al menos un cliente. Confirma que el cambio de `C0` llega a clientes y que `Reset()`/`Destroy()` restauran el C0 original. No añadas `Animator` a este modelo mientras el modo esté activo.
+- Inicia el controlador desde servidor con `jointWriteMode = "replicated_c0"`; el binding debe aceptar `Transform` identidad y observar la apertura desde al menos un cliente. Confirma que el cambio de `C0` llega a clientes y que `Reset()`/`Destroy()` restauran el C0 original. No añadas `Animator` a este modelo mientras el modo esté activo.
 
 ## Bípedo
 
