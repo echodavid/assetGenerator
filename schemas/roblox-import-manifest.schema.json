@@ -1341,6 +1341,53 @@
       },
       "additionalProperties": false
     },
+    "mechanism_motion": {
+      "type": ["object", "null"],
+      "required": ["module", "configuration", "backend", "root_part",
+                   "coordinate_conversion", "clips", "status"],
+      "properties": {
+        "module": {"const": "motion-runtime.luau"},
+        "configuration": {"const": "motion-runtime.json"},
+        "backend": {"const": "luau_mechanism_runtime"},
+        "root_part": {"type": ["string", "null"]},
+        "coordinate_conversion": {
+          "type": ["object", "null"],
+          "required": ["source_space", "runtime_space", "axis_mapping", "export_scale", "status"],
+          "properties": {
+            "source_space": {"const": "blender_local_z_up"},
+            "runtime_space": {"const": "roblox_local_y_up_studs"},
+            "axis_mapping": {"const": "Blender (x,y,z) -> Roblox (x,z,-y)"},
+            "export_scale": {"type": "number", "exclusiveMinimum": 0},
+            "status": {"const": "converted_in_motion_runtime_json"}
+          },
+          "additionalProperties": false
+        },
+        "clips": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "duration_seconds", "looped", "root_motion",
+                         "joint_targets", "root_targets", "effect_targets", "event_count"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "duration_seconds": {"type": "number", "exclusiveMinimum": 0},
+              "looped": {"type": "boolean"},
+              "root_motion": {"enum": ["none", "runtime"]},
+              "joint_targets": {"type": "array", "uniqueItems": true,
+                                "items": {"type": "string", "minLength": 1}},
+              "root_targets": {"type": "array", "uniqueItems": true,
+                               "items": {"type": "string", "minLength": 1}},
+              "effect_targets": {"type": "array", "uniqueItems": true,
+                                 "items": {"type": "string", "minLength": 1}},
+              "event_count": {"type": "integer", "minimum": 0}
+            },
+            "additionalProperties": false
+          }
+        },
+        "status": {"const": "generated_pending_studio_verification"}
+      },
+      "additionalProperties": false
+    },
     "textures": {
       "type": "array",
       "items": {

@@ -4591,6 +4591,9 @@ elif command == 'export':
                         'Map animation source_object/source_node bindings to imported Bones or Motor6D targets; verify timing and playback.',
                         'Run effects apply twice, clone, master OFF, and test lighting orientation.',
                         'Verify rig playback, material appearance, physics and target device budget.']
+    if mechanism is not None:
+        studio_checklist.append(
+            'Apply roblox-assembly.luau before binding motion-runtime.luau; play, interrupt, reset and destroy each mechanism clip, checking local root translation and effect state.')
     glb_morph_targets = sum(mesh.get('morph_targets', 0) for mesh in glb_report['meshes'])
     glb_animation_channels = sum(animation.get('channel_count', 0)
                                  for animation in glb_report.get('animations', []))
@@ -4701,6 +4704,31 @@ elif command == 'export':
             'generated_sidecar_pending_studio' if effect_count or neon_count else 'not_present',
             {'effect_records': effect_count, 'neon_parts': neon_count},
             {'module': 'roblox-effects.luau', 'behavior_verified_in_studio': False})]
+    mechanism_motion_manifest = None
+    if mechanism is not None:
+        has_root_tracks = any(clip.get('roots') for clip in mechanism['clips'].values())
+        mechanism_motion_manifest = {
+            'module': 'motion-runtime.luau',
+            'configuration': 'motion-runtime.json',
+            'backend': 'luau_mechanism_runtime',
+            'root_part': root_part if mechanism.get('roots') else None,
+            'coordinate_conversion': ({
+                'source_space': 'blender_local_z_up',
+                'runtime_space': 'roblox_local_y_up_studs',
+                'axis_mapping': 'Blender (x,y,z) -> Roblox (x,z,-y)',
+                'export_scale': export_scale,
+                'status': 'converted_in_motion_runtime_json'} if has_root_tracks else None),
+            'clips': [{
+                'name': name,
+                'duration_seconds': clip['duration_s'],
+                'looped': clip.get('loop', False),
+                'root_motion': clip.get('root_motion', 'none'),
+                'joint_targets': sorted(clip.get('targets', {})),
+                'root_targets': sorted(clip.get('roots', {})),
+                'effect_targets': sorted(clip.get('effects', {})),
+                'event_count': len(clip.get('events', []))}
+                for name, clip in mechanism['clips'].items()],
+            'status': 'generated_pending_studio_verification'}
     import_manifest = {
         'schema_version': 1,
         'status': 'prepared_pending_studio_review',
@@ -4826,6 +4854,7 @@ elif command == 'export':
         'rigid_joints': rigid_joint_records,
         'rigid_assembly': {'luau': assembly_script, 'root_part': root_part,
                            'status': assembly_status},
+        'mechanism_motion': mechanism_motion_manifest,
         'textures': texture_records,
         'animations': animation_records,
         'animation_player': {'module': 'animations/animation-player.luau',
