@@ -49,11 +49,14 @@ local ok, failure = xpcall(function()
 	end
 	local function playToEnd(clip, duration, expected)
 		controller:Play(clip)
+		local startState = ({open = "opening", close = "closing"})[clip]
+		if startState then expectState(startState) end
 		task.wait(duration + 0.2)
 		expectState(expected)
 	end
 
 	controller:Play("open")
+	expectState("opening")
 	local replicationDeadline = os.clock() + 2
 	while not replicated and os.clock() < replicationDeadline do task.wait() end
 	assert(replicated, "client did not observe replicated Motor6D.C0 change")
@@ -67,6 +70,7 @@ local ok, failure = xpcall(function()
 	controller:Play("close")
 	task.wait(0.25)
 	controller:Play("open") -- reversal should continue from the current pose
+	expectState("opening")
 	task.wait(1.4)
 	expectState("open")
 
