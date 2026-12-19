@@ -42,7 +42,10 @@ bpy.ops.object.join()
 frame = bpy.context.object
 frame.name = 'door_frame'
 leaf = box('door_leaf', (0, -.16, 1.03), (1.42, .08, 2.04), panel)
-beacon = box('warning_beacon', (0, -.03, 1.95), (.18, .12, .16), steel)
+# Place the warning-light host on the front face of the header. Keeping its
+# bounds inside the frame preserves the declared door dimensions while making
+# the light and its preview emitter visible from the hero camera.
+beacon = box('warning_beacon', (0, -.14, 2.13), (.26, .12, .10), steel)
 add_roblox_light(beacon, 'door_warning', location=(0, 0, 0), color='#FF351F',
                  brightness=1.5, range_studs=10, profile='constant', enabled=False)
 anchor = bpy.data.objects.new('door_hinge_pivot', None)

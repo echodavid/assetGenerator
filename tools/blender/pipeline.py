@@ -5766,6 +5766,188 @@ elif command == 'render':
 
         frame_samples = []
         sampled_bounds = []
+        motion_runtime = render_metadata.get('mechanism_motion', {})
+        runtime_effect_bindings = (motion_runtime.get('effects', {})
+                                   if isinstance(motion_runtime, dict) else {})
+        runtime_effect_clips = (motion_runtime.get('clips', {})
+                                if isinstance(motion_runtime, dict) else {})
+        effect_preview_lights = {}
+        effect_preview_hosts = {}
+        effect_preview_defaults = {}
+        effect_preview_materials = {}
+        effect_preview_material_slots = []
+        preview_lights_by_host = {}
+        for candidate in scene.objects:
+            if candidate.get('roblox_preview_light') and candidate.parent is not None:
+                preview_lights_by_host.setdefault(candidate.parent, []).append(candidate)
+        for marker in scene.objects:
+            if not marker.get('roblox_effect_marker') or marker.parent is None:
+                continue
+            try:
+                effect_data = json.loads(marker.get('roblox_effect', '{}'))
+            except (TypeError, ValueError):
+                continue
+            effect_id = effect_data.get('id')
+            effect_name = effect_data.get('name')
+            if not effect_id or not effect_name:
+                continue
+            candidates = [candidate for candidate in preview_lights_by_host.get(marker.parent, [])
+                          if candidate.name == 'Preview_' + effect_name]
+            if len(candidates) > 1:
+                raise RuntimeError('Motion preview encontró luces ambiguas para el efecto ' + effect_id)
+            if candidates:
+                preview_light = candidates[0]
+                effect_preview_lights[effect_id] = preview_light
+                effect_preview_hosts[effect_id] = marker.parent
+                effect_preview_defaults[effect_id] = {
+                    'enabled': bool(effect_data.get('enabled', True)),
+                    'energy': float(effect_data.get('brightness', 1.0)) * 600.0,
+                    'original_energy': float(preview_light.data.energy),
+                    'color': effect_data.get('color', '#FFFFFF'),
+                }
+        for host in set(effect_preview_hosts.values()):
+            material_records = []
+            for slot in host.material_slots:
+                original_material = slot.material
+                if original_material is None:
+                    continue
+                temporary_material = original_material.copy()
+                original_link = slot.link
+                slot.link = 'OBJECT'
+                slot.material = temporary_material
+                material_records.append((slot, original_link, original_material,
+                                         temporary_material))
+                shader = (temporary_material.node_tree.nodes.get('Principled BSDF')
+                          if temporary_material.use_nodes and temporary_material.node_tree else None)
+                if shader is None:
+                    temporary_material.use_nodes = True
+                    shader = temporary_material.node_tree.nodes.get('Principled BSDF')
+                emission = (shader.inputs.get('Emission Color') if shader else None)
+                if emission is None and shader:
+                    emission = shader.inputs.get('Emission')
+                strength = shader.inputs.get('Emission Strength') if shader else None
+                base_color = shader.inputs.get('Base Color') if shader else None
+                if emission is not None and strength is not None and base_color is not None:
+                    material_records[-1] = material_records[-1] + (
+                        emission.name, strength.name, tuple(emission.default_value),
+                        float(strength.default_value), base_color.name,
+                        tuple(base_color.default_value))
+            effect_preview_materials[host] = material_records
+
+        effect_preview_proxies = {}
+        for effect_id, host in effect_preview_hosts.items():
+            color = effect_preview_defaults[effect_id]['color']
+            channels = [int(color[index:index + 2], 16) / 255.0 for index in (1, 3, 5)]
+            linear = tuple(value / 12.92 if value <= 0.04045 else
+                           ((value + 0.055) / 1.055) ** 2.4 for value in channels)
+            proxy_material = bpy.data.materials.new('MotionPreviewEffect_' +
+                                                    re.sub(r'[^A-Za-z0-9_]+', '_', effect_id))
+            proxy_material.use_nodes = True
+            nodes = proxy_material.node_tree.nodes
+            nodes.clear()
+            output_node = nodes.new('ShaderNodeOutputMaterial')
+            emission_node = nodes.new('ShaderNodeEmission')
+            emission_node.inputs['Color'].default_value = (*linear, 1.0)
+            emission_node.inputs['Strength'].default_value = 5.0
+            proxy_material.node_tree.links.new(emission_node.outputs['Emission'],
+                                               output_node.inputs['Surface'])
+            radius = max(0.02, min(max(host.dimensions) * 0.12, 0.055))
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=radius)
+            proxy = bpy.context.object
+            proxy.name = 'MotionPreviewEffect_' + re.sub(r'[^A-Za-z0-9_]+', '_', effect_id)
+            proxy.parent = host
+            proxy.location = (0.0, -float(host.dimensions.y) / 2.0 - radius * 0.15, 0.0)
+            proxy.data.materials.append(proxy_material)
+            proxy.hide_render = True
+            proxy['motion_preview_only'] = True
+            effect_preview_proxies[effect_id] = (proxy, proxy_material)
+
+        def set_effect_preview_emission(states):
+            active_by_host = {}
+            for target, binding in runtime_effect_bindings.items():
+                if not isinstance(binding, dict):
+                    continue
+                effect_id = binding.get('id')
+                host = effect_preview_hosts.get(effect_id)
+                if host is not None and states.get(target, False):
+                    active_by_host.setdefault(host, []).append(effect_id)
+            for host, material_records in effect_preview_materials.items():
+                active_ids = active_by_host.get(host, [])
+                selected_id = active_ids[0] if active_ids else None
+                color = effect_preview_defaults[selected_id]['color'] if selected_id else '#FFFFFF'
+                channels = [int(color[index:index + 2], 16) / 255.0 for index in (1, 3, 5)]
+                linear = tuple(value / 12.92 if value <= 0.04045 else
+                               ((value + 0.055) / 1.055) ** 2.4 for value in channels)
+                rgba = (*linear, 1.0)
+                for record in material_records:
+                    if len(record) < 10:
+                        continue
+                    (_, _, _, material, emission_name, strength_name, original_emission,
+                     original_strength, base_name, original_base) = record
+                    shader = (material.node_tree.nodes.get('Principled BSDF')
+                              if material.use_nodes and material.node_tree else None)
+                    emission = None
+                    strength = None
+                    base_color = None
+                    if shader:
+                        emission = shader.inputs.get(emission_name)
+                        strength = shader.inputs.get(strength_name)
+                        base_color = shader.inputs.get(base_name)
+                    if emission is not None:
+                        emission.default_value = rgba if selected_id else original_emission
+                    if strength is not None:
+                        strength.default_value = max(3.0, original_strength) if selected_id else original_strength
+                    if base_color is not None:
+                        base_color.default_value = rgba if selected_id else original_base
+                    material.diffuse_color = rgba if selected_id else tuple(original_base)
+
+        def apply_motion_effect_preview(clip_name, frame):
+            """Evaluate compiled boolean light channels for Blender preview only."""
+            clip = runtime_effect_clips.get(clip_name, {})
+            clip_effects = clip.get('effects', {}) if isinstance(clip, dict) else {}
+            events = clip.get('events', []) if isinstance(clip, dict) else []
+            preview_clip = next((entry for entry in preview_clips
+                                 if isinstance(entry, dict) and entry.get('id') == clip_name), {})
+            start_frame = float(preview_clip.get('start', frame))
+            fps = float(scene.render.fps) / max(float(scene.render.fps_base), 1e-8)
+            elapsed = max(0.0, (float(frame) - start_frame) / fps)
+            duration = float(preview_clip.get('duration_s', 0.0))
+            looping = bool(preview_clip.get('loop', False))
+            if looping and duration > 0:
+                elapsed %= duration
+            states = {target: effect_preview_defaults.get(binding.get('id'), {}).get('enabled', False)
+                      for target, binding in runtime_effect_bindings.items()
+                      if isinstance(binding, dict)}
+            for target, channel in clip_effects.items():
+                if not isinstance(channel, dict):
+                    continue
+                if 'initial' in channel:
+                    states[target] = bool(channel['initial'])
+                for key in channel.get('keys', []):
+                    if isinstance(key, (list, tuple)) and len(key) == 2 and key[0] <= elapsed:
+                        states[target] = bool(key[1])
+            for event in events:
+                if (isinstance(event, dict) and event.get('type') == 'effect_state' and
+                        event.get('time_s', math.inf) <= elapsed and event.get('target') in states):
+                    states[event['target']] = bool(event.get('value'))
+            if not looping and duration > 0 and elapsed >= duration:
+                for target, channel in clip_effects.items():
+                    if isinstance(channel, dict) and 'final' in channel:
+                        states[target] = bool(channel['final'])
+            for target, binding in runtime_effect_bindings.items():
+                if not isinstance(binding, dict):
+                    continue
+                effect_id = binding.get('id')
+                preview_light = effect_preview_lights.get(effect_id)
+                if preview_light is not None:
+                    preview_light.data.energy = (effect_preview_defaults[effect_id]['energy']
+                                                 if states.get(target, False) else 0.0)
+                preview_proxy = effect_preview_proxies.get(effect_id)
+                if preview_proxy is not None:
+                    preview_proxy[0].hide_render = not states.get(target, False)
+            set_effect_preview_emission(states)
+            return {target: bool(value) for target, value in states.items()}
+
         try:
             for request in motion_frame_requests:
                 clip_name, frame = request['clip'], request['frame']
@@ -5780,6 +5962,8 @@ elif command == 'render':
                 whole = math.floor(frame)
                 scene.frame_set(whole, subframe=frame - whole)
                 bpy.context.view_layer.update()
+                effect_states = apply_motion_effect_preview(clip_name, frame)
+                bpy.context.view_layer.update()
                 frame_bounds = []
                 for mesh_obj in meshes:
                     evaluated = mesh_obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -5791,7 +5975,8 @@ elif command == 'render':
                         clip_name, frame))
                 sampled_bounds.extend(frame_bounds)
                 frame_samples.append({'clip': clip_name, 'frame': frame,
-                                      'actions': selected_actions})
+                                      'actions': selected_actions,
+                                      'effect_states': effect_states})
             if len(frame_samples) > 24:
                 chosen = [round(index * (len(frame_samples) - 1) / 23)
                           for index in range(24)]
@@ -5816,6 +6001,8 @@ elif command == 'render':
                 apply_motion_action(record['actions'])
                 whole = math.floor(record['frame'])
                 scene.frame_set(whole, subframe=record['frame'] - whole)
+                bpy.context.view_layer.update()
+                apply_motion_effect_preview(record['clip'], record['frame'])
                 bpy.context.view_layer.update()
                 fit_orthographic_view(preview_direction)
                 label = bpy.data.curves.new('MotionSheetLabel', type='FONT')
@@ -5880,6 +6067,7 @@ elif command == 'render':
                             '; capped at 24 frames',
                 'frames': [{'clip': record['clip'], 'frame': record['frame'],
                             'actions': record['actions'],
+                            'effect_states': record.get('effect_states', {}),
                             'cell': index} for index, record in enumerate(frame_samples)]}
             (output / 'motion-sheet.json').write_text(
                 json.dumps(motion_sheet_report, indent=2, ensure_ascii=False,
@@ -5910,6 +6098,15 @@ elif command == 'render':
             ffmpeg_executable = shutil.which('ffmpeg')
             if video_clips and not ffmpeg_executable:
                 raise RuntimeError('Se requiere ffmpeg disponible en PATH para codificar previews MP4')
+            active_effect_clip = {'name': None}
+
+            def update_motion_effect_preview(scene_value):
+                clip_name = active_effect_clip['name']
+                if clip_name is not None:
+                    frame_value = scene_value.frame_current + scene_value.frame_subframe
+                    apply_motion_effect_preview(clip_name, frame_value)
+
+            bpy.app.handlers.frame_change_pre.append(update_motion_effect_preview)
             try:
                 scene.render.resolution_x = min(resolution, 256)
                 scene.render.resolution_y = min(resolution, 256)
@@ -5918,6 +6115,7 @@ elif command == 'render':
                 scene.render.image_settings.color_mode = 'RGB'
                 for clip in video_clips:
                     clip_name = str(clip['name'])
+                    active_effect_clip['name'] = clip_name
                     safe_name = re.sub(r'[^A-Za-z0-9_-]+', '-', clip_name).strip('-') or 'clip'
                     start, end = int(math.floor(float(clip['start']))), int(math.ceil(float(clip['end'])))
                     if end < start:
@@ -5946,6 +6144,9 @@ elif command == 'render':
                                                 'frames': end - start + 1,
                                                 'status': 'success'})
             finally:
+                active_effect_clip['name'] = None
+                if update_motion_effect_preview in bpy.app.handlers.frame_change_pre:
+                    bpy.app.handlers.frame_change_pre.remove(update_motion_effect_preview)
                 for key, value in video_settings.items():
                     if key in ('frame_start', 'frame_end', 'frame_step'):
                         setattr(scene, key, value)
@@ -5957,6 +6158,23 @@ elif command == 'render':
                 scene.frame_set(render_frame_before_motion)
                 bpy.context.view_layer.update()
         finally:
+            for effect_id, preview_light in effect_preview_lights.items():
+                preview_light.data.energy = effect_preview_defaults[effect_id]['original_energy']
+            for proxy, proxy_material in effect_preview_proxies.values():
+                proxy_mesh = proxy.data
+                bpy.data.objects.remove(proxy, do_unlink=True)
+                if proxy_mesh.users == 0:
+                    bpy.data.meshes.remove(proxy_mesh)
+                if proxy_material.users == 0:
+                    bpy.data.materials.remove(proxy_material)
+            for records in effect_preview_materials.values():
+                for record in reversed(records):
+                    slot, original_link, original_material, temporary_material = record[:4]
+                    slot.link = 'OBJECT'
+                    slot.material = original_material
+                    slot.link = original_link
+                    if temporary_material.users == 0:
+                        bpy.data.materials.remove(temporary_material)
             reset_motion_actions()
             scene.frame_set(render_frame_before_motion)
             bpy.context.view_layer.update()
