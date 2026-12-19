@@ -1,8 +1,8 @@
 # Motion reference
 
-Cuatro rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. El pabellón se acaba de regenerar con configs Luau para sus runtimes de destrucción; esa modificación compartida hace que puerta, bípedo y medusa aparezcan `stale` hasta regenerar sus paquetes. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
+Cuatro rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
 
-Estado actual: `collapse-pavilion` está `current` en build/validate/render/export y revisión visual; puerta, bípedo y medusa requieren regeneración. El bípedo verificó previamente el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
+Estado actual de las referencias principales: puerta, bípedo y pabellón están `current` en build/validate/render/export y revisión visual. El bípedo verificó el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
 
 Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). En Luna no había una instancia de Roblox Studio conectada, así que importación y playback siguen pendientes.
 
@@ -12,10 +12,10 @@ MotionSpec permite varios targets semánticos para el mismo `Motor6D` en ejes di
 
 ```bash
 python3 tools/studio.py animate industrial-door --project motion-reference --spec projects/motion-reference/assets/industrial-door/motion.json
-python3 tools/studio.py quality industrial-door --project motion-reference --target roblox --force-target
+python3 tools/studio.py animate industrial-door --project motion-reference --spec projects/motion-reference/assets/industrial-door/motion.json --quality
 ```
 
-Produce `open`/`close` y `warning-cycle`, preview Blender, FBX con round-trip y controlador Motor6D con estado de luz. Las 25 muestras BVH por clip no detectaron cruces con el marco; tamaño validado: 1.76 × 0.24 × 2.2 m. Playback Studio pendiente.
+La segunda forma compila MotionSpec y ejecuta build/validate/render/export en una llamada. Produce `open`/`close` y `warning-cycle`, preview Blender, FBX con round-trip y controlador Motor6D con estado de luz. Las 25 muestras BVH por clip no detectaron cruces con el marco; tamaño validado: 1.76 × 0.24 × 2.2 m. Playback Studio pendiente.
 
 ## Bípedo
 

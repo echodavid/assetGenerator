@@ -4134,6 +4134,8 @@ def main():
     animate.add_argument('asset')
     animate.add_argument('--project', default='stone-tycoon')
     animate.add_argument('--spec', required=True, help='JSON de motion dentro del proyecto')
+    animate.add_argument('--quality', action='store_true',
+                         help='Después de compilar MotionSpec, ejecuta build/validate/render/export')
     benchmark = sub.add_parser('benchmark', help='Registra ejecuciones del benchmark A/B/C/D')
     benchmark_commands = benchmark.add_subparsers(dest='benchmark_command', required=True)
     bench_start = benchmark_commands.add_parser('start')
@@ -4366,12 +4368,17 @@ def main():
         finally:
             if os.path.exists(temporary):
                 os.unlink(temporary)
-        print(json.dumps({'status': 'compiled', 'asset': args.asset, 'clips': list(mechanism['clips']),
-                          'tracks': sum(len(c['targets']) +
-                                        sum(len(channels) for channels in c.get('roots', {}).values()) +
-                                        len(c.get('effects', {})) for c in mechanism['clips'].values()),
-                          'events': sum(len(c.get('events', [])) for c in mechanism['clips'].values()),
-                          'next': 'build, validate, render, export y revisión en Studio'}, ensure_ascii=False))
+        result = {'status': 'compiled', 'asset': args.asset, 'clips': list(mechanism['clips']),
+                  'tracks': sum(len(c['targets']) +
+                                sum(len(channels) for channels in c.get('roots', {}).values()) +
+                                len(c.get('effects', {})) for c in mechanism['clips'].values()),
+                  'events': sum(len(c.get('events', [])) for c in mechanism['clips'].values())}
+        if args.quality:
+            result['quality'] = run_quality(directory)
+            result['next'] = 'revisión visual y reproducción en Roblox Studio'
+        else:
+            result['next'] = 'build/validate/render/export; o añade --quality para ejecutarlos ahora'
+        print(json.dumps(result, ensure_ascii=False))
         return 0
     if args.command == 'check':
         check_metadata(directory)
