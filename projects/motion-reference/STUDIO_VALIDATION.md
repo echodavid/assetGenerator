@@ -32,9 +32,10 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 
 ## Medusa mecánica articulada
 
-- Rebuild/exporta el fixture actualizado y confirma los doce Motor6D del clip `wave` antes de importarlo.
-- Reproduce `wave` con `Animator`; confirma que cuatro tentáculos ondulan con retraso progresivo, los cuatro restantes mantienen la curva fija y el root conserva su flotación cíclica.
-- Comprueba que las luces/partículas siguen su estado independiente y que ningún joint queda escrito a la vez por `Animator` y `motion-runtime`.
+- Regenera con `python3 tools/studio.py quality mechanical-jellyfish --project geometry-v2-demo --target roblox --force-target`; importa el modelo y confirma que `shell` es `PrimaryPart`.
+- Ejecuta `roblox-assembly.luau` y verifica doce Motor6D únicos; aplica después `roblox-effects.luau` y mapea el FBX `wave` publicado.
+- Reproduce `wave` con `Animator`; confirma que cuatro tentáculos ondulan desde la base hacia la punta, los cuatro restantes mantienen la curva fija y el root conserva su flotación cíclica.
+- Comprueba que luces/partículas siguen su estado independiente y que ningún joint queda escrito a la vez por `Animator` y `motion-runtime`.
 
 ## Registro
 
