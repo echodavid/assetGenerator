@@ -11,11 +11,10 @@ MotionSpec permite varios targets semánticos para el mismo `Motor6D` en ejes di
 ## Puerta
 
 ```bash
-python3 tools/studio.py animate industrial-door --project motion-reference --spec projects/motion-reference/assets/industrial-door/motion.json
 python3 tools/studio.py animate industrial-door --project motion-reference --spec projects/motion-reference/assets/industrial-door/motion.json --quality
 ```
 
-La segunda forma compila MotionSpec y ejecuta build/validate/render/export en una llamada. Produce `open`/`close` y `warning-cycle`, preview Blender, FBX con round-trip y controlador Motor6D con estado de luz. Las 25 muestras BVH por clip no detectaron cruces con el marco; tamaño validado: 1.76 × 0.24 × 2.2 m. Playback Studio pendiente.
+Este es el flujo recomendado: compila MotionSpec y ejecuta build/validate/render/export en una llamada. Produce `open`/`close` y `warning-cycle`, preview Blender, FBX con round-trip y controlador Motor6D con estado de luz. Las 25 muestras BVH por clip no detectaron cruces con el marco; tamaño validado: 1.76 × 0.24 × 2.2 m. Playback Studio pendiente.
 
 ## Bípedo
 

@@ -4130,12 +4130,14 @@ def main():
     design.add_argument('--project', default='stone-tycoon')
     design.add_argument('--file', required=True, help='Brief JSON interpretado por Codex')
     design.add_argument('--force', action='store_true', help='Reemplaza el brief existente')
-    animate = sub.add_parser('animate', help='Compila MotionSpec para un mecanismo Roblox')
+    animate = sub.add_parser(
+        'animate',
+        help='Compila MotionSpec para preview Blender, clips FBX y runtime Roblox compatible')
     animate.add_argument('asset')
     animate.add_argument('--project', default='stone-tycoon')
     animate.add_argument('--spec', required=True, help='JSON de motion dentro del proyecto')
     animate.add_argument('--quality', action='store_true',
-                         help='Después de compilar MotionSpec, ejecuta build/validate/render/export')
+                         help='Compila el movimiento y ejecuta build/validate/render/export')
     benchmark = sub.add_parser('benchmark', help='Registra ejecuciones del benchmark A/B/C/D')
     benchmark_commands = benchmark.add_subparsers(dest='benchmark_command', required=True)
     bench_start = benchmark_commands.add_parser('start')
