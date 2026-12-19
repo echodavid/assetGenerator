@@ -7,7 +7,16 @@
   "dimensions_m": null,
   "seed": 0,
   "parameters": {},
-  "parts": [],
+  "parts": [
+    {
+      "id": "shell",
+      "role": "root",
+      "root_container": "jellyfish_root",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    }
+  ],
   "tags": [
     "hybrid",
     "jellyfish",
