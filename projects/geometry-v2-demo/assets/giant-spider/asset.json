@@ -754,6 +754,7 @@
   "fbx_clips": [
     {
       "name": "walk",
+      "priority": "Movement",
       "start": 1,
       "end": 25,
       "root_motion": "preserve",
