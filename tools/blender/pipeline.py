@@ -4711,6 +4711,7 @@ elif command == 'export':
     mechanism_motion_manifest = None
     if mechanism is not None:
         has_root_tracks = any(clip.get('roots') for clip in mechanism['clips'].values())
+        has_joint_bindings = bool(mechanism.get('joints'))
         preview_clip_ids = {clip.get('id') for clip in metadata.get('motion_preview', {}).get('clips', [])
                             if isinstance(clip, dict)}
         preview_clips_by_id = {clip.get('id'): clip for clip in metadata.get('motion_preview', {}).get('clips', [])
@@ -4728,7 +4729,7 @@ elif command == 'export':
                 'runtime_space': 'roblox_local_y_up_studs',
                 'axis_mapping': 'Blender (x,y,z) -> Roblox (x,z,-y)',
                 'export_scale': export_scale,
-                'status': 'converted_in_motion_runtime_json'} if has_root_tracks else None),
+                'status': 'converted_in_motion_runtime_json'} if has_root_tracks or has_joint_bindings else None),
             'clips': [{
                 'name': name,
                 'duration_seconds': clip['duration_s'],

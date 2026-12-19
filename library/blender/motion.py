@@ -158,11 +158,12 @@ def events_between(compiled, clip_id, start_s, end_s):
 
 
 def compile_mechanism(spec, axes):
-    """Compile scalar joints, root translation, and effects for local Roblox playback.
+    """Compile Blender-space channels to Roblox joint axes and root translation.
 
     One-shot joint transitions start from the current value. Root paths and loop
-    tracks retain their full declared key curves. Angles are radians, distances
-    and root offsets are studs.
+    tracks retain their full declared key curves. ``axes`` are Blender local
+    axes; Roblox uses the equivalent Y-up axis and sign. Angles are radians,
+    distances and root offsets are studs.
     """
     compiled = compile_motion(spec)
     if not isinstance(axes, dict) or set(axes) - set(compiled['bindings']):
@@ -190,17 +191,20 @@ def compile_mechanism(spec, axes):
                 raise ValueError('root translation bindings do not use a scalar axis: ' + target)
             result['roots'][target] = {'id': identifier}
         elif kinds.issubset({'joint_angle', 'joint_displacement'}):
-            axis = axes.get(target)
-            if axis not in ('x', 'y', 'z') or len(kinds) != 1:
-                raise ValueError('joint binding requires one consistent type and axis: ' + target)
-            binding = {'id': identifier, 'axis': axis, 'type': next(iter(kinds))}
+            source_axis = axes.get(target)
+            if source_axis not in ('x', 'y', 'z') or len(kinds) != 1:
+                raise ValueError('joint binding requires one consistent Blender axis and type: ' + target)
+            runtime_axis, sign = {'x': ('x', 1), 'y': ('z', -1), 'z': ('y', 1)}[source_axis]
+            binding = {'id': identifier, 'axis': runtime_axis, 'type': next(iter(kinds))}
             if target in joint_limits:
                 limits = joint_limits[target]
                 if (not isinstance(limits, dict) or set(limits) != {'min', 'max'} or
                         not _number(limits['min']) or not _number(limits['max']) or
                         limits['min'] > 0 or limits['max'] < 0 or limits['min'] >= limits['max']):
                     raise ValueError('joint limits must be finite, ordered and include the rest pose: ' + target)
-                binding['limits'] = {'min': float(limits['min']), 'max': float(limits['max'])}
+                binding['limits'] = ({'min': float(limits['min']), 'max': float(limits['max'])}
+                                     if sign > 0 else
+                                     {'min': -float(limits['max']), 'max': -float(limits['min'])})
             result['joints'][target] = binding
         elif kinds == {'effect_state'}:
             kind = effect_kinds.get(target)
@@ -245,19 +249,23 @@ def compile_mechanism(spec, axes):
                 raise ValueError('joint backend requires a full-duration track')
             if target not in result['joints']:
                 raise ValueError('joint target has no Motor6D binding: ' + target)
-            limits = result['joints'][target].get('limits')
+            binding = result['joints'][target]
+            limits = joint_limits.get(target)
             if limits and any(value < limits['min'] or value > limits['max'] for _, value in keys):
                 raise ValueError('joint track exceeds declared limits: ' + target)
+            source_axis = axes[target]
+            sign = {'x': 1, 'y': -1, 'z': 1}[source_axis]
+            runtime_keys = [(time_s, value * sign) for time_s, value in keys]
             if clip['loop']:
                 if (track['interpolation'] not in ('linear', 'smooth') or len(keys) < 3 or
                         not math.isclose(keys[0][1], keys[-1][1], rel_tol=0.0, abs_tol=1e-6)):
                     raise ValueError('loop joint tracks must start and end at the same value: ' + target)
-                targets[target] = {'keys': keys, 'interpolation': track['interpolation']}
+                targets[target] = {'keys': runtime_keys, 'interpolation': track['interpolation']}
             else:
                 if (track['interpolation'] != 'smooth' or len(keys) != 2 or
                         keys[1][0] != clip['duration_s']):
                     raise ValueError('one-shot joint backend requires a full-duration smooth two-key track')
-                targets[target] = keys[-1][1]
+                targets[target] = keys[-1][1] * sign
         event_ids = set()
         for event in clip['events']:
             if event['id'] in event_ids:
