@@ -9,14 +9,38 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 3. Ejecuta las comprobaciones por asset y guarda captura/log; marca cada resultado `pass`, `fail` o `not_run`.
 4. En el manifiesto, `preview_export_status` y `fbx_round_trip_status` solo describen el artefacto/export Blender; solo cambia `studio_playback_status` tras importar y reproducir esa ruta concreta en Studio. Un FBX de preview nunca cuenta por sí solo como playback Luau o Animator verificado. Registra `studio_version`, `place_version`, fecha ISO 8601, `studio_notes` por clip y las rutas de capturas/video relativas a la raíz del proyecto en `studio_evidence_files`. Cada clip `pass` o `fail` requiere evidencia propia. El estado agregado `pass` exige todos los clips aprobados; `partial` requiere mezcla de clips ejecutados y pendientes; `fail` requiere al menos un clip fallido. Al marcar el agregado distinto de `pending`, completa la versión, lugar, fecha y evidencia global.
 
-Los cuatro assets acaban de pasar build/validate/render/export y revisión visual en Blender 5.2.2; sus operaciones figuran `current`. Antes de importar, confirma el estado de los paquetes. Si un cambio posterior los deja `stale`, ejecuta `quality` para ese asset; si cambia el MotionSpec de puerta, ejecuta `animate` antes de su `quality`.
+Las referencias de puerta, bípedo, pabellón y rotor pasaron build/validate/render/export y revisión visual en Blender 5.2.2; sus operaciones figuran `current`. Antes de importar, confirma el estado de los paquetes. Si un cambio posterior los deja `stale`, ejecuta `quality` para ese asset; si cambia el MotionSpec, ejecuta `animate --quality`.
 
 ```bash
 python3 tools/studio.py status industrial-door --project motion-reference
 python3 tools/studio.py status gait-biped --project motion-reference
 python3 tools/studio.py status collapse-pavilion --project motion-reference
+python3 tools/studio.py status rotor-fan --project motion-reference
 python3 tools/studio.py status mechanical-jellyfish --project geometry-v2-demo
 ```
+
+## Rotor continuo
+
+- Importa `assets/rotor-fan/exports/model.glb` en un Model `rotor-fan`; añade los ModuleScripts exportados `roblox-assembly.luau`, `motion-runtime.luau` y `motion-runtime-config.luau` al mismo paquete. El modelo usa un `Motor6D` `fan-rotor-motor` entre `fan_frame` y `fan_rotor`.
+- Desde un Script de servidor ejecuta:
+
+  ```lua
+  local package = script.Parent
+  local model = package:WaitForChild("rotor-fan")
+  require(package["roblox-assembly"]).apply(model)
+  local config = require(package["motion-runtime-config"])
+  local motion = require(package["motion-runtime"]).bind(model, config, {
+      jointWriteMode = "replicated_c0",
+  })
+  motion:Play("spin")
+  task.wait(2.2)
+  assert(motion:GetState() == "spin")
+  assert(motion:Pause())
+  task.wait(0.5) -- las aspas deben quedar congeladas
+  assert(motion:Resume())
+  ```
+
+- Con el servidor y un cliente local, confirma que el cliente ve girar las aspas durante más de una vuelta y que no hay pausa/salto al cerrar el loop de dos segundos. Repite `Pause`/`Resume`, `Stop`, `Reset` y `Destroy`; registra captura o video, versión de Studio y resultado. El paquete actual solo tiene validación Blender/FBX: playback real permanece `pending_studio_verification`.
 
 ## Puerta industrial
 

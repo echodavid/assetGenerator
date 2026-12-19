@@ -4,7 +4,7 @@ Cuatro rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. Las 
 
 Estado actual de las referencias principales: puerta, bípedo, pabellón y rotor están `current` en build/validate/render/export y revisión visual. El bípedo verificó el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
 
-Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). En Luna no había una instancia de Roblox Studio conectada, así que importación y playback siguen pendientes.
+Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). No hay una instancia de Roblox Studio conectada en esta sesión, así que importación y playback siguen pendientes.
 
 MotionSpec permite varios targets semánticos para el mismo `Motor6D` en ejes distintos; el runtime los compone en una transformación por junta y rechaza ejes repetidos o mezcla de rotación/desplazamiento. Esta ruta ya genera paquetes en Blender, pero necesita el smoke de Studio del checklist.
 

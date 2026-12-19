@@ -1524,3 +1524,5 @@
 - V4 movimiento mecánico: los loops `joint_angle` aceptan ahora una o varias vueltas completas cuando el ángulo final difiere por un múltiplo de `2π`. Así una curva lineal puede mantener giro constante en un rotor y cerrar sin salto físico; el check conserva cierre estricto para desplazamientos. Preview Blender y runtime Motor6D comparten la curva. Prueba focal pasa; Studio todavía debe confirmar el comportamiento tras importar.
 
 - V4 incremento vertical del rotor: agregué `rotor-fan` a `motion-reference` con carcasa y rejilla fijas, rotor de tres aspas, pivote Motor6D y clip `spin` lineal de una vuelta cada 2 s. `animate --quality` pasa build/validate/render/export y round-trip FBX en Blender 5.2.2; inspeccioné cinco poses donde cambia la orientación y marqué revisión visual `current`. Incluí PNG y MP4 de evidencia y un procedimiento breve. Studio import/playback continúa pendiente.
+
+- El checklist de Studio ahora incluye el import, binding server-side, reproducción continua por más de una vuelta, observación desde cliente, Pause/Resume y cleanup de `rotor-fan`; los manifests conservan `pending_studio_verification` hasta que esos pasos se ejecuten.
