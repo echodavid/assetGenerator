@@ -1403,7 +1403,21 @@
                     },
                     "constraint_space": {"const": "roblox_joint_local_offset"}
                   },
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "allOf": [
+                    {
+                      "if": {"properties": {"channel": {"const": "joint"}}, "required": ["channel"]},
+                      "then": {"required": ["axis"]}
+                    },
+                    {
+                      "if": {"properties": {"channel": {"const": "root"}, "type": {"const": "root_transform"}}, "required": ["channel", "type"]},
+                      "then": {"required": ["channels"]}
+                    },
+                    {
+                      "if": {"properties": {"channel": {"const": "effect"}}, "required": ["channel"]},
+                      "then": {"required": ["effect_kind"]}
+                    }
+                  ]
                 }
               },
               "events": {
