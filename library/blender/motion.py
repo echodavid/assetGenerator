@@ -656,9 +656,13 @@ def compile_mechanism(spec, axes):
             sign = {'x': 1, 'y': -1, 'z': 1}[source_axis]
             runtime_keys = [(time_s, value * sign) for time_s, value in keys]
             if clip['loop']:
-                if (track['interpolation'] not in ('linear', 'smooth') or len(keys) < 3 or
-                        not math.isclose(keys[0][1], keys[-1][1], rel_tol=0.0, abs_tol=1e-6)):
-                    raise ValueError('loop joint tracks must start and end at the same value: ' + target)
+                closes = math.isclose(keys[0][1], keys[-1][1], rel_tol=0.0, abs_tol=1e-6)
+                if track['type'] == 'joint_angle':
+                    # A Motor6D angle is periodic: one or more full turns return
+                    # to the same physical pose and can drive continuous rotors.
+                    closes = abs(math.remainder(keys[-1][1] - keys[0][1], 2.0 * math.pi)) <= 1e-6
+                if track['interpolation'] not in ('linear', 'smooth') or len(keys) < 3 or not closes:
+                    raise ValueError('loop joint tracks must close to the same physical pose: ' + target)
                 targets[target] = {'keys': runtime_keys, 'interpolation': track['interpolation']}
             else:
                 if (track['interpolation'] != 'smooth' or len(keys) != 2 or

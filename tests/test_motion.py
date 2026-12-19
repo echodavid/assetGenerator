@@ -214,6 +214,30 @@ class MotionSpecTest(unittest.TestCase):
         }
         self.assertIn('yaw', motion.compile_mechanism(loop_spec, {})['clips']['orbit']['roots']['root'])
 
+    def test_looping_joint_angle_accepts_full_turn_for_continuous_rotor(self):
+        spec = {
+            'version': 1, 'asset': 'rotor',
+            'bindings': {'wheel': 'wheel-motor'},
+            'axes': {'wheel': 'z'},
+            'preview_bindings': {'wheel': 'wheel-pivot'},
+            'clips': [{'id': 'spin', 'duration_s': 1.0, 'loop': True,
+                'tracks': [{'target': 'wheel', 'type': 'joint_angle',
+                    'interpolation': 'linear',
+                    'keys': [[0, 0.0], [0.5, 3.141592653589793],
+                             [1.0, 6.283185307179586]]}]}],
+        }
+        runtime = motion.compile_mechanism(spec, spec['axes'])
+        self.assertAlmostEqual(runtime['clips']['spin']['targets']['wheel']['keys'][-1][1],
+                               2.0 * 3.141592653589793)
+        preview = motion.compile_blender_preview(spec)['clips'][0]
+        self.assertEqual(preview['tracks'][0]['keys'][-1][1], 2.0 * 3.141592653589793)
+        with tempfile.TemporaryDirectory() as temp:
+            runtime_path = Path(temp) / 'motion-runtime.luau'
+            mechanism.generate_mechanism_runtime(runtime_path)
+            source = runtime_path.read_text()
+        self.assertIn('config.joints[target].type == "joint_angle"', source)
+        self.assertIn('2 * math.pi', source)
+
     def test_evaluation_clamps_interpolates_and_wraps_loops(self):
         compiled = motion.compile_motion({
             'version': 1, 'asset': 'door', 'bindings': {'leaf': 'hinge'},

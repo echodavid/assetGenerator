@@ -433,9 +433,12 @@ function Runtime.bind(model, config, options)
                     previousTime = key[1]
                 end
                 local last = value.keys[#value.keys]
-                assert(#value.keys >= 3 and last[1] == clip.duration_s and
-                    math.abs(first[2] - last[2]) <= 1e-6,
-                    "loop target must span the clip and close continuously")
+                local closes = math.abs(first[2] - last[2]) <= 1e-6
+                if config.joints[target].type == "joint_angle" then
+                    closes = math.abs((last[2] - first[2] + math.pi) % (2 * math.pi) - math.pi) <= 1e-6
+                end
+                assert(#value.keys >= 3 and last[1] == clip.duration_s and closes,
+                    "loop target must span the clip and close to the same physical pose")
                 starts[target] = first[2]
                 loopStartValues[target] = values[target]
                 ends[target] = value
