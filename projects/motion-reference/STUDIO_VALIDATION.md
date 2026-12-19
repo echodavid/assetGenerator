@@ -24,6 +24,7 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 
 - Confirma que el binding resuelve el Motor6D `door-hinge` y la luz `ag-3ad5cbcec127af811baa0282::door_warning`.
 - Reproduce `open` → `close` al menos dos veces; invierte `open` a mitad de recorrido con `close` y confirma que continúa desde el ángulo actual.
+- Pausa `open` a mitad de recorrido con `motion:Pause()`, verifica que hoja, luz y estado quedan congelados; reanuda con `motion:Resume()` y confirma que termina sin saltos. Comprueba también que `GetState()` devuelve el indicador `paused` y que `Stop()` permite iniciar luego otro clip.
 - Con la hoja cerrada, reproduce `warning-cycle` durante cinco ciclos y confirma la oscilación simétrica de ±0.02 rad y los cuatro pulsos de luz por ciclo; detén y reinicia para comprobar una ejecución por ocurrencia.
 - Alterna `SetMasterEnabled(false/true)` mientras la luz está solicitada ON y mientras está OFF. Al restaurar el master, conserva la solicitud lógica previa.
 - Comprueba alineación del pivote, no intersección con el marco, estados finales, `Reset()` y `Destroy()` sin conexiones/propiedades residuales.

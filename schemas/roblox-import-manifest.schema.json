@@ -1494,6 +1494,7 @@
             "properties": {"status": {"const": "pass"}}, "required": ["status"]
           }}, "required": ["studio_verification"]},
           "then": {"properties": {"clips": {"items": {
+            "required": ["studio_playback_status"],
             "properties": {"studio_playback_status": {"const": "pass"}}
           }}}}
         },
@@ -1524,6 +1525,7 @@
             "properties": {"status": {"const": "pending"}}, "required": ["status"]
           }}, "required": ["studio_verification"]},
           "then": {"properties": {"clips": {"items": {
+            "required": ["studio_playback_status"],
             "properties": {"studio_playback_status": {"const": "pending_studio_verification"}}
           }}}}
         }

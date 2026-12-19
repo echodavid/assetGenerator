@@ -156,7 +156,7 @@ function Runtime.bind(model, config, options)
             else effect.Transparency = 1 end
         end
     end
-    local active, connection, destroyed, state = nil, nil, false, nil
+    local active, connection, activeStep, paused, destroyed, state = nil, nil, nil, false, false, nil
     local eventFired = {}
     local controller = {}
     local function apply(target, value)
@@ -175,6 +175,8 @@ function Runtime.bind(model, config, options)
     end
     local function stop()
         active = nil
+        activeStep = nil
+        paused = false
         if connection then connection:Disconnect(); connection = nil end
     end
     local function setEffect(target, enabled)
@@ -220,6 +222,20 @@ function Runtime.bind(model, config, options)
     function controller:Stop()
         assert(not destroyed, "controller destroyed")
         stop()
+    end
+    function controller:Pause()
+        assert(not destroyed, "controller destroyed")
+        if not active or paused then return false end
+        paused = true
+        if connection then connection:Disconnect(); connection = nil end
+        return true
+    end
+    function controller:Resume()
+        assert(not destroyed, "controller destroyed")
+        if not active or not paused then return false end
+        paused = false
+        connection = RunService.Heartbeat:Connect(activeStep)
+        return true
     end
     function controller:Play(name, options)
         assert(not destroyed, "controller destroyed")
@@ -326,7 +342,7 @@ function Runtime.bind(model, config, options)
         for target, track in pairs(rootTracks) do applyRoot(rootBase, track.keys[1][2]) end
         local elapsed, previousElapsed = 0, 0
         active = name
-        connection = RunService.Heartbeat:Connect(function(dt)
+        activeStep = function(dt)
             if not model:IsDescendantOf(workspace) then stop(); state = "interrupted"; return end
             previousElapsed = elapsed
             elapsed = clip.loop and (elapsed + dt * speed) or
@@ -415,9 +431,10 @@ function Runtime.bind(model, config, options)
                 state = clip.state or name
                 if not clip.loop then stop() end
             end
-        end)
+        end
+        connection = RunService.Heartbeat:Connect(activeStep)
     end
-    function controller:GetState() return state, active end
+    function controller:GetState() return state, active, paused end
     function controller:Reset()
         assert(not destroyed, "controller destroyed")
         stop()
