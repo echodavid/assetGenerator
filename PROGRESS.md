@@ -1,5 +1,11 @@
 # Avance
 
+## V4 — evidencia legible para clips cíclicos (19 de diciembre de 2026)
+
+- `tools/blender/pipeline.py` muestrea ocho poses equiespaciadas de loops sin repetir el endpoint; los clips one-shot conservan inicio, cuartos, mitad y fin y el límite total sigue en 24 celdas. Esto evita el aliasing de rotores/engranes en motion sheets sin aumentar previews de video.
+- Regeneré las seis referencias `motion-reference` con `quality --target roblox --force-target` en Blender 5.2.2: build, validate, render y export pasan en las seis. Revisé hojas de movimiento y actualicé las seis revisiones visuales; rotor y engranes muestran ahora claramente el giro. `README.md` describe el muestreo.
+- La hoja de `gear-pair` contiene ocho frames (1, 13, 25, 37, 49, 61, 73, 85) y muestra la relación angular −1:2; `rotor-fan` también muestra ocho orientaciones distintas. Sincronicé las seis hojas versionadas enlazadas desde el README. `pytest tests/test_motion.py tests/test_cli.py`: 66/66. La reproducción real en Roblox Studio continúa pendiente.
+
 ## V4 Universal Animation — relación angular por grupos (19 de diciembre de 2026)
 
 - MotionSpec ahora permite `speed_scales` por target en grupos `constant_velocity`. El compilador expande cada miembro a un track con velocidad firmada y fase inicial declarativa, rechaza escalas cero y conserva los límites de muestreo/cierre. Schema, guía y prueba de relación engranada quedan en el núcleo reutilizable de AssetGenerator.

@@ -5658,7 +5658,7 @@ elif command == 'render':
                              if clip.get('name') not in preview_ids]
     declared_motion_clips.extend({
         'name': clip['id'], 'start': clip['start'], 'end': clip['end'],
-        'action': clip.get('actions'),
+        'action': clip.get('actions'), 'loop': bool(clip.get('loop', False)),
     } for clip in preview_clips if isinstance(clip, dict) and
         all(key in clip for key in ('id', 'start', 'end')))
     motion_frame_requests = []
@@ -5667,7 +5667,14 @@ elif command == 'render':
             start, end = float(clip['start']), float(clip['end'])
             if not math.isfinite(start) or not math.isfinite(end) or end < start:
                 raise RuntimeError('Rango inválido para motion sheet: ' + str(clip.get('name')))
-            for fraction in (0.0, 0.25, 0.5, 0.75, 1.0):
+            # Looping motion sheets must show distinct poses. Sampling only
+            # quarter points aliases common mechanical cycles (e.g. a 3-blade
+            # rotor or meshing gears) and hides continuous motion. Do not repeat
+            # the endpoint for loops: it is the same pose as the start.
+            fractions = (tuple(index / 8 for index in range(8))
+                         if clip.get('loop') else
+                         (0.0, 0.25, 0.5, 0.75, 1.0))
+            for fraction in fractions:
                 motion_frame_requests.append({
                     'clip': clip['name'], 'frame': start + (end - start) * fraction,
                     'action': clip.get('action')})
@@ -5868,7 +5875,7 @@ elif command == 'render':
             motion_sheet_report = {
                 'status': 'success', 'file': 'motion-sheet.png',
                 'columns': columns, 'rows': rows,
-                'sampling': ('clip start, quarter, midpoint, three-quarter, end' if declared_motion_clips
+                'sampling': ('8 evenly spaced loop poses without duplicate endpoint; one-shot start, quarter, midpoint, three-quarter, end' if declared_motion_clips
                              else 'declared motion_check/skinning/deformation frames') +
                             '; capped at 24 frames',
                 'frames': [{'clip': record['clip'], 'frame': record['frame'],
