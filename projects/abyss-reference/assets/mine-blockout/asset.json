@@ -1,0 +1,433 @@
+{
+  "id": "mine-blockout",
+  "project": "abyss-reference",
+  "category": "scene",
+  "description": "Tramo de mina modular con entrada, túnel, cámara y compuerta Motor6D animada.",
+  "strategy": "code",
+  "dimensions_m": [
+    10,
+    20,
+    4.6
+  ],
+  "seed": 0,
+  "parameters": {},
+  "parts": [
+    {
+      "id": "corridor_floor",
+      "role": "root",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "chamber_floor",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tunnel_wall_-1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "chamber_wall_-1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "chamber_front_-1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tunnel_wall_1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "chamber_wall_1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "chamber_front_1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tunnel_roof",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "chamber_roof",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "chamber_end",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_0_-1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_0_1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_0_lintel",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_1_-1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_1_1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_1_lintel",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_2_-1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_2_1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_2_lintel",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_3_-1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_3_1",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "support_3_lintel",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "mine_gate_frame",
+      "role": "structural_component",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "mine_gate_leaf",
+      "role": "moving_leaf",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    }
+  ],
+  "tags": [
+    "mine",
+    "blockout",
+    "scene"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "original procedural",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 100000,
+    "max_vertices": 250000,
+    "max_texture_decoded_bytes": 67108864,
+    "max_objects": 512,
+    "max_mesh_parts": 512,
+    "max_bones": 256,
+    "max_roblox_lights": 16,
+    "max_roblox_effects": 32,
+    "max_neon_parts": 32,
+    "max_triangles_per_mesh": 20000,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+  "target_profile_key": "scene",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "attachments": [
+    {
+      "id": "gate_frame_hinge",
+      "node": "mine_gate_frame",
+      "kind": "pivot",
+      "blender_anchor": "mine_gate_hinge",
+      "blender_frame": 1
+    },
+    {
+      "id": "gate_leaf_hinge",
+      "node": "mine_gate_leaf",
+      "kind": "pivot",
+      "blender_anchor": "mine_gate_hinge",
+      "blender_frame": 1
+    }
+  ],
+  "roblox_joints": [
+    {
+      "id": "mine-entry-hinge",
+      "class": "Motor6D",
+      "part0": "mine_gate_frame",
+      "part1": "mine_gate_leaf",
+      "attachment0": "gate_frame_hinge",
+      "attachment1": "gate_leaf_hinge"
+    }
+  ],
+  "mechanism_motion": {
+    "joints": {
+      "gate": {
+        "id": "mine-entry-hinge",
+        "axis": "y",
+        "type": "joint_angle",
+        "limits": {
+          "min": -0.02,
+          "max": 1.5707963267948966
+        }
+      }
+    },
+    "roots": {},
+    "effects": {},
+    "clips": {
+      "open": {
+        "duration_s": 1.4,
+        "loop": false,
+        "root_motion": "none",
+        "targets": {
+          "gate": 1.5707963267948966
+        },
+        "roots": {},
+        "effects": {},
+        "events": [
+          {
+            "id": "gate-opening",
+            "time_s": 0,
+            "type": "state",
+            "value": "opening"
+          },
+          {
+            "id": "gate-open",
+            "time_s": 1.4,
+            "type": "state",
+            "value": "open"
+          }
+        ],
+        "initial_state": "opening",
+        "state": "open"
+      },
+      "close": {
+        "duration_s": 1.2,
+        "loop": false,
+        "root_motion": "none",
+        "targets": {
+          "gate": 0
+        },
+        "roots": {},
+        "effects": {},
+        "events": [
+          {
+            "id": "gate-closing",
+            "time_s": 0,
+            "type": "state",
+            "value": "closing"
+          },
+          {
+            "id": "gate-closed",
+            "time_s": 1.2,
+            "type": "state",
+            "value": "closed"
+          }
+        ],
+        "initial_state": "closing",
+        "state": "closed"
+      }
+    }
+  },
+  "motion_source": {
+    "path": "assets/mine-blockout/motion.json",
+    "sha256": "495eab23ca49cfb80f9b9954d4ca1a74f5388ff8ae31ac1d819d8bbbeca669da"
+  },
+  "motion_preview": {
+    "fps": 24,
+    "clips": [
+      {
+        "id": "open",
+        "duration_s": 1.4,
+        "export_fbx": true,
+        "start": 1,
+        "end": 35,
+        "loop": false,
+        "actions": {
+          "mine_gate_hinge": "AGMotion_open_0"
+        },
+        "tracks": [
+          {
+            "object": "mine_gate_hinge",
+            "target": "gate",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0
+              ],
+              [
+                1.4,
+                1.5707963267948966
+              ]
+            ],
+            "axis": "z"
+          }
+        ]
+      },
+      {
+        "id": "close",
+        "duration_s": 1.2,
+        "export_fbx": true,
+        "start": 37,
+        "end": 66,
+        "loop": false,
+        "actions": {
+          "mine_gate_hinge": "AGMotion_close_0"
+        },
+        "tracks": [
+          {
+            "object": "mine_gate_hinge",
+            "target": "gate",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                1.5707963267948966
+              ],
+              [
+                1.2,
+                0
+              ]
+            ],
+            "axis": "z"
+          }
+        ]
+      }
+    ]
+  },
+  "fbx_clips": [
+    {
+      "name": "open",
+      "start": 1,
+      "end": 35,
+      "root_motion": "preserve",
+      "action": {
+        "mine_gate_hinge": "AGMotion_open_0"
+      },
+      "loop": false
+    },
+    {
+      "name": "close",
+      "start": 37,
+      "end": 66,
+      "root_motion": "preserve",
+      "action": {
+        "mine_gate_hinge": "AGMotion_close_0"
+      },
+      "loop": false
+    }
+  ],
+  "dependencies": [
+    "assets/mine-blockout/motion.json"
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 100000,
+  "max_vertices": 250000,
+  "max_texture_decoded_bytes": 67108864,
+  "max_objects": 512,
+  "max_mesh_parts": 512,
+  "max_bones": 256,
+  "max_roblox_lights": 16,
+  "max_roblox_effects": 32,
+  "max_neon_parts": 32,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

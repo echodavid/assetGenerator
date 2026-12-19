@@ -1,0 +1,19 @@
+{
+  "request": "Un tramo inicial de mina estilizada con entrada, túnel y cámara explorables, construido como blockout editable para Roblox.",
+  "category": "scene",
+  "purpose": "Definir circulación y escala antes de producir y ensamblar familias de assets.",
+  "dimensions_m": [10, 22, 5],
+  "silhouette": "Entrada abierta, túnel recto con marcos y cámara más ancha al fondo.",
+  "components": [
+    {"id": "floor", "role": "suelo continuo"},
+    {"id": "tunnel", "role": "paredes y cubierta"},
+    {"id": "supports", "role": "marcos estructurales"},
+    {"id": "chamber", "role": "espacio final"}
+  ],
+  "materials": [{"role": "rock", "description": "Roca gris cálida mate"}, {"role": "wood", "description": "Madera oscura para soportes"}],
+  "detail_level": "blockout",
+  "target": "roblox",
+  "strategy": "hybrid",
+  "functional_requirements": ["Recorrido continuo de entrada a cámara con paso despejado", "Componentes editables y suelo estable"],
+  "acceptance_criteria": ["Puerta de entrada y túnel abiertos", "Verificar escala y colisiones en Studio antes de declarar caminable"]
+}
