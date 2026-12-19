@@ -3,6 +3,7 @@
   "asset": "industrial-door",
   "bindings": {"leaf": "door-hinge", "warning": "ag-3ad5cbcec127af811baa0282::door_warning"},
   "axes": {"leaf": "y"},
+  "joint_limits": {"leaf": {"min": -0.02, "max": 1.5707963267948966}},
   "effect_kinds": {"warning": "light"},
   "preview_bindings": {"leaf": "door_hinge_pivot"},
   "fps": 24,

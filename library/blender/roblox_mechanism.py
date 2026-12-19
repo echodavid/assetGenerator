@@ -83,6 +83,11 @@ function Runtime.bind(model, config, options)
             type(spec.id) == "string" and (spec.axis == "x" or spec.axis == "y" or spec.axis == "z") and
             (spec.type == "joint_angle" or spec.type == "joint_displacement") and
             (spec.axis == "x" or spec.axis == "y" or spec.axis == "z"), "invalid joint binding")
+        if spec.limits ~= nil then
+            assert(type(spec.limits) == "table" and finite(spec.limits.min) and finite(spec.limits.max) and
+                spec.limits.min <= 0 and spec.limits.max >= 0 and spec.limits.min < spec.limits.max,
+                "invalid joint limits")
+        end
         local found
         for _, item in ipairs(model:GetDescendants()) do
             if item:GetAttribute("AssetGeneratorJointId") == spec.id then
@@ -161,6 +166,9 @@ function Runtime.bind(model, config, options)
     local controller = {}
     local function apply(target, value)
         local spec, joint = config.joints[target], joints[target]
+        assert(finite(value) and (not spec.limits or
+            (value >= spec.limits.min and value <= spec.limits.max)),
+            "joint value exceeds declared limits: " .. tostring(target))
         local x = spec.axis == "x" and value or 0
         local y = spec.axis == "y" and value or 0
         local z = spec.axis == "z" and value or 0

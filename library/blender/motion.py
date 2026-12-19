@@ -171,6 +171,9 @@ def compile_mechanism(spec, axes):
     if (not isinstance(effect_kinds, dict) or set(effect_kinds) - set(compiled['bindings']) or
             any(kind not in ('light', 'neon', 'particles', 'beam', 'trail') for kind in effect_kinds.values())):
         raise ValueError('effect_kinds must map declared bindings to a supported Roblox effect kind')
+    joint_limits = spec.get('joint_limits', {})
+    if not isinstance(joint_limits, dict) or set(joint_limits) - set(compiled['bindings']):
+        raise ValueError('joint_limits must name declared semantic bindings')
     result = {'joints': {}, 'roots': {}, 'effects': {}, 'clips': {}}
     for target, identifier in compiled['bindings'].items():
         kinds = {track['type'] for clip in compiled['clips'].values() for track in clip['tracks']
@@ -190,7 +193,15 @@ def compile_mechanism(spec, axes):
             axis = axes.get(target)
             if axis not in ('x', 'y', 'z') or len(kinds) != 1:
                 raise ValueError('joint binding requires one consistent type and axis: ' + target)
-            result['joints'][target] = {'id': identifier, 'axis': axis, 'type': next(iter(kinds))}
+            binding = {'id': identifier, 'axis': axis, 'type': next(iter(kinds))}
+            if target in joint_limits:
+                limits = joint_limits[target]
+                if (not isinstance(limits, dict) or set(limits) != {'min', 'max'} or
+                        not _number(limits['min']) or not _number(limits['max']) or
+                        limits['min'] > 0 or limits['max'] < 0 or limits['min'] >= limits['max']):
+                    raise ValueError('joint limits must be finite, ordered and include the rest pose: ' + target)
+                binding['limits'] = {'min': float(limits['min']), 'max': float(limits['max'])}
+            result['joints'][target] = binding
         elif kinds == {'effect_state'}:
             kind = effect_kinds.get(target)
             if kind not in ('light', 'neon', 'particles', 'beam', 'trail'):
@@ -198,6 +209,8 @@ def compile_mechanism(spec, axes):
             result['effects'][target] = {'id': identifier, 'kind': kind}
         else:
             raise ValueError('mixed or unsupported target channel: ' + target)
+    if set(joint_limits) - set(result['joints']):
+        raise ValueError('joint_limits may only name joint bindings')
     for name, clip in compiled['clips'].items():
         targets, roots, effects = {}, {}, {}
         for track in clip['tracks']:
@@ -232,6 +245,9 @@ def compile_mechanism(spec, axes):
                 raise ValueError('joint backend requires a full-duration track')
             if target not in result['joints']:
                 raise ValueError('joint target has no Motor6D binding: ' + target)
+            limits = result['joints'][target].get('limits')
+            if limits and any(value < limits['min'] or value > limits['max'] for _, value in keys):
+                raise ValueError('joint track exceeds declared limits: ' + target)
             if clip['loop']:
                 if (track['interpolation'] not in ('linear', 'smooth') or len(keys) < 3 or
                         not math.isclose(keys[0][1], keys[-1][1], rel_tol=0.0, abs_tol=1e-6)):
