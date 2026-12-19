@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:asset-generator:schema:motion:1",
   "title": "AssetGenerator MotionSpec v1",
-  "description": "Declarative semantic motion tracks for joints, root translation/yaw, Catmull-Rom path following, sampled sine generators, effect state and events. Path points use Blender Z-up coordinates and convert to Roblox in the root backend.",
+  "description": "Declarative semantic motion tracks for joints, root translation/yaw, Catmull-Rom path following, sampled sine and damped-oscillator generators, effect state and events. Path points use Blender Z-up coordinates and convert to Roblox in the root backend.",
   "type": "object",
   "required": ["version", "asset", "bindings", "clips"],
   "properties": {
@@ -35,6 +35,7 @@
           "id": {"type": "string", "minLength": 1},
           "duration_s": {"type": "number", "exclusiveMinimum": 0, "maximum": 3600},
           "loop": {"type": "boolean"},
+          "backend": {"enum": ["auto", "roblox_mechanism", "blender_fbx"], "default": "auto"},
           "root_motion": {"enum": ["none", "in_place", "baked", "runtime"]},
           "tracks": {"type": "array", "maxItems": 512, "items": {"$ref": "#/$defs/track"}},
           "events": {"type": "array", "maxItems": 512, "items": {"$ref": "#/$defs/event"}}
@@ -77,15 +78,21 @@
       ]
     },
     "generator": {
-      "type": "object", "required": ["type", "amplitude", "cycles"],
+      "type": "object", "required": ["type", "amplitude"],
       "properties": {
-        "type": {"const": "sine"},
+        "type": {"enum": ["sine", "damped_oscillator"]},
         "amplitude": {"oneOf": [{"type": "number"}, {"$ref": "#/$defs/vector3"}]},
         "cycles": {"type": "number", "exclusiveMinimum": 0, "maximum": 255},
+        "frequency_hz": {"type": "number", "exclusiveMinimum": 0, "maximum": 120},
+        "damping_ratio": {"type": "number", "minimum": 0, "exclusiveMaximum": 1},
         "phase_rad": {"type": "number"},
         "offset": {"oneOf": [{"type": "number"}, {"$ref": "#/$defs/vector3"}]},
         "samples": {"type": "integer", "minimum": 2, "maximum": 1024}
       },
+      "oneOf": [
+        {"properties": {"type": {"const": "sine"}}, "required": ["cycles"], "not": {"anyOf": [{"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}]}},
+        {"properties": {"type": {"const": "damped_oscillator"}}, "required": ["frequency_hz", "damping_ratio"], "not": {"required": ["cycles"]}}
+      ],
       "additionalProperties": false
     },
     "vector3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},

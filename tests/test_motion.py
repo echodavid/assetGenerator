@@ -59,10 +59,36 @@ class MotionSpecTest(unittest.TestCase):
                                           'cycles': cycles, 'samples': samples}}]}]}
         with self.assertRaisesRegex(ValueError, 'integer number of cycles'):
             motion.compile_motion(make(cycles=1.5, samples=7))
-        with self.assertRaisesRegex(ValueError, '4 per cycle'):
+        with self.assertRaisesRegex(ValueError, 'Nyquist bound'):
             motion.compile_motion(make(samples=4))
         with self.assertRaisesRegex(ValueError, 'finite'):
             motion.compile_motion(make(amplitude=float('inf')))
+
+    def test_damped_oscillator_bakes_one_shot_joints_for_preview_and_runtime(self):
+        spec = {
+            'version': 1, 'asset': 'jellyfish', 'axes': {'tentacle': 'z'},
+            'bindings': {'tentacle': 'tentacle-motor'},
+            'preview_bindings': {'tentacle': 'tentacle-pivot'},
+            'clips': [{'id': 'settle', 'duration_s': 1.5, 'loop': False,
+                'backend': 'blender_fbx',
+                'tracks': [{'target': 'tentacle', 'type': 'joint_angle',
+                    'generator': {'type': 'damped_oscillator', 'amplitude': 0.3,
+                                  'frequency_hz': 3, 'damping_ratio': 0.5,
+                                  'phase_rad': 1.5707963267948966}}]}],
+        }
+        compiled = motion.compile_motion(spec)
+        keys = compiled['clips']['settle']['tracks'][0]['keys']
+        self.assertGreater(len(keys), 20)
+        self.assertAlmostEqual(keys[0][1], 0.3)
+        self.assertLess(abs(keys[-1][1]), 0.001)
+        runtime = motion.compile_mechanism(spec, spec['axes'])
+        self.assertEqual(runtime['clips'], {})
+        preview = motion.compile_blender_preview(spec)['clips'][0]
+        self.assertTrue(preview['export_fbx'])
+        self.assertEqual(preview['backend'], 'blender_fbx')
+        looped = dict(spec['clips'][0], loop=True, backend='roblox_mechanism')
+        with self.assertRaisesRegex(ValueError, 'one-shot'):
+            motion.compile_motion(dict(spec, clips=[looped]))
 
     def test_path_follow_expands_adaptively_into_runtime_root_channels(self):
         spec = {

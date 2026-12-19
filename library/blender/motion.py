@@ -32,7 +32,7 @@ def compile_motion(spec):
         raise ValueError('bindings must map semantic targets to identities')
     if not isinstance(clips, list) or not 1 <= len(clips) <= 128:
         raise ValueError('clips must contain 1..128 entries')
-    clips = _expand_path_tracks(_expand_sine_tracks(clips))
+    clips = _expand_path_tracks(_expand_procedural_tracks(clips))
     result = {'version': 1, 'asset': asset, 'bindings': dict(bindings), 'clips': {}}
     for clip in clips:
         if not isinstance(clip, dict):
@@ -45,6 +45,9 @@ def compile_motion(spec):
         loop = clip.get('loop', False)
         if not isinstance(loop, bool):
             raise ValueError('loop must be boolean')
+        backend = clip.get('backend', 'auto')
+        if backend not in ('auto', 'roblox_mechanism', 'blender_fbx'):
+            raise ValueError('backend must be auto, roblox_mechanism or blender_fbx')
         tracks, events = clip.get('tracks', []), clip.get('events', [])
         if not isinstance(tracks, list) or len(tracks) > 512 or not isinstance(events, list) or len(events) > 512:
             raise ValueError('tracks and events must be bounded lists')
@@ -116,13 +119,14 @@ def compile_motion(spec):
         root_motion = clip.get('root_motion', 'none')
         if root_motion not in ('none', 'in_place', 'baked', 'runtime'):
             raise ValueError('unsupported root_motion')
-        result['clips'][name] = {'duration_s': float(duration), 'loop': loop, 'root_motion': root_motion,
+        result['clips'][name] = {'duration_s': float(duration), 'loop': loop, 'backend': backend,
+                                 'root_motion': root_motion,
                                  'tracks': normalized, 'events': normalized_events}
     return result
 
 
-def _expand_sine_tracks(clips):
-    """Bake compact periodic intent into ordinary bounded timeline keys."""
+def _expand_procedural_tracks(clips):
+    """Bake compact procedural intent into ordinary bounded timeline keys."""
     expanded = []
     for clip in clips:
         if not isinstance(clip, dict) or not isinstance(clip.get('tracks', []), list):
@@ -136,52 +140,81 @@ def _expand_sine_tracks(clips):
                 output.append(track)
                 continue
             if set(track) - {'target', 'type', 'generator', 'interpolation', 'priority', 'blend'}:
-                raise ValueError('sine track has unsupported fields')
+                raise ValueError('procedural track has unsupported fields')
             kind = track.get('type')
             if kind not in ('joint_angle', 'joint_displacement', 'root_yaw', 'root_translation'):
-                raise ValueError('sine generator requires a numeric motion channel')
+                raise ValueError('procedural generator requires a numeric motion channel')
             if not _number(duration) or duration <= 0:
-                raise ValueError('sine generator requires a positive clip duration')
+                raise ValueError('procedural generator requires a positive clip duration')
             if not isinstance(loop, bool):
-                raise ValueError('sine generator requires a boolean clip loop')
+                raise ValueError('procedural generator requires a boolean clip loop')
             generator = track['generator']
-            if (not isinstance(generator, dict) or
-                    set(generator) - {'type', 'amplitude', 'cycles', 'phase_rad', 'offset', 'samples'} or
-                    generator.get('type') != 'sine'):
-                raise ValueError('generator must be a sine with supported parameters')
+            generator_type = generator.get('type') if isinstance(generator, dict) else None
+            if generator_type == 'sine':
+                allowed_generator_fields = {'type', 'amplitude', 'cycles', 'phase_rad', 'offset', 'samples'}
+            elif generator_type == 'damped_oscillator':
+                allowed_generator_fields = {'type', 'amplitude', 'frequency_hz',
+                                            'damping_ratio', 'phase_rad', 'offset', 'samples'}
+            else:
+                raise ValueError('generator type must be sine or damped_oscillator')
+            if set(generator) - allowed_generator_fields:
+                raise ValueError('generator has unsupported parameters')
             amplitude = generator.get('amplitude')
             vector = kind == 'root_translation'
             if vector:
                 if (not isinstance(amplitude, (list, tuple)) or len(amplitude) != 3 or
                         any(not _number(component) for component in amplitude)):
-                    raise ValueError('root_translation sine amplitude requires three finite numbers')
+                    raise ValueError('root_translation procedural amplitude requires three finite numbers')
                 amplitude = tuple(float(component) for component in amplitude)
             elif not _number(amplitude):
-                raise ValueError('scalar sine amplitude must be finite')
-            cycles = generator.get('cycles')
+                raise ValueError('scalar procedural amplitude must be finite')
             phase = generator.get('phase_rad', 0.0)
-            if not _number(cycles) or not 0 < cycles <= 255 or not _number(phase):
-                raise ValueError('sine cycles and phase_rad must be finite and in range')
-            if loop and not float(cycles).is_integer():
-                raise ValueError('looped sine requires an integer number of cycles')
+            if not _number(phase):
+                raise ValueError('phase_rad must be finite')
+            if generator_type == 'sine':
+                cycles = generator.get('cycles')
+                if not _number(cycles) or not 0 < cycles <= 255:
+                    raise ValueError('sine cycles must be finite and in range')
+                if loop and not float(cycles).is_integer():
+                    raise ValueError('looped sine requires an integer number of cycles')
+                required_samples = int(math.ceil(cycles * 4)) + 1
+                default_samples = max(5, required_samples)
+            else:
+                if loop:
+                    raise ValueError('damped_oscillator is one-shot; clip loop must be false')
+                frequency = generator.get('frequency_hz')
+                damping = generator.get('damping_ratio')
+                if not _number(frequency) or not 0 < frequency <= 120:
+                    raise ValueError('damped_oscillator frequency_hz must be in (0, 120]')
+                if not _number(damping) or not 0 <= damping < 1:
+                    raise ValueError('damped_oscillator damping_ratio must be in [0, 1)')
+                required_samples = max(5, int(math.ceil(frequency * duration * 4)) + 1)
+                default_samples = max(17, int(math.ceil(frequency * duration * 8)) + 1)
             zero = (0.0, 0.0, 0.0) if vector else 0.0
             offset = generator.get('offset', zero)
             if vector:
                 if (not isinstance(offset, (list, tuple)) or len(offset) != 3 or
                         any(not _number(component) for component in offset)):
-                    raise ValueError('root_translation sine offset requires three finite numbers')
+                    raise ValueError('root_translation procedural offset requires three finite numbers')
                 offset = tuple(float(component) for component in offset)
             elif not _number(offset):
-                raise ValueError('scalar sine offset must be finite')
-            samples = generator.get('samples', max(5, int(math.ceil(cycles * 4)) + 1))
+                raise ValueError('scalar procedural offset must be finite')
+            samples = generator.get('samples', default_samples)
             if (isinstance(samples, bool) or not isinstance(samples, int) or
-                    not int(math.ceil(cycles * 4)) + 1 <= samples <= 1024):
-                raise ValueError('sine samples must be 4 per cycle plus endpoint, up to 1024')
+                    not required_samples <= samples <= 1024):
+                raise ValueError('procedural samples are below Nyquist bound or exceed 1024')
             keys = []
             phase = math.remainder(float(phase), 2.0 * math.pi)
+            omega = (2.0 * math.pi * float(frequency)
+                     if generator_type == 'damped_oscillator' else None)
             for index in range(samples):
                 t = float(duration) * index / (samples - 1)
-                signal = math.sin(2.0 * math.pi * float(cycles) * index / (samples - 1) + phase)
+                if generator_type == 'sine':
+                    signal = math.sin(2.0 * math.pi * float(cycles) * index / (samples - 1) + phase)
+                else:
+                    damped_frequency = omega * math.sqrt(1.0 - float(damping) ** 2)
+                    signal = math.exp(-float(damping) * omega * t) * math.sin(
+                        damped_frequency * t + phase)
                 if vector:
                     value = tuple(base + amp * signal for base, amp in zip(offset, amplitude))
                 else:
@@ -189,7 +222,7 @@ def _expand_sine_tracks(clips):
                 invalid_value = (any(not _number(component) for component in value)
                                  if vector else not _number(value))
                 if invalid_value:
-                    raise ValueError('sine output exceeds finite numeric range')
+                    raise ValueError('procedural output exceeds finite numeric range')
                 keys.append([t, value])
             if loop:
                 keys[-1][1] = keys[0][1]
@@ -461,16 +494,18 @@ def compile_mechanism(spec, axes):
     if not isinstance(joint_limits, dict) or set(joint_limits) - set(compiled['bindings']):
         raise ValueError('joint_limits must name declared semantic bindings')
     result = {'joints': {}, 'roots': {}, 'effects': {}, 'clips': {}}
+    runtime_clips = {name: clip for name, clip in compiled['clips'].items()
+                     if clip['backend'] != 'blender_fbx'}
     for target, identifier in compiled['bindings'].items():
-        kinds = {track['type'] for clip in compiled['clips'].values() for track in clip['tracks']
+        kinds = {track['type'] for clip in runtime_clips.values() for track in clip['tracks']
                  if track['target'] == target}
         # Event-only effect bindings are valid: many one-shot cues change state
         # at a marker without needing an artificial full-duration state track.
         if any(event.get('target') == target and event.get('type') == 'effect_state'
-               for clip in compiled['clips'].values() for event in clip['events']):
+               for clip in runtime_clips.values() for event in clip['events']):
             kinds.add('effect_state')
         if not kinds:
-            raise ValueError('binding has no tracks: ' + target)
+            continue
         if kinds and kinds.issubset({'root_translation', 'root_yaw'}):
             if target in axes:
                 raise ValueError('root transform bindings do not use a scalar joint axis: ' + target)
@@ -508,7 +543,7 @@ def compile_mechanism(spec, axes):
         channels['axes'][binding['axis']] = target
     if set(joint_limits) - set(result['joints']):
         raise ValueError('joint_limits may only name joint bindings')
-    for name, clip in compiled['clips'].items():
+    for name, clip in runtime_clips.items():
         targets, roots, effects = {}, {}, {}
         for track in clip['tracks']:
             target, kind, keys = track['target'], track['type'], track['keys']
@@ -668,8 +703,11 @@ def compile_blender_preview(spec, frame_start=1):
         action_map = {object_name: 'AGMotion_{}_{}'.format(clip_id, index)
                       for index, object_name in enumerate(sorted(by_object))}
         clips.append({'id': clip_id, 'duration_s': clip['duration_s'],
-                      'export_fbx': any(track['type'] in ('joint_angle', 'joint_displacement')
-                                        for track in preview_tracks),
+                      'backend': clip['backend'],
+                      'export_fbx': (clip['backend'] == 'blender_fbx' or
+                                     (clip['backend'] == 'auto' and any(
+                                         track['type'] in ('joint_angle', 'joint_displacement')
+                                         for track in preview_tracks))),
                       'start': cursor, 'end': end, 'loop': clip['loop'],
                       'actions': action_map,
                       'tracks': [{'object': object_name, **track}

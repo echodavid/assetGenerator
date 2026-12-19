@@ -217,6 +217,147 @@
           }
         }
       ]
+    },
+    {
+      "id": "settle",
+      "duration_s": 1.5,
+      "loop": false,
+      "root_motion": "none",
+      "tracks": [
+        {
+          "target": "tentacle_0_joint_0",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.18,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 0.0
+          }
+        },
+        {
+          "target": "tentacle_0_joint_1",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.28,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 0.65
+          }
+        },
+        {
+          "target": "tentacle_0_joint_2",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.36,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 1.3
+          }
+        },
+        {
+          "target": "tentacle_2_joint_0",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.18,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 1.570796327
+          }
+        },
+        {
+          "target": "tentacle_2_joint_1",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.28,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 2.220796327
+          }
+        },
+        {
+          "target": "tentacle_2_joint_2",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.36,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 2.870796327
+          }
+        },
+        {
+          "target": "tentacle_4_joint_0",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.18,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 3.141592654
+          }
+        },
+        {
+          "target": "tentacle_4_joint_1",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.28,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 3.791592654
+          }
+        },
+        {
+          "target": "tentacle_4_joint_2",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.36,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 4.441592654
+          }
+        },
+        {
+          "target": "tentacle_6_joint_0",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.18,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 4.71238898
+          }
+        },
+        {
+          "target": "tentacle_6_joint_1",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.28,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 5.36238898
+          }
+        },
+        {
+          "target": "tentacle_6_joint_2",
+          "type": "joint_angle",
+          "generator": {
+            "type": "damped_oscillator",
+            "amplitude": 0.36,
+            "frequency_hz": 2.25,
+            "damping_ratio": 0.28,
+            "phase_rad": 6.01238898
+          }
+        }
+      ],
+      "backend": "blender_fbx"
     }
   ],
   "axes": {

@@ -4331,7 +4331,10 @@ def main():
             if (len(root_ids) != 1 or
                     any(binding['id'] != root_ids[0] for binding in mechanism['roots'].values())):
                 raise ValueError('MotionSpec root debe enlazar el único parts[].role=root de asset.json')
-        metadata['mechanism_motion'] = mechanism
+        if mechanism['clips']:
+            metadata['mechanism_motion'] = mechanism
+        else:
+            metadata.pop('mechanism_motion', None)
         previous_preview = metadata.get('motion_preview', {})
         previous_generated = {clip.get('id') for clip in previous_preview.get('clips', [])
                               if isinstance(clip, dict)} if isinstance(previous_preview, dict) else set()
@@ -4368,7 +4371,11 @@ def main():
         finally:
             if os.path.exists(temporary):
                 os.unlink(temporary)
-        result = {'status': 'compiled', 'asset': args.asset, 'clips': list(mechanism['clips']),
+        result = {'status': 'compiled', 'asset': args.asset,
+                  'clips': list(mechanism['clips']),
+                  'runtime_clips': list(mechanism['clips']),
+                  'fbx_clips': [clip['name'] for clip in fbx_clips],
+                  'preview_clips': [clip['id'] for clip in preview['clips']],
                   'tracks': sum(len(c['targets']) +
                                 sum(len(channels) for channels in c.get('roots', {}).values()) +
                                 len(c.get('effects', {})) for c in mechanism['clips'].values()),
