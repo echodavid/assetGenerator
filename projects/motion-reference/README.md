@@ -56,5 +56,11 @@ El caso multipodal `giant-spider` se mantiene en `projects/geometry-v2-demo/asse
 - `projects/geometry-v2-demo/assets/dragon/evidence/`: idle compuesto de cola y alas.
 - `projects/geometry-v2-demo/assets/serpent/evidence/`: onda de rig skinned en el clip idle.
 
-Estos ejemplos pasaron previamente build/validate/render/export en Blender 5.2.2; por la actualización del módulo común de export, `status` los muestra ahora `stale` hasta regenerarlos. Las vistas son previews Blender. Roblox Studio y el runtime importado siguen pendientes.
-- [`jellyfish-v4-sampled-poses.mp4`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-sampled-poses.mp4), [`GIF`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-sampled-poses.gif) y [`PNG`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-motion-sheet.png): cuatro cadenas rígidas articuladas y root flotante; pasó build/validate/render/export antes de la actualización común y requiere regeneración. Studio pendiente.
+Selección de referencias compuestas vigente en Blender 5.2.2 (build/validate/render/export y revisión visual `current`):
+
+- [`giant-spider`](../../geometry-v2-demo/assets/giant-spider/evidence/spider-walk-samples-sheet.png), [GIF](../../geometry-v2-demo/assets/giant-spider/evidence/spider-walk-samples.gif) y [MP4 continuo](../../geometry-v2-demo/assets/giant-spider/evidence/motion-preview-walk.mp4): marcha por fases de ocho patas y contactos verificados en Blender.
+- [`dragon`](../../geometry-v2-demo/assets/dragon/evidence/dragon-idle-motion-sheet.png), [GIF](../../geometry-v2-demo/assets/dragon/evidence/dragon-idle-samples.gif) y [MP4 continuo](../../geometry-v2-demo/assets/dragon/evidence/motion-preview-idle.mp4): idle con cola y alas articuladas.
+- [`mechanical-jellyfish`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-motion-sheet.png), [GIF](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-sampled-poses.gif), [wave MP4](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/motion-preview-wave.mp4) y [float MP4](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/motion-preview-float-runtime.mp4): cuatro cadenas articuladas y root flotante.
+- [`serpent`](../../geometry-v2-demo/assets/serpent/evidence/): queda `stale`; se conserva como referencia, sin regenerar en esta selección.
+
+Los PNG/MP4/GIF son renders/previews de Blender, no capturas ni playback de Roblox Studio. La importación runtime y Studio siguen pendientes.
