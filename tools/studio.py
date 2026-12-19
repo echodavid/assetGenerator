@@ -1988,8 +1988,8 @@ def execute_operation(directory, operation):
                 if isinstance(export_scale, bool) or not isinstance(export_scale, (int, float)) or export_scale <= 0:
                     raise RuntimeError('El perfil del manifest carece de export_scale válido')
                 for clip in expected_runtime.get('clips', {}).values():
-                    for track in clip.get('roots', {}).values():
-                        for key in track['keys']:
+                    for root_channels in clip.get('roots', {}).values():
+                        for key in root_channels.get('translation', {}).get('keys', []):
                             x, y, z = key[1]
                             key[1] = [float(x) * export_scale, float(z) * export_scale,
                                       -float(y) * export_scale]
@@ -2002,11 +2002,15 @@ def execute_operation(directory, operation):
                                          runtime_root_ids[0] != assembly_root):
                     raise RuntimeError('motion-runtime.json root no coincide con rigid_assembly.root_part')
                 has_root_tracks = any(clip.get('roots') for clip in runtime_config['clips'].values())
+                has_root_yaw = any('yaw' in channels for clip in runtime_config['clips'].values()
+                                   for channels in clip.get('roots', {}).values())
                 has_joint_bindings = bool(runtime_config.get('joints'))
                 expected_conversion = ({
                     'source_space': 'blender_local_z_up',
                     'runtime_space': 'roblox_local_y_up_studs',
                     'axis_mapping': 'Blender (x,y,z) -> Roblox (x,z,-y)',
+                    **({'root_yaw_mapping': 'Blender +Z -> Roblox +Y; radians'}
+                       if has_root_yaw else {}),
                     'export_scale': export_scale,
                     'status': 'converted_in_motion_runtime_json'} if has_root_tracks or has_joint_bindings else None)
                 preview_clip_ids = {clip.get('id') for clip in metadata.get('motion_preview', {}).get('clips', [])
@@ -4292,7 +4296,9 @@ def main():
             if os.path.exists(temporary):
                 os.unlink(temporary)
         print(json.dumps({'status': 'compiled', 'asset': args.asset, 'clips': list(mechanism['clips']),
-                          'tracks': sum(len(c['targets']) + len(c.get('effects', {})) for c in mechanism['clips'].values()),
+                          'tracks': sum(len(c['targets']) +
+                                        sum(len(channels) for channels in c.get('roots', {}).values()) +
+                                        len(c.get('effects', {})) for c in mechanism['clips'].values()),
                           'events': sum(len(c.get('events', [])) for c in mechanism['clips'].values()),
                           'next': 'build, validate, render, export y revisión en Studio'}, ensure_ascii=False))
         return 0

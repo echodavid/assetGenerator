@@ -1358,6 +1358,7 @@
             "source_space": {"const": "blender_local_z_up"},
             "runtime_space": {"const": "roblox_local_y_up_studs"},
             "axis_mapping": {"const": "Blender (x,y,z) -> Roblox (x,z,-y)"},
+            "root_yaw_mapping": {"const": "Blender +Z -> Roblox +Y; radians"},
             "export_scale": {"type": "number", "exclusiveMinimum": 0},
             "status": {"const": "converted_in_motion_runtime_json"}
           },
@@ -1390,7 +1391,9 @@
                     "target": {"type": "string", "minLength": 1},
                     "channel": {"enum": ["joint", "root", "effect"]},
                     "id": {"type": "string", "minLength": 1},
-                    "type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "effect_state"]},
+                    "type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_transform", "effect_state"]},
+                    "channels": {"type": "array", "uniqueItems": true,
+                                 "items": {"enum": ["translation", "yaw"]}},
                     "axis": {"enum": ["x", "y", "z"]},
                     "effect_kind": {"enum": ["light", "neon", "particles", "beam", "trail"]},
                     "limits": {
@@ -1425,7 +1428,7 @@
                   "properties": {
                     "target": {"type": "string", "minLength": 1},
                     "source_object": {"type": "string", "minLength": 1},
-                    "track_type": {"enum": ["joint_angle", "joint_displacement", "root_translation"]},
+                    "track_type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_yaw"]},
                     "axis": {"type": ["string", "null"], "enum": ["x", "y", "z", null]}
                   },
                   "additionalProperties": false

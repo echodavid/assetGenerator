@@ -634,7 +634,9 @@ No habilites backend no probado solo por encontrar la clase en la documentación
 
 ## 11.3 Root motion
 
-Declara por clip cómo se interpreta la traslación del root:
+Declara por clip cómo se interpreta la traslación y orientación del root. La ruta Luau de mecanismos acepta desplazamiento 3D y `root_yaw` escalar en radianes; `root_yaw` se autoría alrededor de Z vertical en Blender y se convierte a Y en Roblox. Ambos canales pueden coexistir y componer sobre el pivote del modelo. Los clips que no declaren un canal conservan su offset actual.
+
+Declara por clip cómo se interpreta el movimiento del root:
 
 - `in_place`: clips reutilizables con locomoción controlada por juego. Expón velocidad de referencia/stride para sincronizar con gameplay.
 - `baked`: recorrido real de una cinemática u objeto; conserva delta y curva en el export.

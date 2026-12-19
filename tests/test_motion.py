@@ -20,6 +20,47 @@ destruction = load_module('roblox_destruction_v4', 'library/blender/roblox_destr
 
 
 class MotionSpecTest(unittest.TestCase):
+    def test_root_yaw_composes_with_root_translation_and_previews_on_blender_z(self):
+        spec = {
+            'version': 1, 'asset': 'turning-platform',
+            'bindings': {'root': 'root-part'},
+            'preview_bindings': {'root': 'rig_root'}, 'fps': 24,
+            'clips': [{'id': 'turn', 'duration_s': 1.0, 'root_motion': 'runtime',
+                'tracks': [
+                    {'target': 'root', 'type': 'root_translation',
+                     'keys': [[0, [0, 0, 0]], [1, [0, 0, 0]]]},
+                    {'target': 'root', 'type': 'root_yaw',
+                     'keys': [[0, 0.0], [1, 3.141592653589793]]},
+                ]}],
+        }
+        compiled = motion.compile_motion(spec)
+        self.assertAlmostEqual(
+            motion.evaluate_clip(compiled, 'turn', 0.5)[('root', 'root_yaw')],
+            3.141592653589793 / 2)
+        runtime = motion.compile_mechanism(spec, {})
+        self.assertEqual(runtime['clips']['turn']['roots']['root'].keys(),
+                         {'translation', 'yaw'})
+        bindings = mechanism.mechanism_clip_bindings(runtime, runtime['clips']['turn'])
+        self.assertEqual(bindings, [{'target': 'root', 'channel': 'root', 'id': 'root-part',
+                                     'type': 'root_transform',
+                                     'channels': ['translation', 'yaw']}])
+        preview = motion.compile_blender_preview(spec)
+        yaw_track = next(track for track in preview['clips'][0]['tracks']
+                         if track['type'] == 'root_yaw')
+        self.assertEqual(yaw_track['axis'], 'z')
+        self.assertEqual(yaw_track['object'], 'rig_root')
+        loop_spec = {
+            'version': 1, 'asset': 'turning-platform',
+            'bindings': {'root': 'root-part'},
+            'clips': [{'id': 'orbit', 'duration_s': 1.0, 'loop': True,
+                'root_motion': 'runtime', 'tracks': [{
+                    'target': 'root', 'type': 'root_yaw',
+                    'keys': [[0, 0.0], [0.5, 3.141592653589793],
+                             [1, 6.283185307179586]],
+                }]}],
+        }
+        self.assertIn('yaw', motion.compile_mechanism(loop_spec, {})['clips']['orbit']['roots']['root'])
+
     def test_evaluation_clamps_interpolates_and_wraps_loops(self):
         compiled = motion.compile_motion({
             'version': 1, 'asset': 'door', 'bindings': {'leaf': 'hinge'},
@@ -99,6 +140,8 @@ class MotionSpecTest(unittest.TestCase):
         self.assertNotIn('effectRequested = {}\n        state = nil', mechanism_source)
         self.assertIn('state = "interrupted"', mechanism_source)
         self.assertIn('GetAttributeChangedSignal("AssetGeneratorMasterEnabled")', mechanism_source)
+        self.assertIn('CFrame.Angles(0, yaw, 0)', mechanism_source)
+        self.assertIn('sampleRootTrack(track.yaw, localElapsed)', mechanism_source)
         self.assertIn('GetAttribute("AssetGeneratorEffect")', mechanism_source)
         self.assertIn('GetAttribute("AssetGeneratorNeonColor")', mechanism_source)
         self.assertIn('part.CanTouch', release_source)

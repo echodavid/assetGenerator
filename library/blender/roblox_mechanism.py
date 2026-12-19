@@ -23,8 +23,12 @@ def mechanism_clip_bindings(config, clip):
                 record['constraint_space'] = 'roblox_joint_local_offset'
             result.append(record)
         elif target in roots:
-            result.append({'target': target, 'channel': 'root', 'id': roots[target]['id'],
-                           'type': 'root_translation'})
+            channels = sorted(clip['roots'][target])
+            record = {'target': target, 'channel': 'root', 'id': roots[target]['id'],
+                      'type': 'root_translation' if channels == ['translation'] else 'root_transform'}
+            if channels != ['translation']:
+                record['channels'] = channels
+            result.append(record)
         elif target in effects:
             result.append({'target': target, 'channel': 'effect', 'id': effects[target]['id'],
                            'type': 'effect_state', 'effect_kind': effects[target]['kind']})
@@ -83,10 +87,10 @@ function Runtime.bind(model, config, options)
     local jointWriteMode = options.jointWriteMode or "replicated_c0"
     assert(jointWriteMode == "transform" or jointWriteMode == "replicated_c0",
         "jointWriteMode must be transform or replicated_c0")
-    if next(config.joints) ~= nil or next(config.roots or {}) ~= nil then
+    if next(config.joints) ~= nil then
         for _, item in ipairs(model:GetDescendants()) do
             assert(not item:IsA("Animator"),
-                "mechanism runtime cannot share model joints or root with an Animator")
+                "mechanism runtime cannot write Motor6D joints controlled by an Animator")
         end
     end
     local joints, initial, initialC0, values, roots, rootPart, rootInitial = {}, {}, {}, {}, {}, nil, nil
@@ -203,10 +207,35 @@ function Runtime.bind(model, config, options)
         end
         values[target] = value
     end
-    local rootOffset = Vector3.zero
-    local function applyRoot(base, value)
-        rootOffset = Vector3.new(value[1], value[2], value[3])
-        model:PivotTo(base * CFrame.new(value[1], value[2], value[3]))
+    local rootOffset, rootYawOffset = Vector3.zero, 0
+    local rootCarryTranslation, rootCarryYaw = Vector3.zero, 0
+    local function applyRoot(base, translation, yaw)
+        rootOffset = Vector3.new(translation[1], translation[2], translation[3])
+        rootYawOffset = yaw
+        model:PivotTo(base * CFrame.new(translation[1], translation[2], translation[3]) *
+            CFrame.Angles(0, yaw, 0))
+    end
+    local function sampleRootTrack(track, time)
+        local keys = track.keys
+        local value = keys[#keys][2]
+        for keyIndex = 2, #keys do
+            local left, right = keys[keyIndex - 1], keys[keyIndex]
+            if time <= right[1] then
+                local alpha = math.max(0, (time - left[1]) / (right[1] - left[1]))
+                if track.interpolation == "smooth" then alpha = alpha * alpha * (3 - 2 * alpha) end
+                if type(left[2]) == "table" then
+                    value = {
+                        left[2][1] + (right[2][1] - left[2][1]) * alpha,
+                        left[2][2] + (right[2][2] - left[2][2]) * alpha,
+                        left[2][3] + (right[2][3] - left[2][3]) * alpha,
+                    }
+                else
+                    value = left[2] + (right[2] - left[2]) * alpha
+                end
+                break
+            end
+        end
+        return value
     end
     local function stop()
         active = nil
@@ -373,25 +402,42 @@ function Runtime.bind(model, config, options)
         end
         local rootTracks, rootBase = {}, nil
         for target, track in pairs(clip.roots or {}) do
-            assert(roots[target] and type(track) == "table" and type(track.keys) == "table" and
-                #track.keys >= 2 and (track.interpolation == "linear" or track.interpolation == "smooth"),
-                "invalid root translation target")
-            local previousTime = -1
-            for _, key in ipairs(track.keys) do
-                assert(type(key) == "table" and #key == 2 and finite(key[1]) and
-                    type(key[2]) == "table" and #key[2] == 3 and key[1] > previousTime and
-                    key[1] <= clip.duration_s and finite(key[2][1]) and finite(key[2][2]) and
-                    finite(key[2][3]), "invalid root translation keys")
-                previousTime = key[1]
-            end
-            assert(track.keys[1][1] == 0 and track.keys[#track.keys][1] == clip.duration_s,
-                "root translation keys must span the clip")
-            if clip.loop then
-                assert(#track.keys >= 3 and
-                    math.abs(track.keys[1][2][1] - track.keys[#track.keys][2][1]) <= 1e-6 and
-                    math.abs(track.keys[1][2][2] - track.keys[#track.keys][2][2]) <= 1e-6 and
-                    math.abs(track.keys[1][2][3] - track.keys[#track.keys][2][3]) <= 1e-6,
-                    "loop root translation must close continuously")
+            assert(roots[target] and type(track) == "table" and
+                (track.translation ~= nil or track.yaw ~= nil) and
+                (track.translation == nil or type(track.translation) == "table") and
+                (track.yaw == nil or type(track.yaw) == "table"), "invalid root transform target")
+            for channel, rootTrack in pairs(track) do
+                assert((channel == "translation" or channel == "yaw") and
+                    type(rootTrack) == "table" and
+                    type(rootTrack.keys) == "table" and #rootTrack.keys >= 2 and
+                    (rootTrack.interpolation == "linear" or rootTrack.interpolation == "smooth"),
+                    "invalid root channel")
+                local previousTime = -1
+                for _, key in ipairs(rootTrack.keys) do
+                    assert(type(key) == "table" and #key == 2 and finite(key[1]) and
+                        key[1] > previousTime and key[1] <= clip.duration_s, "invalid root key time")
+                    local validValue = channel == "translation" and type(key[2]) == "table" and
+                        #key[2] == 3 and finite(key[2][1]) and finite(key[2][2]) and finite(key[2][3]) or
+                        channel == "yaw" and finite(key[2])
+                    assert(validValue, "invalid root key value")
+                    previousTime = key[1]
+                end
+                assert(rootTrack.keys[1][1] == 0 and
+                    rootTrack.keys[#rootTrack.keys][1] == clip.duration_s,
+                    "root channel keys must span the clip")
+                if clip.loop then
+                    assert(#rootTrack.keys >= 3, "loop root channel requires three keys")
+                    local first, last = rootTrack.keys[1][2], rootTrack.keys[#rootTrack.keys][2]
+                    if channel == "translation" then
+                        assert(math.abs(first[1] - last[1]) <= 1e-6 and
+                            math.abs(first[2] - last[2]) <= 1e-6 and
+                            math.abs(first[3] - last[3]) <= 1e-6,
+                            "loop root translation must close continuously")
+                    else
+                        assert(math.abs((first - last + math.pi) % (2 * math.pi) - math.pi) <= 1e-6,
+                            "loop root yaw must close continuously")
+                    end
+                end
             end
             rootTracks[target] = track
         end
@@ -399,7 +445,7 @@ function Runtime.bind(model, config, options)
         assert(hasRootTracks == (clip.root_motion == "runtime"),
             "runtime root_motion requires root tracks and vice versa")
         assert(not (hasRootTracks and next(rootTracks, next(rootTracks)) ~= nil),
-            "runtime supports one root translation track per clip")
+            "runtime supports one root transform binding per clip")
         local effectEnds, effectStarts = {}, {}
         for target, change in pairs(clip.effects or {}) do
             assert(effects[target], "invalid effect target")
@@ -425,8 +471,9 @@ function Runtime.bind(model, config, options)
         end
         stop()
         if hasRootTracks then
-            rootBase = model:GetPivot() * CFrame.new(-rootOffset)
-            rootOffset = Vector3.zero
+            rootCarryTranslation, rootCarryYaw = rootOffset, rootYawOffset
+            rootBase = model:GetPivot() * CFrame.Angles(0, -rootYawOffset, 0) * CFrame.new(-rootOffset)
+            rootOffset, rootYawOffset = Vector3.zero, 0
         end
         eventFired = {}
         state = clip.initial_state or "playing"
@@ -434,7 +481,12 @@ function Runtime.bind(model, config, options)
             for target, initialValue in pairs(starts) do apply(target, initialValue) end
         end
         for target, initialValue in pairs(effectStarts) do setEffect(target, initialValue) end
-        for target, track in pairs(rootTracks) do applyRoot(rootBase, track.keys[1][2]) end
+        for target, track in pairs(rootTracks) do
+            local translation = track.translation and track.translation.keys[1][2] or
+                {rootCarryTranslation.X, rootCarryTranslation.Y, rootCarryTranslation.Z}
+            local yaw = track.yaw and track.yaw.keys[1][2] or rootCarryYaw
+            applyRoot(rootBase, translation, yaw)
+        end
         local elapsed, previousElapsed = 0, 0
         active = name
         activeStep = function(dt)
@@ -477,22 +529,11 @@ function Runtime.bind(model, config, options)
                 end
             end
             for target, track in pairs(rootTracks) do
-                local keys = track.keys
-                local value = keys[#keys][2]
-                for keyIndex = 2, #keys do
-                    local left, right = keys[keyIndex - 1], keys[keyIndex]
-                    if localElapsed <= right[1] then
-                        local alpha = math.max(0, (localElapsed - left[1]) / (right[1] - left[1]))
-                        if track.interpolation == "smooth" then alpha = alpha * alpha * (3 - 2 * alpha) end
-                        value = {
-                            left[2][1] + (right[2][1] - left[2][1]) * alpha,
-                            left[2][2] + (right[2][2] - left[2][2]) * alpha,
-                            left[2][3] + (right[2][3] - left[2][3]) * alpha,
-                        }
-                        break
-                    end
-                end
-                applyRoot(rootBase, value)
+                local translation = track.translation and
+                    sampleRootTrack(track.translation, localElapsed) or
+                    {rootCarryTranslation.X, rootCarryTranslation.Y, rootCarryTranslation.Z}
+                local yaw = track.yaw and sampleRootTrack(track.yaw, localElapsed) or rootCarryYaw
+                applyRoot(rootBase, translation, yaw)
             end
             if clip.loop then
                 for target, track in pairs(clip.effects or {}) do
@@ -539,6 +580,8 @@ function Runtime.bind(model, config, options)
             model:PivotTo(rootInitial)
         end
         rootOffset = Vector3.zero
+        rootYawOffset = 0
+        rootCarryTranslation, rootCarryYaw = Vector3.zero, 0
         for target, joint in pairs(joints) do
             if joint.Parent and joint:IsDescendantOf(model) then apply(target, 0) end
         end
@@ -591,6 +634,8 @@ function Runtime.bind(model, config, options)
                 model:PivotTo(rootInitial)
             end
             rootOffset = Vector3.zero
+            rootYawOffset = 0
+            rootCarryTranslation, rootCarryYaw = Vector3.zero, 0
             owners[model] = nil
         end
         if model.Parent then
