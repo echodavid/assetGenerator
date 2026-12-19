@@ -15,3 +15,6 @@
 - Rehecho mediante el metaprompt local: proporciones más esbeltas, alas con membrana festoneada y nervaduras, escamas geométricas agrupadas, espinas que siguen lomo y cola, cuernos curvados, cara detallada, patas articuladas, pies y doce garras.
 - Expuestos controles de envergadura, densidad de escamas, esbeltez y tamaño de garras en `asset.json`; validador de animación comprueba el ciclo cerrado de la cola.
 - Regenerados BLEND, renders PNG, GLB y FBX. `quality` pasa con 50 mallas y 11.186 triángulos; sin advertencias de winding.
+
+## 2026-12-19
+- Revisé el motion sheet vigente, renové `visual_review` y serialicé el paquete con `dragon-flight-smoke` (Rojo 7.7.1). Blender 5.2.2 build/validate/render/export continúan `current`; playback Animator sigue pendiente.

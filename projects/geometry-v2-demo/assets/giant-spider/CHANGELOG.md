@@ -11,3 +11,6 @@
 - Ajustado `motion_check` para medir rotación de articulaciones en espacio local, sin exigirles traslación local. Se mantiene el gate de rotación para todas las articulaciones y los contactos mundiales.
 - Build/validate/render/export pasó en Blender 5.2.2; se guardó hoja de movimiento y GIF de cinco muestras.
 - Playback real de Roblox Studio pendiente.
+
+## 2026-12-19
+- Revisé el motion sheet vigente, renové `visual_review` y serialicé el paquete con el smoke `spider-walk-smoke` (Rojo 7.7.1). Blender 5.2.2 build/validate/render/export continúan `current`; playback Roblox sigue pendiente.

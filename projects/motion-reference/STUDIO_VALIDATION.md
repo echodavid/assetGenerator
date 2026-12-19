@@ -102,6 +102,11 @@ python3 tools/studio.py status mechanical-jellyfish --project geometry-v2-demo
 - Reproduce `float-runtime` mediante `motion-runtime`; verifica el root y los doce canales Luau. Registra si el import reproduce la traslación del root; si no, déjala pendiente de un controlador de root motion y no marques ese canal como aprobado.
 - Comprueba que luces/partículas siguen su estado independiente y que ningún joint queda escrito a la vez por `Animator` y `motion-runtime`.
 
+## Serpiente skinned
+
+- Empaqueta `serpent` con `python3 tools/package_roblox_scripts.py serpent --project geometry-v2-demo --studio-script studio/serpent-idle-smoke.server.luau`. Importa `assets/serpent/exports/model.glb` y el RBXMX con `animations/animation-player`; conserva el cuerpo como MeshPart skinned con sus ocho Bones. Publica `idle.fbx`, copia el AnimationId real a `IDLE_ASSET_ID` y ejecuta el smoke en un Script servidor junto al modelo.
+- El harness verifica `AnimationTrack.Length`, avance/loop y `Bone.Transform` local en `serpent_spine_00...07`; debe imprimir `[AssetGenerator] serpent skinned idle smoke PASS (8/8 Bones)`. Inspecciona además deformación visible del cuerpo y un cliente local; el transform óseo leído en servidor no sustituye observación de la malla ni replicación.
+
 ## Registro
 
 Por cada asset registra `pass/fail/not_run`, build de Studio, evidencia PNG/video y defectos. La evidencia Blender existente está en `assets/<asset>/evidence/`; no la etiquetes como captura Roblox. No declares el runtime aceptado hasta completar estos pasos dentro de Studio.

@@ -1,5 +1,12 @@
 # Avance
 
+## V4 — handoffs para criaturas y deformación skinned (19 de diciembre de 2026)
+
+- Regeneré `mechanical-jellyfish` con Blender 5.2.2: build/validate/render/export pasan, las cuatro cadenas/variantes aparecen en el motion sheet y la revisión visual volvió a `current`. Sincronicé hoja y MP4 y empaqueté sus cinco módulos más `jellyfish-noise-smoke`.
+- `giant-spider`, `dragon` y `serpent` ya tenían artefactos Blender actuales; inspeccioné sus motion sheets, actualicé revisiones visuales y preparé los handoffs. Spider y dragon incluyen sus harnesses; añadí para serpent un smoke que carga el FBX `idle`, mide avance del Animator y exige movimiento local en los ocho Bones skinned.
+- Serpent se empaquetó con su animation-player y el nuevo harness; requiere publicar `idle.fbx` y colocar un ID real antes de ejecutarlo. Roblox Creator Hub documenta `Bone.Transform` como offset animado local y `AnimationTrack.Length` como duración disponible tras cargar; esta referencia informa el smoke, no su resultado en Studio.
+- `git diff --check` pasa y el empaquetador Rojo serializa las fuentes. No hay Studio conectado; todos estos playback, deformación visible, replicación y pruebas físicas siguen pendientes. Cambios de mina/Louvre permanecen sin stage.
+
 ## V4 — puerta y bípedo actualizados para handoff (19 de diciembre de 2026)
 
 - `industrial-door` estaba stale tras cambios compartidos. `animate --quality` regeneró `open`, `close` y `warning-cycle` en Blender 5.2.2; build/validate/render/export terminaron `pass`, revisé el motion sheet actual y `status` ahora indica build/operaciones/review `current`. Empaqueté cinco ModuleScripts y los harness server/client con Rojo 7.7.1 (`prepared_pending_studio_import`).
