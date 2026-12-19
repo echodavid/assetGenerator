@@ -172,6 +172,8 @@ end
 function Player.play(model, logicalId, options)
     options = options or {}
     assert(type(options) == "table", "options must be a table")
+    assert(options.stopOthers == nil or type(options.stopOthers) == "boolean",
+           "stopOthers must be a boolean")
     for _, key in ipairs({"fadeTime", "weight", "speed"}) do
         local value = options[key]
         if value ~= nil then
@@ -197,6 +199,14 @@ function Player.play(model, logicalId, options)
         end
         warn("[AssetGenerator] Failed to play " .. logicalId .. ": " .. tostring(playError))
         return nil, tostring(playError)
+    end
+    if options.stopOthers then
+        local fadeTime = options.fadeTime or 0.1
+        for otherId, otherEntry in pairs(modelTracks) do
+            if otherId ~= logicalId and otherEntry.track then
+                pcall(function() otherEntry.track:Stop(fadeTime) end)
+            end
+        end
     end
     print("[AssetGenerator] Playing " .. logicalId .. " (" .. tostring(track.Length) .. " seconds)")
     return track
