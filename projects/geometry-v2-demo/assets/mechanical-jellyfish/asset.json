@@ -15,6 +15,90 @@
       "topology_validation": {
         "surface_policy": "solid"
       }
+    },
+    {
+      "id": "tentacle_0_segment_0",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_0_segment_1",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_0_segment_2",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_2_segment_0",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_2_segment_1",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_2_segment_2",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_4_segment_0",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_4_segment_1",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_4_segment_2",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_6_segment_0",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_6_segment_1",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "tentacle_6_segment_2",
+      "role": "body_part",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [
