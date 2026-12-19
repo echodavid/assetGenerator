@@ -148,6 +148,12 @@
             "value": "opening"
           },
           {
+            "id": "latch-release",
+            "time_s": 0.08,
+            "type": "marker",
+            "name": "latch-release"
+          },
+          {
             "id": "warning-on",
             "time_s": 0.1,
             "type": "effect_state",
@@ -191,6 +197,12 @@
             "type": "effect_state",
             "target": "warning",
             "value": false
+          },
+          {
+            "id": "latch-contact",
+            "time_s": 1.05,
+            "type": "marker",
+            "name": "latch-contact"
           },
           {
             "id": "closed-state",
@@ -278,7 +290,7 @@
   },
   "motion_source": {
     "path": "assets/industrial-door/motion.json",
-    "sha256": "77542e6061fa87a993d887083174d4022952e21b0ac269ea6c90f4ed06ab9186"
+    "sha256": "cbe2e95acff8284bd9e371b4ab1b4753c88045844e9bc7d09d414cf85a59fdfc"
   },
   "dependencies": [
     "assets/industrial-door/motion.json"

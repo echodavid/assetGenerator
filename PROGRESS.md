@@ -1487,3 +1487,6 @@
 
 
 - V4 — eventos para integrar marcadores: MotionSpec/schema/compiler aceptan `marker` con nombre estable. El runtime Roblox opcional `onMarker(marker, clip, event)` notifica marcadores en clips one-shot y loops mediante `task.spawn`; el JSON solo porta datos y no ejecuta código. Se añadieron checks de contrato para validación, repetición por ciclo y módulo generado; `tests/test_motion.py` pasa 9/9, validación Draft 2020-12 y `py_compile` pasan. Regeneré `industrial-door`; build/validate/render/export y revisión visual están `current`, y su ModuleScript exportado incluye la API. El callback aún necesita reproducción en Studio.
+
+
+- V4 — integración concreta de markers en la puerta: MotionSpec añade `latch-release` (0.08 s) y `latch-contact` (1.05 s); el export actual los conserva en `motion-runtime.json`. Extendí `door-smoke.server.luau` para contar cada callback una sola vez en open/close y reforcé el checklist. `animate industrial-door` compila 3 clips/13 eventos; `quality` pasa en Blender 5.2.2 y el render review queda `current`. El harness está preparado pero no ejecutado en Roblox Studio.

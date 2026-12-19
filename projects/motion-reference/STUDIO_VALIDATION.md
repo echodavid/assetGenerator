@@ -9,21 +9,21 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 3. Ejecuta las comprobaciones por asset y guarda captura/log; marca cada resultado `pass`, `fail` o `not_run`.
 4. En el manifiesto, `preview_export_status` y `fbx_round_trip_status` solo describen el artefacto/export Blender; solo cambia `studio_playback_status` tras importar y reproducir esa ruta concreta en Studio. Un FBX de preview nunca cuenta por sí solo como playback Luau o Animator verificado. Registra `studio_version`, `place_version`, fecha ISO 8601, `studio_notes` por clip y las rutas de capturas/video relativas a la raíz del proyecto en `studio_evidence_files`. Cada clip `pass` o `fail` requiere evidencia propia. El estado agregado `pass` exige todos los clips aprobados; `partial` requiere mezcla de clips ejecutados y pendientes; `fail` requiere al menos un clip fallido. Al marcar el agregado distinto de `pending`, completa la versión, lugar, fecha y evidencia global.
 
-Antes de importar, compila primero el MotionSpec de la puerta, regenera los tres casos y confirma `status`. En el estado actual, la última lectura de CLI devolvió build/validate/render/export `stale` para los tres. Repite `quality` hasta que las operaciones requeridas estén `current`; los exports anteriores no contienen los últimos cambios de runtime:
+La puerta ya tiene compilado el MotionSpec con los markers `latch-release` y `latch-contact`; su último `quality` pasa y está `current`. El cambio del runtime dejó stale los artefactos del bípedo, pabellón y medusa. Antes de importarlos, regénéralos y confirma `status` en los cuatro assets:
 
 ```bash
-python3 tools/studio.py animate industrial-door --project motion-reference --spec projects/motion-reference/assets/industrial-door/motion.json
-python3 tools/studio.py quality industrial-door --project motion-reference --target roblox --force-target
 python3 tools/studio.py quality gait-biped --project motion-reference --target roblox --force-target
 python3 tools/studio.py quality collapse-pavilion --project motion-reference --target roblox --force-target
+python3 tools/studio.py quality mechanical-jellyfish --project geometry-v2-demo --target roblox --force-target
 python3 tools/studio.py status industrial-door --project motion-reference
 python3 tools/studio.py status gait-biped --project motion-reference
 python3 tools/studio.py status collapse-pavilion --project motion-reference
+python3 tools/studio.py status mechanical-jellyfish --project geometry-v2-demo
 ```
 
 ## Puerta industrial
 
-- Smoke ejecutable: copia `studio/door-smoke.server.luau` a `Workspace.AssetGeneratorDoorSmoke`, junto al modelo `industrial-door` y los ModuleScripts exportados (`roblox-assembly`, `roblox-effects`, `motion-runtime-config`, `motion-runtime`). Copia `studio/door-replication.client.luau` a `StarterPlayerScripts` y ejecuta un servidor local con un cliente, tras regenerar exports actuales. Comprueba open/close repetidos, reversión, pausa/reanudación, stop, reset, cleanup y que el cliente observe un cambio de `Motor6D.C0`; imprime `PASS` en Output del servidor. Si falla, conserva el traceback de Output.
+- Smoke ejecutable: copia `studio/door-smoke.server.luau` a `Workspace.AssetGeneratorDoorSmoke`, junto al modelo `industrial-door` y los ModuleScripts exportados (`roblox-assembly`, `roblox-effects`, `motion-runtime-config`, `motion-runtime`). Copia `studio/door-replication.client.luau` a `StarterPlayerScripts` y ejecuta un servidor local con un cliente, tras regenerar exports actuales. Comprueba open/close repetidos, reversión, pausa/reanudación, stop, reset, cleanup, recepción única de `latch-release`/`latch-contact` mediante `onMarker` y que el cliente observe un cambio de `Motor6D.C0`; imprime `PASS` en Output del servidor. Si falla, conserva el traceback de Output.
 
 - El preflight común ya compila MotionSpec antes de reconstruir puerta, bípedo y pabellón. No pruebes `exports/` históricos si la operación `export` de la puerta aún figura `stale`.
 

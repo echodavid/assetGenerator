@@ -7,12 +7,18 @@ local function module(name)
 end
 
 local controller, remote, remoteConnection
+local markerCounts = {}
 local ok, failure = xpcall(function()
 	require(module("roblox-assembly")).apply(model)
 	require(module("roblox-effects")).apply(model)
 	local config = require(module("motion-runtime-config"))
 	controller = require(module("motion-runtime")).bind(model, config, {
 		jointWriteMode = "replicated_c0",
+		onMarker = function(marker, clip, event)
+			local key = clip .. ":" .. marker
+			markerCounts[key] = (markerCounts[key] or 0) + 1
+			print("[AssetGenerator] marker", key, event.id)
+		end,
 	})
 	local Players = game:GetService("Players")
 	remote = package:FindFirstChild("DoorSmokeReplication")
@@ -53,8 +59,10 @@ local ok, failure = xpcall(function()
 	assert(replicated, "client did not observe replicated Motor6D.C0 change")
 	task.wait(1.4)
 	expectState("open")
+	assert(markerCounts["open:latch-release"] == 1, "open marker should fire once")
 	print("[AssetGenerator] Motor6D.C0 replication observed by client")
 	playToEnd("close", 1.2, "closed")
+	assert(markerCounts["close:latch-contact"] == 1, "close marker should fire once")
 	playToEnd("open", 1.2, "open")
 	controller:Play("close")
 	task.wait(0.25)
