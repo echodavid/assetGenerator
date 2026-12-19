@@ -4565,7 +4565,7 @@ def main():
             raise FileExistsError('Ya existe al menos una variante; no se sobrescribirá')
         variant_results = []
         for index, destination in enumerate(destinations):
-            variant_seed = seed + index
+            variant_seed = seed + index + 1
             destination.mkdir()
             shutil.copyfile(source, destination / 'source.py')
             variant = dict(metadata, id=destination.name, seed=variant_seed,

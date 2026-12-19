@@ -1,5 +1,5 @@
 """A reusable basalt ore seam with separately marked cyan crystal surfaces."""
-import bpy, json
+import bpy, json, random
 from geometry import box
 from materials import palette_material
 from roblox_effects import mark_roblox_neon
@@ -15,9 +15,15 @@ back['design_component_id']='rock_backing'
 bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
 back.data.materials.append(rock);back.parent=root
 rows.append({'id':back.name,'parent':root.name,'role':'structural_component','topology_validation':{'surface_policy':'solid'}})
-for i,(x,z,tilt) in enumerate(((-1.0,0.95,-0.16),(0.0,1.40,0.05),(1.05,1.90,0.18))):
-    bpy.ops.mesh.primitive_cone_add(vertices=6,radius1=0.32,radius2=0.025,
-        depth=0.65,location=(x,-0.90,z),rotation=(1.57079632679,0,tilt))
+_rng=random.Random(METADATA.get('seed',0))
+for i,(base_x,base_z,base_tilt) in enumerate(((-1.0,0.95,-0.16),(0.0,1.40,0.05),(1.05,1.90,0.18))):
+    x=base_x+_rng.uniform(-0.14,0.14)
+    z=base_z+_rng.uniform(-0.12,0.12)
+    tilt=base_tilt+_rng.uniform(-0.12,0.12)
+    crystal_depth=_rng.uniform(0.56,0.70)
+    crystal_radius=_rng.uniform(0.28,0.34)
+    bpy.ops.mesh.primitive_cone_add(vertices=6,radius1=crystal_radius,radius2=0.025,
+        depth=crystal_depth,location=(x,-0.90,z),rotation=(1.57079632679,0,tilt))
     crystal=bpy.context.object;crystal.name='ore_crystal_%02d'%i
     crystal.rotation_euler[1]=tilt
     glass=bpy.data.materials.new('Ore crystal temp %02d'%i);glass.use_nodes=True

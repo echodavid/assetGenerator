@@ -137,6 +137,9 @@
     ]
   },
   "dimension_tolerance": 0.05,
+  "topology_validation": {
+    "surface_policy": "solid"
+  },
   "unit_scale_m": 0.28,
   "export_scale": 1.0,
   "max_triangles": 12000,
@@ -154,8 +157,5 @@
   "fbx_path_mode": "COPY",
   "fbx_embed_textures": true,
   "fbx_axis_forward": "Z",
-  "fbx_axis_up": "Y",
-  "topology_validation": {
-    "surface_policy": "solid"
-  }
+  "fbx_axis_up": "Y"
 }

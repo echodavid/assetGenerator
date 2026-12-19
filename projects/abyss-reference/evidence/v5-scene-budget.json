@@ -25,7 +25,7 @@
     "vertices": 6680,
     "objects": 198,
     "materials": 67,
-    "unique_assets": 10
+    "unique_assets": 11
   },
   "scene_aggregates": [
     {
@@ -901,7 +901,7 @@
         },
         {
           "id": "service_ore_seam",
-          "asset": "mine-ore-seam",
+          "asset": "mine-ore-seam-v002",
           "role": "resource",
           "approval": "draft",
           "location_m": [
@@ -1105,12 +1105,12 @@
         "mine-pickaxe": 1,
         "mine-lantern": 1,
         "mine-cart": 1,
-        "mine-ore-seam": 1
+        "mine-ore-seam-v002": 1
       },
       "observed_counts": {
         "mine-cart": 1,
         "mine-lantern": 1,
-        "mine-ore-seam": 1,
+        "mine-ore-seam-v002": 1,
         "mine-pickaxe": 1,
         "mine-support-timber": 2,
         "mine-workbench": 1

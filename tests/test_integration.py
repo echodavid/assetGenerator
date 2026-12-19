@@ -464,7 +464,7 @@ assert (leaf.matrix_world.translation - closed_position).length > 0.1
         fast_result = json.loads(self.cli(
             'variants', 'variants-fast', '--project', 'test', '--count', '1').stdout)
         self.assertEqual(fast_result['variants'], [
-            {'asset': 'variants-fast-v001', 'seed': 0, 'build': 'current'}])
+            {'asset': 'variants-fast-v001', 'seed': 1, 'build': 'current'}])
         self.assertFalse((self.root / 'projects/test/assets/variants-fast-v001/validation.json').exists())
 
     def test_missing_or_invalid_geometry_fails(self):

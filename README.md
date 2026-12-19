@@ -100,7 +100,7 @@ La CLI del benchmark A/B/C/D está en `benchmarks/`: `benchmark start`, `benchma
 
 `asset.json` admite `seed` (entero) y `parameters` (objeto). La fuente recibe `SEED`, `PARAMETERS`, `METADATA` y `ASSET_DIR`; `random` se inicializa con la semilla. Cada fuente debe usar esos valores y validar sus parámetros.
 
-`python3 tools/studio.py variants mi-asset --count 20 --project stone-tycoon` crea carpetas independientes con semillas consecutivas y construye sus BLEND. Añade `--quality` para ejecutar validación, render y exportación GLB/FBX de cada variante. Imprime un único JSON con asset, semilla y estados; los detalles de Blender quedan en logs. No sobrescribe variantes existentes; si una construcción o quality falla, conserva archivos y logs para inspección. La reproducibilidad depende de la fuente y del entorno.
+`python3 tools/studio.py variants mi-asset --count 20 --project stone-tycoon` crea carpetas independientes con semillas consecutivas a partir de la semilla siguiente a la del asset fuente y construye sus BLEND. Añade `--quality` para ejecutar validación, render y exportación GLB/FBX de cada variante. Imprime un único JSON con asset, semilla y estados; los detalles de Blender quedan en logs. No sobrescribe variantes existentes; si una construcción o quality falla, conserva archivos y logs para inspección. La reproducibilidad depende de la fuente y del entorno.
 
 ### Pruebas
 

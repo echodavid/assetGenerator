@@ -55,7 +55,7 @@
   "dependencies": [
     "assets/mine-cart/model.blend",
     "assets/mine-lantern/model.blend",
-    "assets/mine-ore-seam/model.blend",
+    "assets/mine-ore-seam-v002/model.blend",
     "assets/mine-pickaxe/model.blend",
     "assets/mine-support-timber/model.blend",
     "assets/mine-workbench/model.blend"
@@ -134,7 +134,7 @@
     },
     {
       "id": "service_ore_seam",
-      "asset": "mine-ore-seam",
+      "asset": "mine-ore-seam-v002",
       "location_m": [
         -3.72,
         1.5,
