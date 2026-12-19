@@ -2,7 +2,7 @@
 
 Cinco rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
 
-Estado del árbol: `gear-pair` y `mechanical-jellyfish` están `current` tras la última extensión de MotionSpec. Puerta, bípedo, pabellón y rotor pasan en sus regeneraciones previas, pero sus estados locales quedaron `stale` por la huella del módulo compartido y requieren refresco antes de volver a declararlos vigentes. El bípedo verificó el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
+Estado del árbol: las cinco referencias de `motion-reference` (`industrial-door`, `gait-biped`, `collapse-pavilion`, `rotor-fan` y `gear-pair`) tienen build/validate/render/export y revisión visual `current` en Blender 5.2.2. `mechanical-jellyfish`, que consume grupos procedurales, también está `current` en `geometry-v2-demo`. El bípedo verificó el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
 
 Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). No hay una instancia de Roblox Studio conectada en esta sesión, así que importación y playback siguen pendientes.
 
