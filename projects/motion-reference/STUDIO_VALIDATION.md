@@ -9,13 +9,14 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 3. Ejecuta las comprobaciones por asset y guarda captura/log; marca cada resultado `pass`, `fail` o `not_run`.
 4. En el manifiesto, `preview_export_status` y `fbx_round_trip_status` solo describen el artefacto/export Blender; solo cambia `studio_playback_status` tras importar y reproducir esa ruta concreta en Studio. Un FBX de preview nunca cuenta por sí solo como playback Luau o Animator verificado. Registra `studio_version`, `place_version`, fecha ISO 8601, `studio_notes` por clip y las rutas de capturas/video relativas a la raíz del proyecto en `studio_evidence_files`. Cada clip `pass` o `fail` requiere evidencia propia. El estado agregado `pass` exige todos los clips aprobados; `partial` requiere mezcla de clips ejecutados y pendientes; `fail` requiere al menos un clip fallido. Al marcar el agregado distinto de `pending`, completa la versión, lugar, fecha y evidencia global.
 
-Las referencias de puerta, bípedo, pabellón y rotor pasaron build/validate/render/export y revisión visual en Blender 5.2.2; sus operaciones figuran `current`. Antes de importar, confirma el estado de los paquetes. Si un cambio posterior los deja `stale`, ejecuta `quality` para ese asset; si cambia el MotionSpec, ejecuta `animate --quality`.
+Las referencias de puerta, portón corredizo, bípedo, pabellón y rotor pasaron build/validate/render/export en Blender 5.2.2; revisa el estado visual individual con `status`. Antes de importar, confirma el estado de los paquetes. Si un cambio posterior los deja `stale`, ejecuta `quality` para ese asset; si cambia el MotionSpec, ejecuta `animate --quality`.
 
 ```bash
 python3 tools/studio.py status industrial-door --project motion-reference
 python3 tools/studio.py status gait-biped --project motion-reference
 python3 tools/studio.py status collapse-pavilion --project motion-reference
 python3 tools/studio.py status rotor-fan --project motion-reference
+python3 tools/studio.py status paired-sliding-door --project motion-reference
 python3 tools/studio.py status mechanical-jellyfish --project geometry-v2-demo
 ```
 
@@ -97,3 +98,27 @@ python3 tools/studio.py status mechanical-jellyfish --project geometry-v2-demo
 ## Registro
 
 Por cada asset registra `pass/fail/not_run`, build de Studio, evidencia PNG/video y defectos. La evidencia Blender existente está en `assets/<asset>/evidence/`; no la etiquetes como captura Roblox. No declares el runtime aceptado hasta completar estos pasos dentro de Studio.
+
+## Portón corredizo de dos hojas
+
+- Usa solo exports actuales después de `animate paired-sliding-door --project motion-reference --spec projects/motion-reference/assets/paired-sliding-door/motion.json --quality`. Importa `exports/model.glb` y añade los tres ModuleScripts `roblox-assembly`, `motion-runtime-config` y `motion-runtime`.
+- Desde un Script de servidor, aplica ensamblaje, enlaza en modo replicado y ejecuta ambos sentidos:
+
+  ```lua
+  local package = script.Parent
+  local model = package:WaitForChild("paired-sliding-door")
+  require(package["roblox-assembly"]).apply(model)
+  local config = require(package["motion-runtime-config"])
+  local motion = require(package["motion-runtime"]).bind(model, config, {
+      jointWriteMode = "replicated_c0",
+  })
+  motion:Play("open")
+  task.wait(2.6)
+  assert(motion:GetState() == "open")
+  motion:Play("close")
+  task.wait(2.6)
+  assert(motion:GetState() == "closed")
+  motion:Destroy()
+  ```
+
+- Confirma desde servidor y cliente que ambos `Motor6D` se resuelven (`left-prismatic`, `right-prismatic`), la hoja izquierda viaja hacia −X y la derecha hacia +X, el vano queda despejado, el cierre vuelve a cero y el perfil acelera/frena sin salto. Añade pruebas de interrupción, `Pause`/`Resume`, `Reset` y cleanup; guarda video/capturas por clip y anota versión de Studio. Blender ha comprobado BVH en 49 poses por clip, pero eso no sustituye colisión ni playback real del motor.

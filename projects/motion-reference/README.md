@@ -1,8 +1,8 @@
 # Motion reference
 
-Cinco rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
+Seis rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
 
-Estado del árbol: las cinco referencias de `motion-reference` (`industrial-door`, `gait-biped`, `collapse-pavilion`, `rotor-fan` y `gear-pair`) tienen build/validate/render/export y revisión visual `current` en Blender 5.2.2. `mechanical-jellyfish`, que consume grupos procedurales, también está `current` en `geometry-v2-demo`. El bípedo verificó el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
+Estado del árbol: las seis referencias de `motion-reference` (`industrial-door`, `paired-sliding-door`, `gait-biped`, `collapse-pavilion`, `rotor-fan` y `gear-pair`) tienen build/validate/render/export actuales en Blender 5.2.2. Las revisiones visuales deben consultarse por asset; `paired-sliding-door` ya tiene revisión current. `mechanical-jellyfish`, que consume grupos procedurales, también está `current` en `geometry-v2-demo`. El bípedo verificó el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
 
 Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). No hay una instancia de Roblox Studio conectada en esta sesión, así que importación y playback siguen pendientes.
 
@@ -17,6 +17,14 @@ python3 tools/studio.py animate industrial-door --project motion-reference --spe
 ```
 
 Este es el flujo recomendado: compila MotionSpec y ejecuta build/validate/render/export en una llamada. Produce `open`/`close` y `warning-cycle`, preview Blender, FBX con round-trip y controlador Motor6D con estado de luz. Las 25 muestras BVH por clip no detectaron cruces con el marco; tamaño validado: 1.76 × 0.24 × 2.2 m. Playback Studio pendiente.
+
+## Portón corredizo de dos hojas
+
+```bash
+python3 tools/studio.py animate paired-sliding-door --project motion-reference --spec projects/motion-reference/assets/paired-sliding-door/motion.json --quality
+```
+
+El caso comprueba un track grupal con `value_scales: [-1, 1]`: dos sliders se desplazan en direcciones opuestas mediante perfil trapezoidal. Blender 5.2.2 pasa build/validate/render/export, y el check BVH de clearance verifica los dos clips en 49 muestras. Incluye [hoja de movimiento](assets/paired-sliding-door/evidence/paired-sliding-door-motion-sheet.png), [video de apertura](assets/paired-sliding-door/evidence/paired-sliding-door-open.mp4) y [video de cierre](assets/paired-sliding-door/evidence/paired-sliding-door-close.mp4). Runtime Luau está generado; Studio pendiente. Véase el [README del asset](assets/paired-sliding-door/README.md) y su [procedimiento Studio](STUDIO_VALIDATION.md#porton-corredizo-de-dos-hojas).
 
 ## Bípedo
 
@@ -44,6 +52,7 @@ Los MP4 `motion-preview-*` renderizan cuadros consecutivos de Blender a 24 fps. 
 | Caso | MP4 | GIF | Hoja PNG |
 | --- | --- | --- | --- |
 | Puerta | [`door-v4-sampled-poses.mp4`](assets/industrial-door/evidence/door-v4-sampled-poses.mp4) | [`door-v4-sampled-poses.gif`](assets/industrial-door/evidence/door-v4-sampled-poses.gif) | [`door-v4-motion-sheet.png`](assets/industrial-door/evidence/door-v4-motion-sheet.png) |
+| Portón corredizo | [`paired-sliding-door-open.mp4`](assets/paired-sliding-door/evidence/paired-sliding-door-open.mp4), [`paired-sliding-door-close.mp4`](assets/paired-sliding-door/evidence/paired-sliding-door-close.mp4) | — | [`paired-sliding-door-motion-sheet.png`](assets/paired-sliding-door/evidence/paired-sliding-door-motion-sheet.png) |
 | Bípedo | [`biped-v4-sampled-poses.mp4`](assets/gait-biped/evidence/biped-v4-sampled-poses.mp4) | [`biped-v4-sampled-poses.gif`](assets/gait-biped/evidence/biped-v4-sampled-poses.gif) | [`biped-v4-motion-sheet.png`](assets/gait-biped/evidence/biped-v4-motion-sheet.png) |
 | Pabellón | [`pavilion-v4-sampled-poses.mp4`](assets/collapse-pavilion/evidence/pavilion-v4-sampled-poses.mp4) | [`pavilion-v4-sampled-poses.gif`](assets/collapse-pavilion/evidence/pavilion-v4-sampled-poses.gif) | [`pavilion-v4-motion-sheet.png`](assets/collapse-pavilion/evidence/pavilion-v4-motion-sheet.png) |
 | Rotor | [`rotor-fan-spin.mp4`](evidence/rotor-fan-spin.mp4) | — | [`rotor-fan-motion-sheet.png`](evidence/rotor-fan-motion-sheet.png) |

@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "asset": "paired-sliding-door",
+  "bindings": {
+    "left": "left-prismatic",
+    "right": "right-prismatic"
+  },
+  "axes": {
+    "left": "x",
+    "right": "x"
+  },
+  "preview_bindings": {
+    "left": "left_slider_pivot",
+    "right": "right_slider_pivot"
+  },
+  "fps": 24,
+  "clips": [
+    {
+      "id": "open",
+      "duration_s": 2.4,
+      "loop": false,
+      "tracks": [
+        {
+          "targets": ["left", "right"],
+          "type": "joint_displacement",
+          "value_scales": [-1, 1],
+          "generator": {
+            "type": "transition",
+            "start_value": 0,
+            "end_value": 1.8,
+            "easing": "trapezoid",
+            "accel_fraction": 0.18,
+            "samples": 49
+          }
+        }
+      ],
+      "events": [
+        {"id": "gate-opening", "time_s": 0, "type": "state", "value": "opening"},
+        {"id": "gate-open", "time_s": 2.4, "type": "state", "value": "open"}
+      ]
+    },
+    {
+      "id": "close",
+      "duration_s": 2.4,
+      "loop": false,
+      "tracks": [
+        {
+          "targets": ["left", "right"],
+          "type": "joint_displacement",
+          "value_scales": [-1, 1],
+          "generator": {
+            "type": "transition",
+            "start_value": 1.8,
+            "end_value": 0,
+            "easing": "trapezoid",
+            "accel_fraction": 0.18,
+            "samples": 49
+          }
+        }
+      ],
+      "events": [
+        {"id": "gate-closing", "time_s": 0, "type": "state", "value": "closing"},
+        {"id": "gate-closed", "time_s": 2.4, "type": "state", "value": "closed"}
+      ]
+    }
+  ]
+}
