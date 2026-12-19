@@ -334,7 +334,7 @@ function Runtime.bind(model, config, options)
             rootOffset = Vector3.zero
         end
         eventFired = {}
-        state = nil
+        state = clip.initial_state or "playing"
         if clip.loop then
             for target, initialValue in pairs(starts) do apply(target, initialValue) end
         end

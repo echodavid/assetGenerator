@@ -265,13 +265,16 @@ def compile_mechanism(spec, axes):
             raise ValueError('mechanism backend supports only none or runtime root motion: ' + name)
         if not targets and not roots and not effects and not clip['events']:
             raise ValueError('mechanism clip has no runtime tracks: ' + name)
+        initial_state = next((event['value'] for event in clip['events']
+                              if event['type'] == 'state' and event['time_s'] == 0), None)
         final_state = next((event['value'] for event in reversed(clip['events'])
                             if event['type'] == 'state' and
                             event['time_s'] == clip['duration_s']), name)
         result['clips'][name] = {'duration_s': clip['duration_s'], 'loop': clip['loop'],
                                  'root_motion': clip['root_motion'],
                                  'targets': targets, 'roots': roots,
-                                 'effects': effects, 'events': clip['events'], 'state': final_state}
+                                 'effects': effects, 'events': clip['events'],
+                                 'initial_state': initial_state, 'state': final_state}
     return result
 
 
