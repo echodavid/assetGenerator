@@ -96,9 +96,14 @@
       "leaf": {
         "id": "door-hinge",
         "axis": "y",
-        "type": "joint_angle"
+        "type": "joint_angle",
+        "limits": {
+          "min": -0.02,
+          "max": 1.5707963267948966
+        }
       }
     },
+    "roots": {},
     "effects": {
       "warning": {
         "id": "ag-3ad5cbcec127af811baa0282::door_warning",
@@ -108,11 +113,20 @@
     "clips": {
       "open": {
         "duration_s": 1.2,
+        "loop": false,
+        "root_motion": "none",
         "targets": {
           "leaf": 1.5707963267948966
         },
+        "roots": {},
         "effects": {},
         "events": [
+          {
+            "id": "opening-state",
+            "time_s": 0,
+            "type": "state",
+            "value": "opening"
+          },
           {
             "id": "warning-on",
             "time_s": 0.1,
@@ -127,13 +141,17 @@
             "value": "open"
           }
         ],
+        "initial_state": "opening",
         "state": "open"
       },
       "close": {
         "duration_s": 1.2,
+        "loop": false,
+        "root_motion": "none",
         "targets": {
           "leaf": 0
         },
+        "roots": {},
         "effects": {
           "warning": {
             "initial": true,
@@ -141,6 +159,12 @@
           }
         },
         "events": [
+          {
+            "id": "closing-state",
+            "time_s": 0,
+            "type": "state",
+            "value": "closing"
+          },
           {
             "id": "warning-off",
             "time_s": 1.0,
@@ -155,13 +179,86 @@
             "value": "closed"
           }
         ],
+        "initial_state": "closing",
         "state": "closed"
+      },
+      "warning-cycle": {
+        "duration_s": 1.2,
+        "loop": true,
+        "root_motion": "none",
+        "targets": {
+          "leaf": {
+            "keys": [
+              [
+                0.0,
+                0
+              ],
+              [
+                0.3,
+                0.02
+              ],
+              [
+                0.6,
+                0
+              ],
+              [
+                0.9,
+                -0.02
+              ],
+              [
+                1.2,
+                0
+              ]
+            ],
+            "interpolation": "smooth"
+          }
+        },
+        "roots": {},
+        "effects": {},
+        "events": [
+          {
+            "id": "pulse-on-a",
+            "time_s": 0.1,
+            "type": "effect_state",
+            "target": "warning",
+            "value": true
+          },
+          {
+            "id": "pulse-off-a",
+            "time_s": 0.35,
+            "type": "effect_state",
+            "target": "warning",
+            "value": false
+          },
+          {
+            "id": "pulse-on-b",
+            "time_s": 0.65,
+            "type": "effect_state",
+            "target": "warning",
+            "value": true
+          },
+          {
+            "id": "pulse-off-b",
+            "time_s": 0.95,
+            "type": "effect_state",
+            "target": "warning",
+            "value": false
+          },
+          {
+            "id": "cycle-state",
+            "time_s": 1.2,
+            "type": "state",
+            "value": "warning-cycle"
+          }
+        ],
+        "initial_state": null,
+        "state": "warning-cycle"
       }
     }
   },
   "motion_source": {
     "path": "assets/industrial-door/motion.json",
-    "sha256": "1b578f7f78686cd76cbd80aa8d8d1f150ea754f3ce5202a380a6d1cc237c71dd"
+    "sha256": "793431446a60dfcec2de885bd721638eb7f9ada54dc48e7d5ae2fc4116abc988"
   },
   "dependencies": [
     "assets/industrial-door/motion.json"
@@ -186,6 +283,16 @@
         "door_hinge_pivot": "AGMotion_close_0"
       },
       "loop": false
+    },
+    {
+      "name": "warning-cycle",
+      "start": 63,
+      "end": 92,
+      "root_motion": "preserve",
+      "action": {
+        "door_hinge_pivot": "AGMotion_warning-cycle_0"
+      },
+      "loop": true
     }
   ],
   "motion_preview": {
@@ -205,7 +312,6 @@
             "object": "door_hinge_pivot",
             "target": "leaf",
             "type": "joint_angle",
-            "axis": "y",
             "interpolation": "smooth",
             "keys": [
               [
@@ -216,7 +322,8 @@
                 1.2,
                 1.5707963267948966
               ]
-            ]
+            ],
+            "axis": "z"
           }
         ]
       },
@@ -234,7 +341,6 @@
             "object": "door_hinge_pivot",
             "target": "leaf",
             "type": "joint_angle",
-            "axis": "y",
             "interpolation": "smooth",
             "keys": [
               [
@@ -245,7 +351,49 @@
                 1.2,
                 0
               ]
-            ]
+            ],
+            "axis": "z"
+          }
+        ]
+      },
+      {
+        "id": "warning-cycle",
+        "duration_s": 1.2,
+        "start": 63,
+        "end": 92,
+        "loop": true,
+        "actions": {
+          "door_hinge_pivot": "AGMotion_warning-cycle_0"
+        },
+        "tracks": [
+          {
+            "object": "door_hinge_pivot",
+            "target": "leaf",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0
+              ],
+              [
+                0.3,
+                0.02
+              ],
+              [
+                0.6,
+                0
+              ],
+              [
+                0.9,
+                -0.02
+              ],
+              [
+                1.2,
+                0
+              ]
+            ],
+            "axis": "z"
           }
         ]
       }
