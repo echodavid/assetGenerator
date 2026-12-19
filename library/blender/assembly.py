@@ -325,6 +325,64 @@ def append_scene_instances(instances, assets_directory, unit_scale_m=1.0,
     return result
 
 
+def build_scene_blocks(blocks, materials, unit_scale_m=1.0,
+                       collection=None):
+    """Create editable cube-based architecture from JSON blockout data in metres."""
+    if not isinstance(blocks, list):
+        raise ValueError('scene_blocks debe ser una lista')
+    if (isinstance(unit_scale_m, bool) or not isinstance(unit_scale_m, (int, float)) or
+            not math.isfinite(unit_scale_m) or unit_scale_m <= 0):
+        raise ValueError('unit_scale_m debe ser positivo y finito')
+    if not isinstance(materials, dict):
+        raise ValueError('materials debe mapear claves a materiales Blender')
+    collection = collection or bpy.context.collection
+    result = {}
+    scale = 1.0 / float(unit_scale_m)
+    for index, row in enumerate(blocks):
+        if not isinstance(row, dict):
+            raise ValueError('scene_blocks[{}] debe ser un objeto'.format(index))
+        identifier = row.get('id')
+        material_key = row.get('material')
+        if not isinstance(identifier, str) or not identifier or identifier in result:
+            raise ValueError('scene_blocks requiere IDs no vacíos y únicos')
+        if bpy.data.objects.get(identifier) is not None:
+            raise ValueError('scene_block entra en conflicto con objeto existente: ' + identifier)
+        material = materials.get(material_key)
+        if not isinstance(material, bpy.types.Material):
+            raise ValueError('scene_block {} usa material desconocido: {}'.format(
+                identifier, material_key))
+        location = row.get('location_m', (0, 0, 0))
+        dimensions = row.get('size_m')
+        rotation = row.get('rotation_rad', (0, 0, 0))
+        for label, values in (('location_m', location), ('size_m', dimensions),
+                              ('rotation_rad', rotation)):
+            if (not isinstance(values, (tuple, list)) or len(values) != 3 or
+                    any(isinstance(value, bool) or not isinstance(value, (int, float)) or
+                        not math.isfinite(value) for value in values)):
+                raise ValueError('scene_block {}.{} requiere tres números finitos'.format(
+                    identifier, label))
+        if any(value <= 0 for value in dimensions):
+            raise ValueError('scene_block {}.size_m debe ser positivo'.format(identifier))
+        role = row.get('role', 'architecture')
+        if not isinstance(role, str) or not role:
+            raise ValueError('scene_block {}.role debe ser texto no vacío'.format(identifier))
+        surface_policy = row.get('surface_policy', 'solid')
+        if surface_policy not in ('solid', 'open'):
+            raise ValueError('scene_block {}.surface_policy debe ser solid u open'.format(identifier))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=tuple(float(v) * scale for v in location))
+        obj = bpy.context.object
+        obj.name = identifier
+        obj.dimensions = tuple(float(v) * scale for v in dimensions)
+        obj.rotation_euler = tuple(float(v) for v in rotation)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        obj.data.materials.append(material)
+        obj['surface_policy'] = surface_policy
+        obj['scene_block_role'] = role
+        obj['scene_block_material'] = material_key
+        result[identifier] = obj
+    return result
+
+
 def connect_at_offset(child, child_anchor, target_anchor, offset=(0, 0, 0)):
     """Coloca un anclaje a un desplazamiento local del anclaje de destino.
 

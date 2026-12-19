@@ -40,6 +40,8 @@ def summarize(project, asset_ids):
             scene_totals.append({'scene': asset_id,
                                  'instances': observed_instances,
                                  'instance_count': len(observed_instances),
+                                 'scene_blocks': metadata.get('scene_blocks', []),
+                                 'block_count': len(metadata.get('scene_blocks', [])),
                                  'declared_counts': instance_check.get('declared_counts', {}),
                                  'observed_counts': instance_check.get('observed_counts', {}),
                                  'aggregate_from_assembled_scene': {

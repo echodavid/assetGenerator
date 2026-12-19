@@ -1432,6 +1432,26 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
         if expected_dependency not in dependencies:
             raise ValueError('scene_instance {} debe declarar dependency {}'.format(
                 identifier, expected_dependency))
+    scene_blocks = data.get('scene_blocks', [])
+    if not isinstance(scene_blocks, list):
+        raise ValueError('scene_blocks debe ser una lista')
+    block_ids = set()
+    if scene_blocks:
+        style_path = project_root / 'style.json'
+        if not style_path.is_file():
+            raise ValueError('scene_blocks requiere style.json del proyecto')
+        style_data = json.loads(style_path.read_text())
+        palette_keys = set(style_data.get('palette', {}))
+        for index, block in enumerate(scene_blocks):
+            if not isinstance(block, dict):
+                raise ValueError('scene_blocks[{}] debe ser un objeto'.format(index))
+            identifier = block.get('id')
+            if not isinstance(identifier, str) or not identifier or identifier in block_ids:
+                raise ValueError('scene_blocks requiere IDs no vacíos y únicos')
+            block_ids.add(identifier)
+            if block.get('material') not in palette_keys:
+                raise ValueError('scene_block {} usa una clave fuera de la paleta: {}'.format(
+                    identifier, block.get('material')))
     design_reference = data.get('design_reference')
     design_plan = data.get('design_plan')
     if design_reference is not None or design_plan is not None:

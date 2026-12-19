@@ -96,6 +96,24 @@
         "additionalProperties": false
       }
     },
+    "scene_blocks": {
+      "type": "array",
+      "description": "Geometría de arquitectura/blockout editable en cubos, definida en metros y consumida por build_scene_blocks.",
+      "items": {
+        "type": "object",
+        "required": ["id", "material", "location_m", "size_m"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "material": {"type": "string", "minLength": 1},
+          "location_m": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+          "size_m": {"type": "array", "items": {"type": "number", "exclusiveMinimum": 0}, "minItems": 3, "maxItems": 3},
+          "rotation_rad": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "default": [0, 0, 0]},
+          "role": {"type": "string", "minLength": 1},
+          "surface_policy": {"enum": ["solid", "open"], "default": "solid"}
+        },
+        "additionalProperties": false
+      }
+    },
     "material_specs": {
       "type": "array",
       "maxItems": 128,
