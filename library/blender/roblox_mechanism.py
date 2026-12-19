@@ -131,6 +131,7 @@ function Runtime.bind(model, config, options)
         assert(not owners[model], "model root already controlled")
         rootInitial = model:GetPivot()
     end
+    local masterInitialAttribute = model:GetAttribute("AssetGeneratorMasterEnabled")
     local masterEnabled = options.masterEnabled ~= false and
         model:GetAttribute("AssetGeneratorMasterEnabled") ~= false
     for target, spec in pairs(config.effects) do
@@ -181,6 +182,7 @@ function Runtime.bind(model, config, options)
     end
     local active, connection, activeStep, paused, destroyed, state = nil, nil, nil, false, false, nil
     local eventFired = {}
+    local lifetimeConnections, lifetimeTracked = {}, {}
     local controller = {}
     local function apply(target, value)
         local spec, joint = config.joints[target], joints[target]
@@ -262,6 +264,35 @@ function Runtime.bind(model, config, options)
     local masterConnection = model:GetAttributeChangedSignal("AssetGeneratorMasterEnabled"):Connect(function()
         applyMaster(model:GetAttribute("AssetGeneratorMasterEnabled") ~= false)
     end)
+    table.insert(lifetimeConnections, masterConnection)
+    local function disconnectLifetime()
+        for _, listener in ipairs(lifetimeConnections) do listener:Disconnect() end
+        lifetimeConnections = {}
+        lifetimeTracked = {}
+        masterConnection = nil
+    end
+    local function interrupt()
+        if destroyed or not active then return end
+        stop()
+        state = "interrupted"
+    end
+    local function watchAncestry(instance)
+        if not instance or lifetimeTracked[instance] then return end
+        lifetimeTracked[instance] = true
+        table.insert(lifetimeConnections, instance.AncestryChanged:Connect(function()
+            if active and (not model:IsDescendantOf(workspace) or not bindingsAlive()) then
+                interrupt()
+            end
+        end))
+    end
+    watchAncestry(model)
+    watchAncestry(rootPart)
+    for _, joint in pairs(joints) do watchAncestry(joint) end
+    for _, effect in pairs(effects) do watchAncestry(effect) end
+    table.insert(lifetimeConnections, model.Destroying:Connect(function()
+        interrupt()
+        controller:Destroy()
+    end))
     local function dispatch(clip, id)
         local eventKey = tostring(clip) .. ":" .. tostring(id)
         if eventFired[eventKey] then return false end
@@ -290,6 +321,7 @@ function Runtime.bind(model, config, options)
     end
     function controller:Play(name, options)
         assert(not destroyed, "controller destroyed")
+        assert(bindingsAlive(), "mechanism runtime binding was removed; rebind the model")
         local clip = config.clips[name]
         assert(type(clip) == "table" and finite(clip.duration_s) and clip.duration_s > 0 and
             type(clip.targets) == "table" and
@@ -517,7 +549,7 @@ function Runtime.bind(model, config, options)
     function controller:Destroy()
         if destroyed then return end
         stop()
-        if masterConnection then masterConnection:Disconnect(); masterConnection = nil end
+        disconnectLifetime()
         for target, joint in pairs(joints) do
             if joint.Parent and joint:IsDescendantOf(model) then
                 joint.C0 = initialC0[target]
@@ -548,6 +580,9 @@ function Runtime.bind(model, config, options)
             end
             rootOffset = Vector3.zero
             owners[model] = nil
+        end
+        if model.Parent then
+            model:SetAttribute("AssetGeneratorMasterEnabled", masterInitialAttribute)
         end
         destroyed = true
     end

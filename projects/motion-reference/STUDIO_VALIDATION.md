@@ -39,10 +39,10 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 - Reproduce `open` → `close` al menos dos veces; consulta `GetState()` y confirma `opening`/`closing` inmediatamente al iniciar, y `open`/`closed` al finalizar. Invierte `open` a mitad de recorrido con `close` y confirma que el estado pasa a `closing` sin salto del ángulo actual.
 - Pausa `open` a mitad de recorrido con `motion:Pause()`, verifica que hoja, luz y tiempo quedan congelados; reanuda con `motion:Resume()` y confirma que termina sin saltos. Comprueba que `GetState()` devuelve el indicador `paused`; detén otra reproducción a mitad, confirma que conserva el ángulo parcial y cambia a `stopped`, e inicia luego otro clip desde esa pose.
 - Con la hoja cerrada, reproduce `warning-cycle` durante cinco ciclos y confirma la oscilación simétrica de ±0.02 rad y los cuatro pulsos de luz por ciclo; detén y reinicia para comprobar una ejecución por ocurrencia.
-- Alterna `SetMasterEnabled(false/true)` mientras la luz está solicitada ON y mientras está OFF. Al restaurar el master, conserva la solicitud lógica previa.
+- Alterna `SetMasterEnabled(false/true)` mientras la luz está solicitada ON y mientras está OFF. Al restaurar el master, conserva la solicitud lógica previa; al `Destroy()`, confirma que se restaura el atributo master original (incluido nil si no existía).
 - Comprueba alineación del pivote, no intersección con el marco, estados finales, `Reset()` y `Destroy()` sin conexiones/propiedades residuales.
 - Inicia el controlador desde servidor con `jointWriteMode = "replicated_c0"`; el binding debe aceptar `Transform` identidad y observar la apertura desde al menos un cliente. Confirma que el cambio de `C0` llega a clientes y que `Reset()`/`Destroy()` restauran el C0 original. No añadas `Animator` a este modelo mientras el modo esté activo.
-- Interrumpe una reproducción sacando el modelo de `Workspace` y, en una segunda ejecución, retirando un joint o efecto enlazado. Confirma `GetState() == "interrupted"`, que el playback ya no actualiza y que `Reset()`/`Destroy()` no fallan ni escriben sobre instancias eliminadas.
+- Interrumpe una reproducción sacando el modelo de `Workspace` y, en una segunda ejecución, retirando un joint o efecto enlazado. Confirma `GetState() == "interrupted"`, que el playback ya no actualiza y que `Reset()`/`Destroy()` no fallan ni escriben sobre instancias eliminadas. `Model:Destroy()` debe finalizar el controlador automáticamente; `controller:Destroy()` posterior debe ser idempotente.
 
 ## Bípedo
 
