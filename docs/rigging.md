@@ -111,6 +111,8 @@ Si cambia el MotionSpec, `check` y los flujos que validan metadatos requieren vo
 
 `motion.retarget_rigid_gait` transfiere una intención de marcha entre rigs con roles explícitos: remapea articulaciones y segmentos, adapta stride, altura del pie y tolerancia según longitud de pierna, y conserva fases/cadencia. El pole se declara en el rig destino; el resultado se entrega a `apply_rigid_gait_spec` para resolver IK y debe pasar validación de contactos. No transfiere poses esqueléticas ni garantiza equivalencia para anatomías diferentes.
 
+`motion.retime_rigid_gait` cambia la cadencia de una marcha reconstruyendo su periodo en frames antes de volver a resolver IK. Conserva stride, duty factor, fases de extremidades, elevación y tolerancia, y ajusta `samples_per_cycle` a un divisor válido del periodo nuevo. Así, velocidad distinta no estira poses horneadas ni desplaza la intención de apoyo.
+
 ### Destrucción cinemática preparada
 
 `destruction_motion` en `asset.json` contiene `fragments`: cada entrada declara `path` como lista de nombres relativos al modelo Roblox y `keys` con `time_s`, `offset` en studs y `rotation` Euler XYZ en radianes, relativos a la pose intacta de la pieza. La primera clave debe ser identidad en tiempo cero; se admiten hasta 64 piezas y 256 claves por pieza. El export verifica nombres únicos de mallas GLB y genera `destruction-runtime.json` y `destruction-runtime.luau`. La jerarquía tras importar puede diferir de GLB: confirmar y ajustar los paths antes de usar el módulo.

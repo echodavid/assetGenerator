@@ -4,7 +4,7 @@ import bpy
 from mathutils import Vector
 from articulated import rigid_chain, apply_rigid_gait_spec, create_look_at_action
 from assembly import parent_keep_world
-from motion import retarget_rigid_gait
+from motion import retarget_rigid_gait, retime_rigid_gait
 
 P = globals().get('PARAMETERS', {})
 height = float(P.get('height_studs', 6.0))
@@ -68,8 +68,8 @@ base_spec = {'version': 1, 'root': root.name, 'start_frame': 1, 'period_frames':
 spec = retarget_rigid_gait(base_spec, root.name, target_limbs,
                            source_leg_length=3.12, target_leg_length=3.12*scale)
 report = apply_rigid_gait_spec(spec, {obj.name: obj for obj in bpy.data.objects})
-run_base = dict(base_spec, start_frame=27, period_frames=18, max_iterations=128,
-                create_tip_anchors=False)
+run_base = dict(retime_rigid_gait(base_spec, speed_scale=4/3),
+                start_frame=27, max_iterations=128, create_tip_anchors=False)
 run_spec = retarget_rigid_gait(run_base, root.name, target_limbs,
                                source_leg_length=3.12, target_leg_length=3.12*scale)
 run_report = apply_rigid_gait_spec(run_spec, {obj.name: obj for obj in bpy.data.objects})

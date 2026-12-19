@@ -5,6 +5,7 @@ asset's declared units. Bindings map semantic targets to backend identities.
 """
 import math
 import re
+import copy
 
 
 def _number(value):
@@ -929,6 +930,40 @@ def compile_blender_preview(spec, frame_start=1):
                                  for track in by_object[object_name]]})
         cursor = end + 2
     return {'fps': fps, 'clips': clips}
+
+
+def retime_rigid_gait(spec, speed_scale):
+    """Retiming a rigid gait by rebuilding its cycle period at a new cadence.
+
+    Stride, stance ratio, limb phases, lift and IK tolerances stay authored;
+    the gait solver is run again over the quantized period, so contact poses
+    remain phase-locked instead of stretching already-baked keyframes.
+    """
+    if (not isinstance(spec, dict) or spec.get('version') != 1 or
+            isinstance(spec.get('version'), bool)):
+        raise ValueError('version 1 rigid gait spec required')
+    period = spec.get('period_frames')
+    if isinstance(period, bool) or not isinstance(period, int) or not 4 <= period <= 512:
+        raise ValueError('period_frames must be an integer in 4..512')
+    if not _number(speed_scale) or speed_scale <= 0:
+        raise ValueError('speed_scale must be positive and finite')
+    new_period = int(round(period / float(speed_scale)))
+    if not 4 <= new_period <= 512:
+        raise ValueError('retimed period_frames must remain in 4..512')
+    result = copy.deepcopy(spec)
+    result['period_frames'] = new_period
+    samples = result.get('samples_per_cycle')
+    if samples is not None:
+        if isinstance(samples, bool) or not isinstance(samples, int) or not 4 <= samples <= 512:
+            raise ValueError('samples_per_cycle must be an integer in 4..512')
+        if new_period % samples:
+            desired = max(4, int(round(samples / float(speed_scale))))
+            divisors = [value for value in range(4, min(new_period, 512) + 1)
+                        if new_period % value == 0]
+            if not divisors:
+                raise ValueError('retimed period has no valid contact sample divisor')
+            result['samples_per_cycle'] = min(divisors, key=lambda value: (abs(value - desired), value))
+    return result
 
 
 def retarget_rigid_gait(spec, target_root, target_limbs, source_leg_length, target_leg_length):

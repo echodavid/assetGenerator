@@ -20,6 +20,29 @@ destruction = load_module('roblox_destruction_v4', 'library/blender/roblox_destr
 
 
 class MotionSpecTest(unittest.TestCase):
+    def test_retime_rigid_gait_preserves_authored_contact_intent(self):
+        spec = {'version': 1, 'period_frames': 24, 'samples_per_cycle': 12,
+                'duty_factor': .62, 'stride': (0, -.22, 0), 'lift_height': .12,
+                'limbs': [{'role': 'left', 'phase': 0}, {'role': 'right', 'phase': .5}]}
+        result = motion.retime_rigid_gait(spec, 4 / 3)
+        self.assertEqual(result['period_frames'], 18)
+        self.assertEqual(result['samples_per_cycle'], 9)
+        self.assertEqual(result['stride'], spec['stride'])
+        self.assertEqual(result['duty_factor'], spec['duty_factor'])
+        self.assertEqual([x['phase'] for x in result['limbs']], [0, .5])
+        self.assertEqual(spec['period_frames'], 24)
+        self.assertEqual(spec['samples_per_cycle'], 12)
+        self.assertIsNot(result, spec)
+
+    def test_retime_rigid_gait_validates_speed_period_and_sample_count(self):
+        spec = {'version': 1, 'period_frames': 24, 'samples_per_cycle': 8}
+        with self.assertRaisesRegex(ValueError, 'speed_scale'):
+            motion.retime_rigid_gait(spec, 0)
+        with self.assertRaisesRegex(ValueError, 'period_frames'):
+            motion.retime_rigid_gait(spec, 100)
+        with self.assertRaisesRegex(ValueError, 'samples_per_cycle'):
+            motion.retime_rigid_gait(dict(spec, samples_per_cycle=True), 1)
+
     def test_smooth_transition_group_bakes_synchronized_opposed_sliders(self):
         spec = {
             'version': 1, 'asset': 'paired-sliding-doors',
