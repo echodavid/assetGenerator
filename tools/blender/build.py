@@ -5,6 +5,7 @@ import random
 from pathlib import Path
 import runpy
 import sys
+from mathutils import Vector
 
 arguments = sys.argv[sys.argv.index('--') + 1:]
 output, asset = (Path(arg).resolve() for arg in arguments)
@@ -81,12 +82,17 @@ if motion_source is not None:
             base_location = obj.location.copy()
             components = set()
             for track in tracks:
-                blender_axis = {'x': (0, 1.0), 'y': (2, 1.0), 'z': (1, -1.0)}[track['axis']]
-                channel = (track['type'], blender_axis[0])
-                if channel in components:
-                    raise ValueError('preview tracks collide on {} axis for {}'.format(
-                        track['type'], object_name))
-                components.add(channel)
+                if track['type'] == 'root_translation':
+                    channels = {('location', axis) for axis in range(3)}
+                else:
+                    blender_axis = {'x': (0, 1.0), 'y': (2, 1.0), 'z': (1, -1.0)}[track['axis']]
+                    channel = ('rotation_euler' if track['type'] == 'joint_angle' else 'location',
+                               blender_axis[0])
+                    channels = {channel}
+                if components.intersection(channels):
+                    raise ValueError('preview tracks collide on a Blender transform channel for {}'.format(
+                        object_name))
+                components.update(channels)
             duration_frames = clip['end'] - clip['start']
             sample_count = min(4097, max(2, duration_frames * 4 + 1))
             for sample in range(sample_count):
@@ -98,6 +104,10 @@ if motion_source is not None:
                 obj.location = base_location
                 for track in tracks:
                     value = values[(track['target'], track['type'])]
+                    if track['type'] == 'root_translation':
+                        obj.location = base_location + Vector(value)
+                        obj.keyframe_insert(data_path='location', frame=frame)
+                        continue
                     component, sign = {'x': (0, 1.0), 'y': (2, 1.0), 'z': (1, -1.0)}[track['axis']]
                     if track['type'] == 'joint_angle':
                         obj.rotation_euler[component] = base_rotation[component] + value * sign

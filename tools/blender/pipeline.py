@@ -1,6 +1,7 @@
 """Operaciones genéricas sobre el BLEND generado."""
 import bpy
 import bmesh
+import copy
 import hashlib
 import json
 import math
@@ -4053,8 +4054,15 @@ elif command == 'export':
                 if target not in mechanism.get('effects', {}) or invalid_change:
                     raise ValueError('mechanism_motion contiene estado de efecto inválido: ' + str(target))
         generate_mechanism_runtime(output / 'motion-runtime.luau')
+        runtime_mechanism = copy.deepcopy(mechanism)
+        for clip in runtime_mechanism['clips'].values():
+            for track in clip.get('roots', {}).values():
+                for key in track['keys']:
+                    x, y, z = key[1]
+                    key[1] = [float(x) * export_scale, float(z) * export_scale,
+                              -float(y) * export_scale]
         (output / 'motion-runtime.json').write_text(json.dumps(
-            mechanism, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+            runtime_mechanism, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
     else:
         for filename in ('motion-runtime.luau', 'motion-runtime.json'):
             stale = output / filename

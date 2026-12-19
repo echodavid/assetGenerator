@@ -276,7 +276,7 @@ def compile_mechanism(spec, axes):
 
 
 def compile_blender_preview(spec, frame_start=1):
-    """Compile joint tracks into named Blender action/range bindings.
+    """Compile joint and root tracks into named Blender action/range bindings.
 
     ``preview_bindings`` maps semantic joint targets to explicit Blender object
     names. Effects/events stay in their runtime backend. This is a sampled
@@ -298,23 +298,27 @@ def compile_blender_preview(spec, frame_start=1):
     for clip_id, clip in compiled['clips'].items():
         if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', clip_id):
             raise ValueError('Blender preview clip IDs must be lowercase kebab-case: ' + clip_id)
-        joint_tracks = [track for track in clip['tracks']
-                        if track['type'] in ('joint_angle', 'joint_displacement')]
-        if not joint_tracks:
+        preview_tracks = [track for track in clip['tracks']
+                          if track['type'] in ('joint_angle', 'joint_displacement', 'root_translation')]
+        if not preview_tracks:
             continue
         by_object = {}
-        for track in joint_tracks:
+        for track in preview_tracks:
             target = track['target']
             object_name = preview_bindings.get(target)
-            axis = axes.get(target) if isinstance(axes, dict) else None
             if not object_name:
                 raise ValueError('preview_bindings missing Blender object for ' + target)
-            if axis not in ('x', 'y', 'z'):
-                raise ValueError('preview axis missing for ' + target)
-            by_object.setdefault(object_name, []).append({
-                'target': target, 'type': track['type'], 'axis': axis,
-                'interpolation': track['interpolation'],
-                'keys': [[time_s, value] for time_s, value in track['keys']]})
+            preview_track = {'target': target, 'type': track['type'],
+                             'interpolation': track['interpolation'],
+                             'keys': [[time_s, value] for time_s, value in track['keys']]}
+            if track['type'] == 'root_translation':
+                preview_track['space'] = 'blender_local'
+            else:
+                axis = axes.get(target) if isinstance(axes, dict) else None
+                if axis not in ('x', 'y', 'z'):
+                    raise ValueError('preview axis missing for ' + target)
+                preview_track['axis'] = axis
+            by_object.setdefault(object_name, []).append(preview_track)
         end = cursor + round(clip['duration_s'] * fps)
         if end - cursor > 10000:
             raise ValueError('preview clip exceeds Blender/FBX frame budget: ' + clip_id)
