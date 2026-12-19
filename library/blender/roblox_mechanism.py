@@ -450,8 +450,8 @@ return Runtime
     path.write_text(source, encoding='utf-8')
 
 
-def generate_mechanism_config(config, output_path):
-    """Write an importable Luau config module backed by the canonical JSON sidecar."""
+def mechanism_config_source(config):
+    """Return deterministic Luau source that decodes the canonical JSON config."""
     if not isinstance(config, dict):
         raise ValueError('mechanism runtime config must be an object')
     payload = json.dumps(config, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
@@ -465,6 +465,11 @@ def generate_mechanism_config(config, output_path):
               'local HttpService = game:GetService("HttpService")\n'
               'local payload = ' + opening + payload + closing + '\n'
               'return HttpService:JSONDecode(payload)\n')
+    return source
+
+
+def generate_mechanism_config(config, output_path):
+    """Write an importable Luau config module backed by the canonical JSON sidecar."""
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(source, encoding='utf-8')
+    path.write_text(mechanism_config_source(config), encoding='utf-8')

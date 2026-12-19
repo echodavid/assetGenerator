@@ -1973,6 +1973,15 @@ def execute_operation(directory, operation):
                         not (stage / config_module_name).is_file()):
                     raise RuntimeError('El runtime de mecanismos del manifest no existe en el paquete staged')
                 runtime_config = json.loads((stage / config_name).read_text())
+                import importlib.util
+                config_module_path = ROOT / 'library' / 'blender' / 'roblox_mechanism.py'
+                config_module_spec = importlib.util.spec_from_file_location(
+                    'assetgenerator_mechanism_config', config_module_path)
+                config_module = importlib.util.module_from_spec(config_module_spec)
+                config_module_spec.loader.exec_module(config_module)
+                expected_config_module = config_module.mechanism_config_source(runtime_config)
+                if (stage / config_module_name).read_text(encoding='utf-8') != expected_config_module:
+                    raise RuntimeError('motion-runtime-config.luau no corresponde al JSON canónico')
                 expected_runtime = copy.deepcopy(declared_mechanism)
                 export_scale = manifest.get('profile', {}).get('export_scale')
                 if isinstance(export_scale, bool) or not isinstance(export_scale, (int, float)) or export_scale <= 0:
