@@ -212,6 +212,18 @@ function Runtime.bind(model, config, options)
         paused = false
         if connection then connection:Disconnect(); connection = nil end
     end
+    local function bindingsAlive()
+        if rootPart and (not rootPart.Parent or not rootPart:IsDescendantOf(model)) then
+            return false
+        end
+        for _, joint in pairs(joints) do
+            if not joint.Parent or not joint:IsDescendantOf(model) then return false end
+        end
+        for _, effect in pairs(effects) do
+            if not effect.Parent or not effect:IsDescendantOf(model) then return false end
+        end
+        return true
+    end
     local function setEffect(target, enabled)
         local effect = effects[target]
         assert(effect and type(enabled) == "boolean", "invalid effect state target")
@@ -236,10 +248,14 @@ function Runtime.bind(model, config, options)
             local requested = effectRequested[target]
             if requested == nil then requested = effectInitial[target].enabled end
             if spec.kind ~= "neon" then
-                effects[target].Enabled = masterEnabled and requested
+                if effects[target].Parent and effects[target]:IsDescendantOf(model) then
+                    effects[target].Enabled = masterEnabled and requested
+                end
             else
-                effects[target].Transparency = masterEnabled and requested and
-                    (effectInitial[target].transparency or 0) or 1
+                if effects[target].Parent and effects[target]:IsDescendantOf(model) then
+                    effects[target].Transparency = masterEnabled and requested and
+                        (effectInitial[target].transparency or 0) or 1
+                end
             end
         end
     end
@@ -378,7 +394,9 @@ function Runtime.bind(model, config, options)
         local elapsed, previousElapsed = 0, 0
         active = name
         activeStep = function(dt)
-            if not model:IsDescendantOf(workspace) then stop(); state = "interrupted"; return end
+            if not model:IsDescendantOf(workspace) or not bindingsAlive() then
+                stop(); state = "interrupted"; return
+            end
             previousElapsed = elapsed
             elapsed = clip.loop and (elapsed + dt * speed) or
                 math.min(clip.duration_s, elapsed + dt * speed)
@@ -473,14 +491,21 @@ function Runtime.bind(model, config, options)
     function controller:Reset()
         assert(not destroyed, "controller destroyed")
         stop()
-        if rootInitial then model:PivotTo(rootInitial); rootOffset = Vector3.zero end
-        for target in pairs(joints) do apply(target, 0) end
+        if rootInitial and rootPart.Parent and rootPart:IsDescendantOf(model) then
+            model:PivotTo(rootInitial)
+        end
+        rootOffset = Vector3.zero
+        for target, joint in pairs(joints) do
+            if joint.Parent and joint:IsDescendantOf(model) then apply(target, 0) end
+        end
         for target, initialValue in pairs(effectInitial) do
             local effect = effects[target]
-            if initialValue.enabled ~= nil then setEffect(target, initialValue.enabled)
-            else effect.Transparency = initialValue.transparency end
-            effect:SetAttribute(initialValue.intendedAttributeName, initialValue.intendedAttribute)
-            if effect:IsA("Light") then effect.Brightness = initialValue.brightness end
+            if effect.Parent and effect:IsDescendantOf(model) then
+                if initialValue.enabled ~= nil then setEffect(target, initialValue.enabled)
+                else effect.Transparency = initialValue.transparency end
+                effect:SetAttribute(initialValue.intendedAttributeName, initialValue.intendedAttribute)
+                if effect:IsA("Light") then effect.Brightness = initialValue.brightness end
+            end
         end
         state = nil
     end
@@ -494,27 +519,33 @@ function Runtime.bind(model, config, options)
         stop()
         if masterConnection then masterConnection:Disconnect(); masterConnection = nil end
         for target, joint in pairs(joints) do
-            joint.C0 = initialC0[target]
-            joint.Transform = initial[target]
+            if joint.Parent and joint:IsDescendantOf(model) then
+                joint.C0 = initialC0[target]
+                joint.Transform = initial[target]
+            end
             owners[joint] = nil
         end
         for target, effect in pairs(effects) do
             local original = effectInitial[target]
-            effect:SetAttribute(original.intendedAttributeName, original.intendedAttribute)
-            if effect:IsA("Light") then
-                effect.Enabled = original.actualEnabled
-                effect.Brightness = original.brightness
-            elseif effect:IsA("ParticleEmitter") then
-                effect.Enabled = original.actualEnabled
-            elseif effect:IsA("Beam") or effect:IsA("Trail") then
-                effect.Enabled = original.actualEnabled
-            else
-                effect.Transparency = original.transparency
+            if effect.Parent and effect:IsDescendantOf(model) then
+                effect:SetAttribute(original.intendedAttributeName, original.intendedAttribute)
+                if effect:IsA("Light") then
+                    effect.Enabled = original.actualEnabled
+                    effect.Brightness = original.brightness
+                elseif effect:IsA("ParticleEmitter") then
+                    effect.Enabled = original.actualEnabled
+                elseif effect:IsA("Beam") or effect:IsA("Trail") then
+                    effect.Enabled = original.actualEnabled
+                else
+                    effect.Transparency = original.transparency
+                end
             end
             owners[effect] = nil
         end
         if rootPart then
-            model:PivotTo(rootInitial)
+            if rootPart.Parent and rootPart:IsDescendantOf(model) then
+                model:PivotTo(rootInitial)
+            end
             rootOffset = Vector3.zero
             owners[model] = nil
         end

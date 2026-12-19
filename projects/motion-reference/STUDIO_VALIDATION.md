@@ -42,6 +42,7 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 - Alterna `SetMasterEnabled(false/true)` mientras la luz está solicitada ON y mientras está OFF. Al restaurar el master, conserva la solicitud lógica previa.
 - Comprueba alineación del pivote, no intersección con el marco, estados finales, `Reset()` y `Destroy()` sin conexiones/propiedades residuales.
 - Inicia el controlador desde servidor con `jointWriteMode = "replicated_c0"`; el binding debe aceptar `Transform` identidad y observar la apertura desde al menos un cliente. Confirma que el cambio de `C0` llega a clientes y que `Reset()`/`Destroy()` restauran el C0 original. No añadas `Animator` a este modelo mientras el modo esté activo.
+- Interrumpe una reproducción sacando el modelo de `Workspace` y, en una segunda ejecución, retirando un joint o efecto enlazado. Confirma `GetState() == "interrupted"`, que el playback ya no actualiza y que `Reset()`/`Destroy()` no fallan ni escriben sobre instancias eliminadas.
 
 ## Bípedo
 
