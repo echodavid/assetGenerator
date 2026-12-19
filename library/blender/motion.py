@@ -32,7 +32,7 @@ def compile_motion(spec):
         raise ValueError('bindings must map semantic targets to identities')
     if not isinstance(clips, list) or not 1 <= len(clips) <= 128:
         raise ValueError('clips must contain 1..128 entries')
-    clips = _expand_path_tracks(_expand_procedural_tracks(clips))
+    clips = _expand_path_tracks(_expand_procedural_tracks(_expand_target_groups(clips)))
     result = {'version': 1, 'asset': asset, 'bindings': dict(bindings), 'clips': {}}
     for clip in clips:
         if not isinstance(clip, dict):
@@ -230,6 +230,61 @@ def _expand_procedural_tracks(clips):
                            'interpolation': track.get('interpolation', 'smooth'),
                            'priority': track.get('priority', 0),
                            'blend': track.get('blend', 'override'), 'keys': keys})
+        result = dict(clip)
+        result['tracks'] = output
+        expanded.append(result)
+    return expanded
+
+
+def _expand_target_groups(clips):
+    """Expand one procedural scalar track across explicitly ordered targets."""
+    expanded = []
+    for clip in clips:
+        if not isinstance(clip, dict) or not isinstance(clip.get('tracks', []), list):
+            expanded.append(clip)
+            continue
+        output = []
+        for track in clip.get('tracks', []):
+            if not isinstance(track, dict) or 'targets' not in track:
+                output.append(track)
+                continue
+            allowed = {'targets', 'type', 'generator', 'phase_offsets_rad',
+                       'amplitude_scales', 'interpolation', 'priority', 'blend'}
+            if set(track) - allowed or 'target' in track or 'keys' in track:
+                raise ValueError('procedural target group has unsupported fields')
+            targets = track['targets']
+            if (not isinstance(targets, list) or not 1 <= len(targets) <= 512 or
+                    any(not isinstance(target, str) or not target for target in targets) or
+                    len(set(targets)) != len(targets)):
+                raise ValueError('targets must be a unique list of 1..512 semantic bindings')
+            kind = track.get('type')
+            if kind not in ('joint_angle', 'joint_displacement', 'root_yaw'):
+                raise ValueError('procedural target groups require scalar motion channels')
+            generator = track.get('generator')
+            if not isinstance(generator, dict) or not _number(generator.get('amplitude')):
+                raise ValueError('procedural target groups require a finite scalar amplitude')
+            phases = track.get('phase_offsets_rad', [0.0] * len(targets))
+            scales = track.get('amplitude_scales', [1.0] * len(targets))
+            for name, values in (('phase_offsets_rad', phases), ('amplitude_scales', scales)):
+                if (not isinstance(values, list) or len(values) != len(targets) or
+                        any(not _number(value) for value in values)):
+                    raise ValueError(name + ' must contain one finite number per target')
+            if len(output) + len(targets) > 512:
+                raise ValueError('expanded target groups exceed the 512-track clip limit')
+            base_phase = generator.get('phase_rad', 0.0)
+            if not _number(base_phase):
+                raise ValueError('group generator phase_rad must be finite')
+            for target, phase_offset, amplitude_scale in zip(targets, phases, scales):
+                member_generator = dict(generator)
+                member_generator['amplitude'] = generator['amplitude'] * amplitude_scale
+                member_generator['phase_rad'] = base_phase + phase_offset
+                output.append({
+                    'target': target, 'type': kind, 'generator': member_generator,
+                    **{field: track[field] for field in ('interpolation', 'priority', 'blend')
+                       if field in track},
+                })
+        if len(output) > 512:
+            raise ValueError('expanded target groups exceed the 512-track clip limit')
         result = dict(clip)
         result['tracks'] = output
         expanded.append(result)

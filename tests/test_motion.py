@@ -50,6 +50,36 @@ class MotionSpecTest(unittest.TestCase):
         preview = motion.compile_blender_preview(spec)
         self.assertEqual(len(preview['clips'][0]['tracks'][0]['keys']), 5)
 
+    def test_procedural_target_group_expands_ordered_phase_and_amplitude_offsets(self):
+        spec = {
+            'version': 1, 'asset': 'paired-tentacles',
+            'bindings': {'left': 'left-motor', 'right': 'right-motor'},
+            'axes': {'left': 'z', 'right': 'z'},
+            'preview_bindings': {'left': 'left-pivot', 'right': 'right-pivot'},
+            'clips': [{'id': 'pulse', 'duration_s': 1.0, 'loop': True,
+                'tracks': [{'targets': ['left', 'right'], 'type': 'joint_angle',
+                    'phase_offsets_rad': [0, 1.5707963267948966],
+                    'amplitude_scales': [1, 2],
+                    'generator': {'type': 'sine', 'amplitude': 0.25,
+                                  'cycles': 1, 'samples': 5}}]}],
+        }
+        compiled = motion.compile_motion(spec)
+        tracks = {track['target']: track for track in compiled['clips']['pulse']['tracks']}
+        self.assertEqual(set(tracks), {'left', 'right'})
+        self.assertAlmostEqual(tracks['left']['keys'][0][1], 0.0)
+        self.assertAlmostEqual(tracks['right']['keys'][0][1], 0.5)
+        runtime = motion.compile_mechanism(spec, spec['axes'])
+        self.assertEqual(set(runtime['clips']['pulse']['targets']), {'left', 'right'})
+        self.assertEqual(len(motion.compile_blender_preview(spec)['clips'][0]['tracks']), 2)
+        duplicate = dict(spec['clips'][0], tracks=[dict(spec['clips'][0]['tracks'][0],
+                                                       targets=['left', 'left'])])
+        with self.assertRaisesRegex(ValueError, 'unique list'):
+            motion.compile_motion(dict(spec, clips=[duplicate]))
+        mismatched = dict(spec['clips'][0], tracks=[dict(spec['clips'][0]['tracks'][0],
+                                                         phase_offsets_rad=[0])])
+        with self.assertRaisesRegex(ValueError, 'one finite number per target'):
+            motion.compile_motion(dict(spec, clips=[mismatched]))
+
     def test_sine_generator_rejects_discontinuous_or_invalid_sampling(self):
         def make(loop=True, cycles=1, samples=5, amplitude=0.2):
             return {'version': 1, 'asset': 'test', 'bindings': {'root': 'root'},

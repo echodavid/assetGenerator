@@ -46,9 +46,12 @@
   },
   "$defs": {
     "track": {
-      "type": "object", "required": ["target", "type"],
+      "type": "object", "required": ["type"],
       "properties": {
         "target": {"type": "string", "minLength": 1},
+        "targets": {"type": "array", "minItems": 1, "maxItems": 512, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "phase_offsets_rad": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "number"}},
+        "amplitude_scales": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "number"}},
         "type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_yaw", "path_follow", "effect_state"]},
         "points": {"type": "array", "minItems": 2, "maxItems": 128, "items": {"$ref": "#/$defs/vector3"}},
         "forward_axis": {"enum": ["+X", "-X", "+Y", "-Y"], "default": "+X", "description": "Positive Blender-local horizontal heading axis of the root model at its rest pose."},
@@ -70,6 +73,9 @@
       },
       "additionalProperties": false,
       "allOf": [
+        {"oneOf": [{"required": ["target"], "not": {"required": ["targets"]}}, {"required": ["targets"], "not": {"required": ["target"]}}]},
+        {"if": {"required": ["target"]}, "then": {"not": {"anyOf": [{"required": ["phase_offsets_rad"]}, {"required": ["amplitude_scales"]}]}}},
+        {"if": {"required": ["targets"]}, "then": {"required": ["generator"], "properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_yaw"]}}, "not": {"anyOf": [{"required": ["target"]}, {"required": ["keys"]}, {"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["max_keys"]}]}}},
         {"if": {"properties": {"type": {"const": "path_follow"}}, "required": ["type"]}, "then": {"required": ["points"], "not": {"anyOf": [{"required": ["keys"]}, {"required": ["generator"]}, {"required": ["interpolation"]}, {"required": ["blend"]}, {"properties": {"priority": {"not": {"const": 0}}}, "required": ["priority"]}]}}},
         {"if": {"properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_yaw"]}}, "required": ["type"]}, "then": {"oneOf": [{"required": ["keys"], "not": {"required": ["generator"]}}, {"required": ["generator"], "not": {"required": ["keys"]}}], "not": {"anyOf": [{"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["max_keys"]}]}}},
         {"if": {"properties": {"type": {"const": "effect_state"}}, "required": ["type"]}, "then": {"required": ["keys"], "not": {"anyOf": [{"required": ["generator"]}, {"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["max_keys"]}]}}},
