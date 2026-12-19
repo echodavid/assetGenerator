@@ -525,7 +525,7 @@ class MetadataTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'par de partes'):
                 studio.check_metadata(asset)
 
-    def test_root_motion_delta_expectation_can_scale_with_asset_parameter(self):
+    def test_motion_expectations_scale_with_asset_parameters(self):
         with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
             asset = Path(temp) / 'project' / 'assets' / 'rig'
             asset.mkdir(parents=True)
@@ -540,9 +540,21 @@ class MetadataTest(unittest.TestCase):
                 'dimensions_m': [0.68, 0.31, 1.68],
                 'dimensions_scale': {'parameter': 'height_studs', 'reference_value': 6},
                 'fbx_clips': [clip],
+                'motion_check': {'joints': ['knee'], 'frames': [1, 2], 'contacts': [{
+                    'object': 'foot_contact', 'frames': [1, 2],
+                    'surface_point': [0.4, -0.2, 0.3],
+                    'surface_point_scale': {'parameter': 'height_studs', 'reference_value': 6},
+                    'surface_normal': [0, 0, 1], 'position_tolerance': 0.01,
+                    'surface_tolerance': 0.01,
+                }]},
             })
             target.write_text(json.dumps(metadata))
             self.assertEqual(studio.check_metadata(asset)['fbx_clips'][0], clip)
+            invalid = json.loads(json.dumps(metadata))
+            invalid['motion_check']['contacts'][0]['surface_point_scale']['parameter'] = 'missing'
+            target.write_text(json.dumps(invalid))
+            with self.assertRaisesRegex(ValueError, 'surface_point_scale'):
+                studio.check_metadata(asset)
             metadata['parameters'] = {}
             target.write_text(json.dumps(metadata))
             with self.assertRaisesRegex(ValueError, 'parameters.height_studs'):

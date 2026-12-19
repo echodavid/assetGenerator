@@ -2380,7 +2380,15 @@ if command == 'validate':
         for contact in motion.get('contacts', []):
             obj = bpy.data.objects.get(contact['object'])
             if obj is not None:
-                contacts.append({**contact, 'object': obj})
+                resolved_contact = {**contact, 'object': obj}
+                point_scale = resolved_contact.pop('surface_point_scale', None)
+                if point_scale is not None:
+                    parameters = metadata.get('parameters', {})
+                    parameter = point_scale['parameter']
+                    resolved_contact['surface_point'] = [
+                        component * parameters[parameter] / point_scale['reference_value']
+                        for component in contact['surface_point']]
+                contacts.append(resolved_contact)
         if (any(item is None for item in joints) or
                 any(first is None or second is None for first, second in anchors) or
                 len(contacts) != len(motion.get('contacts', []))):

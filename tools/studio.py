@@ -1455,6 +1455,19 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
                 not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0):
             raise ValueError('dimensions_scale requiere dimensions_m y parameters.{} y reference_value positivos'.format(
                 parameter))
+    motion_check = data.get('motion_check', {})
+    for contact in motion_check.get('contacts', []):
+        point_scale = contact.get('surface_point_scale')
+        if point_scale is not None:
+            parameter = point_scale['parameter']
+            reference = point_scale['reference_value']
+            value = data.get('parameters', {}).get(parameter)
+            if (isinstance(reference, bool) or not isinstance(reference, (int, float)) or
+                    not math.isfinite(reference) or reference <= 0 or
+                    isinstance(value, bool) or not isinstance(value, (int, float)) or
+                    not math.isfinite(value) or value <= 0):
+                raise ValueError('motion_check contact surface_point_scale requiere parameters.{} y reference_value positivos'.format(
+                    parameter))
     if data.get('fbx_apply_scale', 'FBX_SCALE_NONE') not in ('FBX_SCALE_NONE', 'FBX_SCALE_UNITS', 'FBX_SCALE_CUSTOM', 'FBX_SCALE_ALL'):
         raise ValueError('fbx_apply_scale no es un valor válido de Blender')
     if not isinstance(data.get('fbx_bake_animation', False), bool):

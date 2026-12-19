@@ -1475,3 +1475,9 @@
 
 
 - Tras incorporar `dimensions_scale` y `root_motion_delta_scale`, regeneré puerta, pabellón y medusa porque sus fingerprints de pipeline quedaron stale. Los cuatro fixtures V4 (puerta, biped 6 studs, pabellón y medusa) terminan con build/validate/render/export y revisión visual `current` en Blender 5.2.2. El biped también pasó separado a 8 studs. Roblox Studio sigue sin instancia conectada.
+
+
+- V4 Fase 2 — contactos efectivos: conecté `left_foot_contact` y `right_foot_contact` al `motion_check`. El gate valida tres tramos de stance frame a frame y a medio frame, contra su superficie world-space, midiendo drift tangencial y error de apoyo; tolerancia 0.01. Blender 5.2.2 da en 6 studs drift máximo 0.000057 y error máximo 0.000496, sin fallos. Añadí escala paramétrica para los puntos de apoyo y repetí `quality` a 8 studs: los tres contactos, dimensions y cinco round-trips FBX pasan sin warnings. Restaurado el asset a 6 studs con build/validate/render/export actuales. Studio aún no está conectado.
+
+
+- Tras habilitar validación de apoyo escalada para el bípedo, regeneré y revisé puerta, pabellón y medusa para actualizar fingerprints. Los cuatro fixtures principales vuelven a tener build/validate/render/export y revisión visual `current`; Studio continúa sin conexión y no se adjudica playback real.

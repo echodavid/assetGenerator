@@ -8,38 +8,6 @@
     "render": "pass",
     "export": "pass"
   },
-  "dimensions_m": {
-    "status": "pass",
-    "target": [
-      0.9066666666666667,
-      0.41333333333333333,
-      2.2399999999999998
-    ],
-    "observed": [
-      0.9034666061401369,
-      0.41066625833511355,
-      2.2288000628352167
-    ],
-    "tolerance_ratio": 0.05
-  },
-  "motion": {
-    "status": "pass",
-    "joint_space": "local",
-    "require_all_joints_move": true,
-    "joint_motion_failures": [],
-    "contact_failures": []
-  },
-  "exported_fbx_clips": [
-    "walk",
-    "run",
-    "idle",
-    "look",
-    "look-at"
-  ],
-  "root_motion_expectation": "height_studs-scaled and round-trip checked",
-  "runtime_turn": "Luau root-yaw; not an FBX clip",
-  "verification_scope": "Blender 5.2.2 preview/export only; Roblox Studio playback not verified",
-  "warnings": [],
   "dimension_check": {
     "status": "pass",
     "target_m": [
@@ -68,5 +36,91 @@
       "Y",
       "Z"
     ]
-  }
+  },
+  "motion": {
+    "status": "pass",
+    "joint_space": "local",
+    "require_all_joints_move": true,
+    "joint_motion_failures": [],
+    "contacts": [
+      {
+        "object": "left_foot_contact",
+        "frames": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          5.5,
+          6.0,
+          6.5,
+          7.0,
+          7.5,
+          8.0,
+          8.5,
+          9.0,
+          9.5,
+          10.0,
+          10.5,
+          11.0,
+          11.5,
+          12.0,
+          12.5,
+          13.0,
+          13.5,
+          14.0,
+          14.5,
+          15.0
+        ],
+        "max_tangential_drift": 7.680059924900835e-05,
+        "max_surface_error": 0.0006620287895202637,
+        "position_tolerance": 0.01,
+        "surface_tolerance": 0.01
+      },
+      {
+        "object": "right_foot_contact",
+        "frames": [
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0
+        ],
+        "max_tangential_drift": 5.535036275309466e-05,
+        "max_surface_error": 0.0006532073020935059,
+        "position_tolerance": 0.01,
+        "surface_tolerance": 0.01
+      },
+      {
+        "object": "right_foot_contact",
+        "frames": [
+          13.0,
+          13.5,
+          14.0,
+          14.5,
+          15.0
+        ],
+        "max_tangential_drift": 4.709144166732712e-06,
+        "max_surface_error": 0.0006579756736755371,
+        "position_tolerance": 0.01,
+        "surface_tolerance": 0.01
+      }
+    ],
+    "contact_failures": []
+  },
+  "warnings": [],
+  "exported_fbx_clips": [
+    "walk",
+    "run",
+    "idle",
+    "look",
+    "look-at"
+  ],
+  "root_motion_expected_scale": "height_studs / 6",
+  "runtime_turn": "Luau root-yaw; not an FBX clip",
+  "verification_scope": "Blender 5.2.2 preview/export only; Roblox Studio playback not verified"
 }

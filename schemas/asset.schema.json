@@ -691,6 +691,15 @@
                   "type": "number"
                 }
               },
+              "surface_point_scale": {
+                "type": "object",
+                "required": ["parameter", "reference_value"],
+                "properties": {
+                  "parameter": {"type": "string", "minLength": 1},
+                  "reference_value": {"type": "number", "exclusiveMinimum": 0}
+                },
+                "additionalProperties": false
+              },
               "surface_normal": {
                 "type": "array",
                 "minItems": 3,
