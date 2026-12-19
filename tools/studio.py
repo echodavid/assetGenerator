@@ -81,7 +81,8 @@ def operation_outputs(directory, operation):
         if metadata.get('roblox_joints') or has_roblox_root or metadata.get('collision_meshes'):
             outputs.append('exports/roblox-assembly.luau')
         if metadata.get('mechanism_motion') is not None:
-            outputs.extend(('exports/motion-runtime.luau', 'exports/motion-runtime.json'))
+            outputs.extend(('exports/motion-runtime.luau', 'exports/motion-runtime.json',
+                            'exports/motion-runtime-config.luau'))
         if metadata.get('destruction_motion') is not None:
             outputs.extend(('exports/destruction-runtime.luau', 'exports/destruction-runtime.json'))
         if metadata.get('physical_release') is not None:
@@ -1965,8 +1966,11 @@ def execute_operation(directory, operation):
                     raise RuntimeError('El manifest omite el runtime de mecanismos declarado')
                 module_name = mechanism_record.get('module')
                 config_name = mechanism_record.get('configuration')
+                config_module_name = mechanism_record.get('configuration_module')
                 if (module_name != 'motion-runtime.luau' or config_name != 'motion-runtime.json' or
-                        not (stage / module_name).is_file() or not (stage / config_name).is_file()):
+                        config_module_name != 'motion-runtime-config.luau' or
+                        not (stage / module_name).is_file() or not (stage / config_name).is_file() or
+                        not (stage / config_module_name).is_file()):
                     raise RuntimeError('El runtime de mecanismos del manifest no existe en el paquete staged')
                 runtime_config = json.loads((stage / config_name).read_text())
                 expected_runtime = copy.deepcopy(declared_mechanism)
@@ -2005,6 +2009,7 @@ def execute_operation(directory, operation):
                 expected_motion_record = {
                     'module': module_name,
                     'configuration': config_name,
+                    'configuration_module': config_module_name,
                     'backend': 'luau_mechanism_runtime',
                     'root_part': assembly_root if runtime_config.get('roots') else None,
                     'coordinate_conversion': expected_conversion,

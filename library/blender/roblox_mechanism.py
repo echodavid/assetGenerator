@@ -1,4 +1,5 @@
 """Generate a reusable local Motor6D mechanism controller for Roblox."""
+import json
 from pathlib import Path
 
 
@@ -444,6 +445,26 @@ function Runtime.bind(model, config, options)
 end
 return Runtime
 '''
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(source, encoding='utf-8')
+
+
+def generate_mechanism_config(config, output_path):
+    """Write an importable Luau config module backed by the canonical JSON sidecar."""
+    if not isinstance(config, dict):
+        raise ValueError('mechanism runtime config must be an object')
+    payload = json.dumps(config, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    level = ''
+    closing = ']' + level + ']'
+    while closing in payload:
+        level += '='
+        closing = ']' + level + ']'
+    opening = '[' + level + '['
+    source = ('-- Generated mechanism config; edit the MotionSpec source instead.\n'
+              'local HttpService = game:GetService("HttpService")\n'
+              'local payload = ' + opening + payload + closing + '\n'
+              'return HttpService:JSONDecode(payload)\n')
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(source, encoding='utf-8')

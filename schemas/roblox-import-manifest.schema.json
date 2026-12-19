@@ -1343,11 +1343,12 @@
     },
     "mechanism_motion": {
       "type": ["object", "null"],
-      "required": ["module", "configuration", "backend", "root_part",
+      "required": ["module", "configuration", "configuration_module", "backend", "root_part",
                    "coordinate_conversion", "clips", "status"],
       "properties": {
         "module": {"const": "motion-runtime.luau"},
         "configuration": {"const": "motion-runtime.json"},
+        "configuration_module": {"const": "motion-runtime-config.luau"},
         "backend": {"const": "luau_mechanism_runtime"},
         "root_part": {"type": ["string", "null"]},
         "coordinate_conversion": {

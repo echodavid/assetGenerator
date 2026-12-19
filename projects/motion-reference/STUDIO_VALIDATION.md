@@ -4,14 +4,24 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 
 ## Orden común
 
-1. Importa el modelo usando `roblox-import-manifest.json` y conserva nombres/atributos `AssetGeneratorJointId`, `AssetGeneratorEffectId` y `AssetGeneratorHostId`.
+1. Importa el modelo usando `roblox-import-manifest.json` y conserva nombres/atributos `AssetGeneratorJointId`, `AssetGeneratorEffectId` y `AssetGeneratorHostId`. Añade los `.luau` como ModuleScripts conservando sus nombres.
 2. Reproduce los controladores desde el servidor cuando cambien estado, joints o colisiones de gameplay. Comprueba que el runtime y `Animator` no escriban el mismo joint.
 3. Ejecuta las comprobaciones por asset y guarda captura/log; marca cada resultado `pass`, `fail` o `not_run`.
 
 ## Puerta industrial
 
-- Ejecuta `roblox-assembly.luau` antes de vincular `motion-runtime.luau`; aplica `roblox-effects.luau` antes de `Runtime.bind`.
-- Carga `motion-runtime.json`, enlaza el Motor6D `door-hinge` y la luz `ag-3ad5cbcec127af811baa0282::door_warning`.
+- En un Script de servidor, ejecuta ensamblaje y efectos antes del binding; el módulo de configuración ya decodifica el JSON exportado:
+
+  ```lua
+  local package = script.Parent
+  require(package["roblox-assembly"]).apply(model)
+  require(package["roblox-effects"]).apply(model)
+  local config = require(package["motion-runtime-config"])
+  local motion = require(package["motion-runtime"]).bind(model, config)
+  motion:Play("open")
+  ```
+
+- Confirma que el binding resuelve el Motor6D `door-hinge` y la luz `ag-3ad5cbcec127af811baa0282::door_warning`.
 - Reproduce `open` → `close` al menos dos veces; invierte `open` a mitad de recorrido con `close` y confirma que continúa desde el ángulo actual.
 - Con la hoja cerrada, reproduce `warning-cycle` durante cinco ciclos y confirma la oscilación simétrica de ±0.02 rad y los cuatro pulsos de luz por ciclo; detén y reinicia para comprobar una ejecución por ocurrencia.
 - Alterna `SetMasterEnabled(false/true)` mientras la luz está solicitada ON y mientras está OFF. Al restaurar el master, conserva la solicitud lógica previa.

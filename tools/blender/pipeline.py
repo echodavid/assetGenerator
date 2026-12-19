@@ -36,7 +36,7 @@ from front_view import build_view_directions
 from roblox_effects import export_roblox_effects
 from roblox_assembly import generate_roblox_assembly
 from roblox_animation import generate_animation_player
-from roblox_mechanism import generate_mechanism_runtime
+from roblox_mechanism import generate_mechanism_config, generate_mechanism_runtime
 from roblox_destruction import (generate_destruction_runtime, validate_destruction_spec,
                                 generate_physical_release_runtime, validate_physical_release_spec,
                                 generate_hybrid_destruction_runtime)
@@ -4063,8 +4063,10 @@ elif command == 'export':
                               -float(y) * export_scale]
         (output / 'motion-runtime.json').write_text(json.dumps(
             runtime_mechanism, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+        generate_mechanism_config(runtime_mechanism, output / 'motion-runtime-config.luau')
     else:
-        for filename in ('motion-runtime.luau', 'motion-runtime.json'):
+        for filename in ('motion-runtime.luau', 'motion-runtime.json',
+                         'motion-runtime-config.luau'):
             stale = output / filename
             if stale.is_file():
                 stale.unlink()
@@ -4361,7 +4363,8 @@ elif command == 'export':
     if assembly_script:
         required_package_files.add(assembly_script)
     if mechanism is not None:
-        required_package_files.update(('motion-runtime.luau', 'motion-runtime.json'))
+        required_package_files.update(('motion-runtime.luau', 'motion-runtime.json',
+                                       'motion-runtime-config.luau'))
     if destruction is not None:
         required_package_files.update(('destruction-runtime.luau', 'destruction-runtime.json'))
     if physical_release is not None:
@@ -4593,7 +4596,7 @@ elif command == 'export':
                         'Verify rig playback, material appearance, physics and target device budget.']
     if mechanism is not None:
         studio_checklist.append(
-            'Apply roblox-assembly.luau before binding motion-runtime.luau; play, interrupt, reset and destroy each mechanism clip, checking local root translation and effect state.')
+            'Apply roblox-assembly.luau and roblox-effects.luau, require motion-runtime-config.luau, then bind motion-runtime.luau; play, interrupt, reset and destroy each clip.')
     glb_morph_targets = sum(mesh.get('morph_targets', 0) for mesh in glb_report['meshes'])
     glb_animation_channels = sum(animation.get('channel_count', 0)
                                  for animation in glb_report.get('animations', []))
@@ -4714,6 +4717,7 @@ elif command == 'export':
         mechanism_motion_manifest = {
             'module': 'motion-runtime.luau',
             'configuration': 'motion-runtime.json',
+            'configuration_module': 'motion-runtime-config.luau',
             'backend': 'luau_mechanism_runtime',
             'root_part': root_part if mechanism.get('roots') else None,
             'coordinate_conversion': ({
