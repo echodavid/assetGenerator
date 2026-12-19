@@ -1,6 +1,6 @@
 # Portón industrial corredizo de dos hojas
 
-Portón de 3.64 m de vano con dos hojas, guía superior y bastidor fijo. Las hojas usan dos `Motor6D` de tipo `joint_displacement`, ambos sobre X local, y un solo track de grupo deriva los desplazamientos opuestos con `value_scales: [-1, 1]`. El perfil trapezoidal acelera, mantiene velocidad central y frena; `open` retrae 1.8 m por hoja y `close` vuelve a cero. El runtime conserva las curvas y estados, y el mismo MotionSpec hornea preview Blender y clips FBX.
+Portón de 3.64 m de vano con dos hojas, guía superior y bastidor fijo. Las hojas usan dos `Motor6D` de tipo `joint_displacement`, ambos sobre X local, y un solo track de grupo deriva los desplazamientos opuestos con `value_scales: [-1, 1]`. El perfil trapezoidal acelera, mantiene velocidad central y frena; `open` retrae 1.8 m (6.43 studs) por hoja y `close` vuelve a cero. Los límites locales restringen la hoja izquierda a `[-6.43, 0]` studs y la derecha a `[0, 6.43]`. El runtime conserva las curvas y estados, y el mismo MotionSpec hornea preview Blender y clips FBX.
 
 ## Regenerar
 

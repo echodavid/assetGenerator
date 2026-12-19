@@ -9,6 +9,10 @@
     "left": "x",
     "right": "x"
   },
+  "joint_limits": {
+    "left": {"min": -6.428571428571429, "max": 0},
+    "right": {"min": 0, "max": 6.428571428571429}
+  },
   "preview_bindings": {
     "left": "left_slider_pivot",
     "right": "right_slider_pivot"
@@ -27,7 +31,7 @@
           "generator": {
             "type": "transition",
             "start_value": 0,
-            "end_value": 1.8,
+            "end_value": 6.428571428571429,
             "easing": "trapezoid",
             "accel_fraction": 0.18,
             "samples": 49
@@ -50,7 +54,7 @@
           "value_scales": [-1, 1],
           "generator": {
             "type": "transition",
-            "start_value": 1.8,
+            "start_value": 6.428571428571429,
             "end_value": 0,
             "easing": "trapezoid",
             "accel_fraction": 0.18,

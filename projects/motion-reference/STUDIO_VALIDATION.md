@@ -121,4 +121,4 @@ Por cada asset registra `pass/fail/not_run`, build de Studio, evidencia PNG/vide
   motion:Destroy()
   ```
 
-- Confirma desde servidor y cliente que ambos `Motor6D` se resuelven (`left-prismatic`, `right-prismatic`), la hoja izquierda viaja hacia −X y la derecha hacia +X, el vano queda despejado, el cierre vuelve a cero y el perfil acelera/frena sin salto. Añade pruebas de interrupción, `Pause`/`Resume`, `Reset` y cleanup; guarda video/capturas por clip y anota versión de Studio. Blender ha comprobado BVH en 49 poses por clip, pero eso no sustituye colisión ni playback real del motor.
+- Confirma desde servidor y cliente que ambos `Motor6D` se resuelven (`left-prismatic`, `right-prismatic`), la hoja izquierda viaja −6.43 studs y la derecha +6.43 studs (1.8 m por hoja), el vano queda despejado, el cierre vuelve a cero y el perfil acelera/frena sin salto. Añade pruebas de interrupción, `Pause`/`Resume`, `Reset` y cleanup; guarda video/capturas por clip y anota versión de Studio. Blender ha comprobado BVH en 49 poses por clip, pero eso no sustituye colisión ni playback real del motor.
