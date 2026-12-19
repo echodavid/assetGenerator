@@ -1472,3 +1472,6 @@
 
 
 - V4 Fase 2 — retarget/escala del bípedo: la exportación de 8 studs descubrió que `walk`/`run` escalan la zancada pero el expected `root_motion_delta` y `dimensions_m` permanecían estáticos. Añadí expectativas paramétricas (`root_motion_delta_scale`, `dimensions_scale`) validadas contra `parameters`; el gate conserva las tolerancias originales y calcula el target por escala. La variante 8 studs ahora pasa build/validate/render/export en Blender 5.2.2 con dimensiones dentro del 5% y round-trip FBX de cinco clips; `turn` continúa por runtime root-yaw. Guardé PNG y reporte JSON de la variante, restauré el fixture principal a 6 studs y regeneré sus exports actuales. Prueba focal CLI pasa; Studio sigue pendiente.
+
+
+- Tras incorporar `dimensions_scale` y `root_motion_delta_scale`, regeneré puerta, pabellón y medusa porque sus fingerprints de pipeline quedaron stale. Los cuatro fixtures V4 (puerta, biped 6 studs, pabellón y medusa) terminan con build/validate/render/export y revisión visual `current` en Blender 5.2.2. El biped también pasó separado a 8 studs. Roblox Studio sigue sin instancia conectada.
