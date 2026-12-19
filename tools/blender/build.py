@@ -65,6 +65,8 @@ if motion_source is not None:
             if obj is None:
                 raise ValueError('preview_bindings refiere objeto Blender ausente: ' + object_name)
             original_mode = obj.rotation_mode
+            has_rotation_tracks = any(track['type'] in ('joint_angle', 'root_yaw')
+                                      for track in tracks)
             obj.rotation_mode = 'XYZ'
             obj.animation_data_create()
             original_action = obj.animation_data.action
@@ -129,7 +131,13 @@ if motion_source is not None:
                             for fcurve in channelbag.fcurves:
                                 for point in fcurve.keyframe_points:
                                     point.interpolation = 'LINEAR'
-            obj.rotation_mode = original_mode
+            # These actions contain rotation_euler F-curves. Keep the object's
+            # mode aligned with those curves so Blender evaluates the preview
+            # after this build is saved (restoring QUATERNION/AXIS_ANGLE makes
+            # the generated Euler curves inert). Switching modes preserves
+            # the base orientation; translation-only previews retain the mode.
+            if not has_rotation_tracks:
+                obj.rotation_mode = original_mode
             obj.animation_data.action = original_action
             if original_action is not None and hasattr(obj.animation_data, 'action_slot'):
                 obj.animation_data.action_slot = original_slot
