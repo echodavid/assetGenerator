@@ -11,6 +11,15 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 
 ## Puerta industrial
 
+- Antes de importar, sincroniza preview y paquete Roblox con el árbol actual:
+
+  ```bash
+  python3 tools/studio.py animate industrial-door --project motion-reference --spec projects/motion-reference/assets/industrial-door/motion.json
+  python3 tools/studio.py quality industrial-door --project motion-reference --target roblox --force-target
+  ```
+
+  El primer comando compila MotionSpec; `quality` reconstruye Blender, previews y exports. No pruebes `exports/` antiguos si el segundo comando aún no se ha ejecutado.
+
 - En un Script de servidor, ejecuta ensamblaje y efectos antes del binding; el módulo de configuración ya decodifica el JSON exportado:
 
   ```lua
