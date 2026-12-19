@@ -7,6 +7,7 @@
 - `tests/test_motion.py` pasa 19/19, la MotionSpec del engrane valida contra Draft 2020-12 y `py_compile` pasa. PNG/MP4/H.264 de 24 fps/97 frames y contacto de modelo están en `projects/motion-reference/evidence/` y enlazados desde README.
 - El render identifica el sentido y la relación; los cojinetes siguen siendo blockout. Studio playback/import del mecanismo queda pendiente de Luna; manifests mantienen `pending_studio_verification`. Esta entrega avanza el generador, no certifica una mecánica física con contacto real.
 - Ejecuté la regresión Blender local/world existente `test_motion_joint_check_ignores_rotation_inherited_from_root` (1/1); confirma que el movimiento heredado del root no cuenta como excursión local de la articulación. Recompilé también `mechanical-jellyfish`: build/validate/render/export y revisión visual `current`, con los tres MP4 y la hoja PNG sincronizados. Las referencias puerta, bípedo, pabellón y rotor tienen fingerprint `stale` tras cambiar el módulo MotionSpec y quedan pendientes de regeneración antes de volver a marcarlas vigentes.
+- Smoke estático V3 en Blender 5.2.2 (`python3 tools/studio.py smoke`) pasó doctor, build, validate, render, export, GLB/FBX round-trip e inspección; el manifest queda preparado y pendiente de Studio. Reporte local: `blender-smoke-reports/20261219T082327-42743c82.json`; la matriz no se modificó porque ya estaba `verified_current_tree`.
 
 ## Fase 1 V3 — tres rigs locales con export y evidencia — 18 de diciembre de 2026
 
