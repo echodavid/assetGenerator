@@ -11,4 +11,4 @@ python3 tools/studio.py animate mine-blockout --project abyss-reference --spec p
 python3 tools/studio.py quality mine-blockout --project abyss-reference --target roblox --force-target
 ```
 
-El playback, la colisión y la navegación siguen pendientes de Roblox Studio; los previews son de Blender.
+El playback y las colisiones siguen pendientes de Roblox Studio. No se ha certificado el recorrido completo ni la llegada a la cámara: las vistas de Blender solo presentan composición, no simulan colisiones de personaje. El preview de la puerta sí se renderiza desde el MotionSpec actual; el controlador Roblox aún necesita la prueba manual consolidada descrita en el README del asset.
