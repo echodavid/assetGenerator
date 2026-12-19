@@ -132,6 +132,34 @@ class MotionSpecTest(unittest.TestCase):
         self.assertIn('options.onMarker == nil or type(options.onMarker) == "function"', source)
         self.assertEqual(source.count('task.spawn(onMarker, event.name, clipName, event)'), 2)
 
+    def test_rigid_gait_retarget_scales_relevant_distances_and_preserves_timing(self):
+        source = {'version': 1, 'root': 'root-6', 'start_frame': 1,
+                  'period_frames': 24, 'duty_factor': 0.62,
+                  'stride': [0.8, 0, 0.1], 'lift_height': 0.2,
+                  'tolerance': 0.0001,
+                  'limbs': [{'role': 'left', 'joints': ['left-knee'],
+                             'segments': ['left-foot'], 'phase': 0.0,
+                             'pole': [0, -1, 0]},
+                            {'role': 'right', 'joints': ['right-knee'],
+                             'segments': ['right-foot'], 'phase': 0.5}]}
+        target = {'left': {'joints': ['L-hip', 'L-knee'], 'segments': ['L-upper', 'L-foot'],
+                           'pole': [0, -1, 0]},
+                  'right': {'joints': ['R-hip', 'R-knee'], 'segments': ['R-upper', 'R-foot']}}
+        result = motion.retarget_rigid_gait(source, 'root-8', target, 3.0, 4.0)
+        self.assertEqual(result['root'], 'root-8')
+        self.assertEqual(result['stride'], [0.8 * 4 / 3, 0.0, 0.1 * 4 / 3])
+        self.assertAlmostEqual(result['lift_height'], 0.2 * 4 / 3)
+        self.assertAlmostEqual(result['tolerance'], 0.0001 * 4 / 3)
+        self.assertEqual(result['period_frames'], source['period_frames'])
+        self.assertEqual(result['duty_factor'], source['duty_factor'])
+        self.assertEqual([limb['phase'] for limb in result['limbs']], [0.0, 0.5])
+        self.assertEqual(result['limbs'][0]['pole'], [0, -1, 0])
+        with self.assertRaisesRegex(ValueError, 'target chains'):
+            motion.retarget_rigid_gait(source, 'L-knee', target, 3.0, 4.0)
+        oversized = dict(source, stride=[1e308, 0, 0])
+        with self.assertRaisesRegex(ValueError, 'scaled gait distances'):
+            motion.retarget_rigid_gait(oversized, 'root-8', target, 1.0, 2.0)
+
     def test_rejects_unsupported_event_without_partial_runtime(self):
         with self.assertRaisesRegex(ValueError, 'unsupported event type'):
             motion.compile_mechanism({

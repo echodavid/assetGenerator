@@ -427,7 +427,9 @@ def retarget_rigid_gait(spec, target_root, target_limbs, source_leg_length, targ
     if not 0.1 <= ratio <= 10:
         raise ValueError('leg length ratio exceeds retargeting budget')
     roles = [limb.get('role') for limb in spec['limbs'] if isinstance(limb, dict)]
-    if len(roles) != len(spec['limbs']) or len(roles) != len(set(roles)) or set(roles) != set(target_limbs):
+    if (len(roles) != len(spec['limbs']) or
+            any(not isinstance(role, str) or not role.strip() for role in roles) or
+            len(roles) != len(set(roles)) or set(roles) != set(target_limbs)):
         raise ValueError('target roles must match unique source roles')
     result = copy.deepcopy(spec)
     result['root'] = target_root
@@ -438,11 +440,16 @@ def retarget_rigid_gait(spec, target_root, target_limbs, source_leg_length, targ
         raise ValueError('lift_height must be finite and nonnegative')
     result['stride'] = [v * ratio for v in stride]
     result['lift_height'] *= ratio
+    if (any(not _number(value) for value in result['stride']) or
+            not _number(result['lift_height'])):
+        raise ValueError('scaled gait distances must remain finite')
     if 'tolerance' in result:
         if not _number(result['tolerance']) or result['tolerance'] <= 0:
             raise ValueError('tolerance must be positive and finite')
         result['tolerance'] *= ratio
-    used = set()
+        if not _number(result['tolerance']) or result['tolerance'] <= 0:
+            raise ValueError('scaled gait tolerance must remain positive and finite')
+    used = {target_root}
     for limb in result['limbs']:
         target = target_limbs[limb['role']]
         if not isinstance(target, dict) or set(target) - {'joints', 'segments', 'pole'}:

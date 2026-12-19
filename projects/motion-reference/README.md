@@ -2,6 +2,8 @@
 
 Cuatro rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. La sesión del 18 de diciembre regeneró build, validate, render y export de puerta, bípedo, pabellón y medusa; sus estados CLI quedaron `current`. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
 
+Tras el último cambio del retarget, el bípedo volvió a pasar build/validate/render/export y revisión visual; puerta, pabellón y medusa quedaron `stale` y deben regenerarse antes de importar. La lista de comandos vigente está en `STUDIO_VALIDATION.md`.
+
 Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). En Luna no había una instancia de Roblox Studio conectada, así que importación y playback siguen pendientes.
 
 MotionSpec permite varios targets semánticos para el mismo `Motor6D` en ejes distintos; el runtime los compone en una transformación por junta y rechaza ejes repetidos o mezcla de rotación/desplazamiento. Esta ruta ya genera paquetes en Blender, pero necesita el smoke de Studio del checklist.
@@ -23,6 +25,8 @@ python3 tools/studio.py quality gait-biped --project motion-reference --target r
 ```
 
 Gait IK con brazos, cuello `Motor6D`, retarget de 6 a 8 studs y seis clips (`walk`, `run`, `idle`, `look`, `look-at`, `turn`). Blender 5.2.2 pasó validación y round-trip de los clips; el `turn` usa `root_yaw` runtime. Es un blockout rígido, no un rig R15 de producción. Studio playback y retarget importado pendientes. Consulta el [README del asset](assets/gait-biped/README.md).
+
+La variante de 8 studs tiene [reporte de calidad y contactos](assets/gait-biped/evidence/gait-8-stud-validation.json) y [hoja de movimiento](assets/gait-biped/evidence/gait-8-stud-motion-sheet.png): dimensions dentro del 5%, drift de apoyo menor que 0.00008 y error de superficie menor que 0.00067 (tolerancias 0.01). Es evidencia Blender; no valida el FBX en Roblox.
 
 ## Derrumbe híbrido
 

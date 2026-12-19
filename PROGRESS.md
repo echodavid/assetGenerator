@@ -1490,3 +1490,6 @@
 
 
 - V4 — integración concreta de markers en la puerta: MotionSpec añade `latch-release` (0.08 s) y `latch-contact` (1.05 s); el export actual los conserva en `motion-runtime.json`. Extendí `door-smoke.server.luau` para contar cada callback una sola vez en open/close y reforcé el checklist. `animate industrial-door` compila 3 clips/13 eventos; `quality` pasa en Blender 5.2.2 y el render review queda `current`. El harness está preparado pero no ejecutado en Roblox Studio.
+
+
+- V4 — retarget de marcha rígida: `retarget_rigid_gait` ahora rechaza nombres de root duplicados en las cadenas y resultados espaciales que desborden a infinito; una prueba de contrato comprueba la adaptación de distancias para 3→4 unidades, la conservación de periodo/duty/fases y el pole del destino. `tests/test_motion.py` pasa 10/10. El fixture `gait-biped` pasa build/validate/render/export y revisión visual en Blender 5.2.2; la hoja muestra walk/run/turn. Actualicé la nota de fase 3: `physical_release` y el coordinador híbrido sí están integrados en export, aunque requieren ejecución Studio para validar física. El helper comparte intención y escala espacial, no retargetea poses FBX.
