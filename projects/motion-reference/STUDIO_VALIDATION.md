@@ -23,6 +23,8 @@ python3 tools/studio.py status collapse-pavilion --project motion-reference
 
 ## Puerta industrial
 
+- Smoke ejecutable: copia `studio/door-smoke.server.luau` dentro de una carpeta en `Workspace`, junto al modelo `industrial-door` y los ModuleScripts exportados (`roblox-assembly`, `roblox-effects`, `motion-runtime-config`, `motion-runtime`). Ejecútalo desde el servidor tras regenerar exports actuales. Comprueba open/close repetidos, reversión, pausa/reanudación, stop, reset y cleanup; imprime `PASS` al finalizar. Si falla, conserva el traceback de Output. La replicación C0 se confirma aparte desde un cliente con el paso manual de abajo.
+
 - El preflight común ya compila MotionSpec antes de reconstruir puerta, bípedo y pabellón. No pruebes `exports/` históricos si la operación `export` de la puerta aún figura `stale`.
 
 - Antes de Studio, revisa `validation.json`: `motion_clearance_check.status` debe ser `pass` y cubrir `open`, `close` y `warning-cycle`, con 25 muestras por clip para `door-leaf-frame-sweep`. Si falla, inspecciona los frames reportados y corrige geometría, pivote o trayectoria; no aumentes `allowed_triangle_pairs` para ocultar un cruce. Es muestreo discreto de superficies en Blender, así que la comprobación visual y de colisiones en Studio sigue siendo necesaria.
