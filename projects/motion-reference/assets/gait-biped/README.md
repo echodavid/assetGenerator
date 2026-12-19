@@ -9,9 +9,9 @@ Parametric rigid biped demonstrating planted-foot IK gait and reusable FBX clips
 - `idle`: 1.0 s loop, 24 fps; only shoulders and neck are active, while leg joints remain still.
 - `look`: 1.0 s one-shot side glance with soft return; only the neck joint is active.
 - `look-at`: 1.17 s one-shot that aims the neck joint toward a declared world-space target and holds the pose.
-- `turn`: 1.17 s root-yaw runtime clip that rotates the complete model 180° around its vertical pivot. Blender preview comes from `motion.json`; Studio playback uses `motion-runtime:Play("turn")`, while Animator remains responsible for the five skeletal FBX clips.
+- `turn`: 1.17 s root-yaw runtime clip that rotates the complete model 180° around its vertical pivot. Blender preview comes from `motion.json`; in Studio bind `motion-runtime` with `{rootMotionOnly = true}` so it can coexist with the Animator that plays the five skeletal FBX clips. This mode never binds or writes the Motor6D channels.
 
-The export contract supports optional per-clip `active_joints`; omitted values retain the legacy requirement that every declared Motor6D has verified transform bindings. `walk`, `run`, `idle`, `look`, and `look-at` passed FBX inspection and round-trip in Blender 5.2.2; the complete six-clip package was regenerated at 6 studs. Root yaw uses a dedicated runtime route. The updated sheet and sampled GIF/MP4 cover all six clips, including `turn`.
+The export contract supports optional per-clip `active_joints`; omitted values retain the legacy requirement that every declared Motor6D has verified transform bindings. `walk`, `run`, `idle`, `look`, and `look-at` pass FBX inspection and round-trip in the current Blender 5.2.2 package; the complete six-clip package was regenerated at 6 studs. Root yaw uses a dedicated runtime route. The updated sheet and sampled GIF/MP4 cover all six clips, including `turn`.
 
 ## Regenerate
 
@@ -24,4 +24,4 @@ The current 6-stud quality/export run covers all six clips. `motion_check` sampl
 
 ## Pending
 
-Import the updated assembly and test all five skeletal clips plus `motion-runtime:Play("turn")` and `motion:Reset()` in Studio. Interaction and naturalistic human motion remain outside this fixture.
+Import the updated assembly and test all five skeletal clips plus `motion-runtime:Play("turn")` with `{rootMotionOnly = true}` and `motion:Reset()` in Studio using [`biped-turn-smoke.server.luau`](../../studio/biped-turn-smoke.server.luau). Interaction and naturalistic human motion remain outside this fixture.

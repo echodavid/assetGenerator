@@ -185,6 +185,9 @@ class MotionSpecTest(unittest.TestCase):
         self.assertEqual(source.count('task.spawn(onMarker, event.name, clipName, event)'), 2)
         self.assertIn('if event.time_s == 0 and dispatch(name, event.id or index) then', source)
         self.assertIn('elseif event.type == "state" then state = event.value', source)
+        self.assertIn('rootMotionOnly must be a boolean', source)
+        self.assertIn('if not rootMotionOnly and next(config.joints) ~= nil then', source)
+        self.assertIn('rootMotionOnly controller cannot play joint clips', source)
 
     def test_rigid_gait_retarget_scales_relevant_distances_and_preserves_timing(self):
         source = {'version': 1, 'root': 'root-6', 'start_frame': 1,

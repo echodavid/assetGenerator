@@ -83,6 +83,9 @@ function Runtime.bind(model, config, options)
     assert(options.onMarker == nil or type(options.onMarker) == "function",
         "onMarker must be a callback function")
     local onMarker = options.onMarker
+    assert(options.rootMotionOnly == nil or type(options.rootMotionOnly) == "boolean",
+        "rootMotionOnly must be a boolean")
+    local rootMotionOnly = options.rootMotionOnly == true
     assert(type(config) == "table" and type(config.joints) == "table" and
         type(config.effects) == "table" and type(config.clips) == "table" and
         (config.roots == nil or type(config.roots) == "table"),
@@ -90,7 +93,7 @@ function Runtime.bind(model, config, options)
     local jointWriteMode = options.jointWriteMode or "replicated_c0"
     assert(jointWriteMode == "transform" or jointWriteMode == "replicated_c0",
         "jointWriteMode must be transform or replicated_c0")
-    if next(config.joints) ~= nil then
+    if not rootMotionOnly and next(config.joints) ~= nil then
         for _, item in ipairs(model:GetDescendants()) do
             assert(not item:IsA("Animator"),
                 "mechanism runtime cannot write Motor6D joints controlled by an Animator")
@@ -99,45 +102,47 @@ function Runtime.bind(model, config, options)
     local joints, jointTargetsByInstance = {}, {}
     local initial, initialC0, values, roots, rootPart, rootInitial = {}, {}, {}, {}, {}, nil, nil
     local effects, effectInitial, effectRequested = {}, {}, {}
-    for target, spec in pairs(config.joints) do
-        assert(type(target) == "string" and type(spec) == "table" and
-            type(spec.id) == "string" and (spec.axis == "x" or spec.axis == "y" or spec.axis == "z") and
-            (spec.type == "joint_angle" or spec.type == "joint_displacement") and
-            (spec.axis == "x" or spec.axis == "y" or spec.axis == "z"), "invalid joint binding")
-        if spec.limits ~= nil then
-            assert(type(spec.limits) == "table" and finite(spec.limits.min) and finite(spec.limits.max) and
-                spec.limits.min <= 0 and spec.limits.max >= 0 and spec.limits.min < spec.limits.max,
-                "invalid joint limits")
-        end
-        local found
-        for _, item in ipairs(model:GetDescendants()) do
-            if item:GetAttribute("AssetGeneratorJointId") == spec.id then
-                assert(not found, "duplicate joint id: " .. spec.id)
-                found = item
+    if not rootMotionOnly then
+        for target, spec in pairs(config.joints) do
+            assert(type(target) == "string" and type(spec) == "table" and
+                type(spec.id) == "string" and (spec.axis == "x" or spec.axis == "y" or spec.axis == "z") and
+                (spec.type == "joint_angle" or spec.type == "joint_displacement") and
+                (spec.axis == "x" or spec.axis == "y" or spec.axis == "z"), "invalid joint binding")
+            if spec.limits ~= nil then
+                assert(type(spec.limits) == "table" and finite(spec.limits.min) and finite(spec.limits.max) and
+                    spec.limits.min <= 0 and spec.limits.max >= 0 and spec.limits.min < spec.limits.max,
+                    "invalid joint limits")
             end
-        end
-        assert(found and found:IsA("Motor6D"), "missing Motor6D: " .. spec.id)
-        assert(not owners[found], "joint already controlled: " .. spec.id)
-        if jointWriteMode == "replicated_c0" then
-            assert(found.Transform == CFrame.identity,
-                "replicated_c0 requires identity rest Transform: " .. spec.id)
-        end
-        local aliases = jointTargetsByInstance[found]
-        if not aliases then
-            aliases = {}
-            jointTargetsByInstance[found] = aliases
-        else
-            local firstSpec = config.joints[aliases[1]]
-            assert(firstSpec.type == spec.type,
-                "joint aliases must use the same channel type: " .. spec.id)
-            for _, alias in ipairs(aliases) do
-                assert(config.joints[alias].axis ~= spec.axis,
-                    "joint aliases cannot bind the same axis twice: " .. spec.id)
+            local found
+            for _, item in ipairs(model:GetDescendants()) do
+                if item:GetAttribute("AssetGeneratorJointId") == spec.id then
+                    assert(not found, "duplicate joint id: " .. spec.id)
+                    found = item
+                end
             end
+            assert(found and found:IsA("Motor6D"), "missing Motor6D: " .. spec.id)
+            assert(not owners[found], "joint already controlled: " .. spec.id)
+            if jointWriteMode == "replicated_c0" then
+                assert(found.Transform == CFrame.identity,
+                    "replicated_c0 requires identity rest Transform: " .. spec.id)
+            end
+            local aliases = jointTargetsByInstance[found]
+            if not aliases then
+                aliases = {}
+                jointTargetsByInstance[found] = aliases
+            else
+                local firstSpec = config.joints[aliases[1]]
+                assert(firstSpec.type == spec.type,
+                    "joint aliases must use the same channel type: " .. spec.id)
+                for _, alias in ipairs(aliases) do
+                    assert(config.joints[alias].axis ~= spec.axis,
+                        "joint aliases cannot bind the same axis twice: " .. spec.id)
+                end
+            end
+            table.insert(aliases, target)
+            joints[target], initial[target], initialC0[target], values[target] =
+                found, found.Transform, found.C0, 0
         end
-        table.insert(aliases, target)
-        joints[target], initial[target], initialC0[target], values[target] =
-            found, found.Transform, found.C0, 0
     end
     for target, spec in pairs(config.roots or {}) do
         assert(type(target) == "string" and type(spec) == "table" and type(spec.id) == "string",
@@ -396,6 +401,10 @@ function Runtime.bind(model, config, options)
         assert(type(clip) == "table" and finite(clip.duration_s) and clip.duration_s > 0 and
             type(clip.targets) == "table" and
             (clip.roots == nil or type(clip.roots) == "table"), "invalid clip")
+        if rootMotionOnly then
+            assert(next(clip.targets) == nil,
+                "rootMotionOnly controller cannot play joint clips")
+        end
         options = options or {}
         assert(type(options) == "table", "options must be a table")
         local speed = options.speed or 1
