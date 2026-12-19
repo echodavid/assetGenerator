@@ -3453,6 +3453,49 @@ for filename in ('bend.fbx', 'return.fbx'):
         self.assertTrue(any(pose.get('collapsed_edges', 0) for pose in
                             report['skinning_check']['pose_check']['poses']))
 
+    def test_motion_joint_check_ignores_rotation_inherited_from_root(self):
+        script = self.root / 'motion-local-space-check.py'
+        script.write_text('''
+import math, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[sys.argv.index('--') + 1])))
+import bpy
+from animation_validation import inspect_motion
+
+scene = bpy.context.scene
+parent = bpy.data.objects.new('root', None)
+child = bpy.data.objects.new('child_joint', None)
+scene.collection.objects.link(parent)
+scene.collection.objects.link(child)
+child.parent = parent
+for frame, angle in ((1, 0.0), (10, math.pi / 2)):
+    parent.rotation_euler.z = angle
+    parent.keyframe_insert(data_path='rotation_euler', frame=frame)
+scene.frame_set(1)
+
+inherited_local = inspect_motion([child], [1, 10], expected_rotation=0.5,
+                                 require_all_joints_move=True)
+inherited_world = inspect_motion([child], [1, 10], expected_rotation=0.5,
+                                 require_all_joints_move=True, joint_space='world')
+assert inherited_local['status'] == 'fail', inherited_local
+assert inherited_local['joint_motion_failures'] == ['child_joint'], inherited_local
+assert inherited_local['joints'][0]['max_rotation_excursion_radians'] < 1e-6, inherited_local
+assert inherited_world['status'] == 'pass', inherited_world
+
+for frame, angle in ((1, 0.0), (10, 0.75)):
+    child.rotation_euler.z = angle
+    child.keyframe_insert(data_path='rotation_euler', frame=frame)
+local_motion = inspect_motion([child], [1, 10], expected_rotation=0.5,
+                              require_all_joints_move=True)
+assert local_motion['status'] == 'pass', local_motion
+assert local_motion['joint_motion_failures'] == [], local_motion
+''')
+        result = subprocess.run(
+            [BLENDER, '--background', '--factory-startup', '--python-exit-code', '1',
+             '--python', str(script), '--', str(ROOT / 'library/blender')],
+            capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_declared_animation_check_detects_missing_motion(self):
         self.cli('new', 'animation-check', '--project', 'test')
         asset = self.root / 'projects/test/assets/animation-check'
