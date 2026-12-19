@@ -40,6 +40,7 @@ from roblox_mechanism import (generate_mechanism_config, generate_mechanism_runt
                               mechanism_clip_bindings)
 from roblox_destruction import (generate_destruction_runtime, validate_destruction_spec,
                                 generate_physical_release_runtime, validate_physical_release_spec,
+                                generate_destruction_config,
                                 generate_hybrid_destruction_runtime)
 from surface_policy import missing_surface_policy_diagnostic
 bpy.ops.wm.open_mainfile(filepath=str(asset / 'model.blend'))
@@ -4165,8 +4166,11 @@ elif command == 'export':
         generate_destruction_runtime(output / 'destruction-runtime.luau')
         (output / 'destruction-runtime.json').write_text(json.dumps(
             destruction, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+        generate_destruction_config(
+            destruction, output / 'destruction-runtime-config.luau', 'kinematic destruction')
     else:
-        for filename in ('destruction-runtime.luau', 'destruction-runtime.json'):
+        for filename in ('destruction-runtime.luau', 'destruction-runtime.json',
+                         'destruction-runtime-config.luau'):
             stale = output / filename
             if stale.is_file():
                 stale.unlink()
@@ -4181,8 +4185,11 @@ elif command == 'export':
         generate_physical_release_runtime(output / 'physical-release.luau')
         (output / 'physical-release.json').write_text(json.dumps(
             physical_release, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
+        generate_destruction_config(
+            physical_release, output / 'physical-release-config.luau', 'physical release')
     else:
-        for filename in ('physical-release.luau', 'physical-release.json'):
+        for filename in ('physical-release.luau', 'physical-release.json',
+                         'physical-release-config.luau'):
             stale = output / filename
             if stale.is_file():
                 stale.unlink()
@@ -4453,9 +4460,11 @@ elif command == 'export':
         required_package_files.update(('motion-runtime.luau', 'motion-runtime.json',
                                        'motion-runtime-config.luau'))
     if destruction is not None:
-        required_package_files.update(('destruction-runtime.luau', 'destruction-runtime.json'))
+        required_package_files.update(('destruction-runtime.luau', 'destruction-runtime.json',
+                                       'destruction-runtime-config.luau'))
     if physical_release is not None:
-        required_package_files.update(('physical-release.luau', 'physical-release.json'))
+        required_package_files.update(('physical-release.luau', 'physical-release.json',
+                                       'physical-release-config.luau'))
     if destruction is not None and physical_release is not None:
         required_package_files.add('hybrid-destruction.luau')
     required_package_files.add('environment.json')

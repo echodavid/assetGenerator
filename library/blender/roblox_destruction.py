@@ -1,5 +1,24 @@
 """Generate a bounded, deterministic kinematic fragment playback module."""
 from pathlib import Path
+import json
+
+
+def generate_destruction_config(config, output_path, label='destruction'):
+    """Write an importable Luau config module from a canonical JSON payload."""
+    payload = json.dumps(config, ensure_ascii=False, allow_nan=False,
+                         separators=(',', ':'))
+    level = ''
+    closing = ']' + level + ']'
+    while closing in payload:
+        level += '='
+        closing = ']' + level + ']'
+    source = ('-- Generated {} config; edit asset.json instead.\n'.format(label) +
+              'local HttpService = game:GetService("HttpService")\n' +
+              'local payload = [' + level + '[' + payload + ']' + level + ']\n' +
+              'return HttpService:JSONDecode(payload)\n')
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(source, encoding='utf-8')
 
 
 def generate_destruction_runtime(output_path):

@@ -99,9 +99,11 @@ def operation_outputs(directory, operation):
             outputs.extend(('exports/motion-runtime.luau', 'exports/motion-runtime.json',
                             'exports/motion-runtime-config.luau'))
         if metadata.get('destruction_motion') is not None:
-            outputs.extend(('exports/destruction-runtime.luau', 'exports/destruction-runtime.json'))
+            outputs.extend(('exports/destruction-runtime.luau', 'exports/destruction-runtime.json',
+                            'exports/destruction-runtime-config.luau'))
         if metadata.get('physical_release') is not None:
-            outputs.extend(('exports/physical-release.luau', 'exports/physical-release.json'))
+            outputs.extend(('exports/physical-release.luau', 'exports/physical-release.json',
+                            'exports/physical-release-config.luau'))
         if metadata.get('destruction_motion') is not None and metadata.get('physical_release') is not None:
             outputs.append('exports/hybrid-destruction.luau')
         if clips:

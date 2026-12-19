@@ -1,8 +1,8 @@
 # Motion reference
 
-Cuatro rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. La sesión del 18 de diciembre regeneró build, validate, render y export de puerta, bípedo, pabellón y medusa; sus estados CLI quedaron `current`. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
+Cuatro rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. El pabellón se acaba de regenerar con configs Luau para sus runtimes de destrucción; esa modificación compartida hace que puerta, bípedo y medusa aparezcan `stale` hasta regenerar sus paquetes. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
 
-Estado actual: los cuatro assets vuelven a estar `current` en build/validate/render/export y revisión visual tras regenerar puerta, pabellón y medusa; el bípedo verificó el retarget. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
+Estado actual: `collapse-pavilion` está `current` en build/validate/render/export y revisión visual; puerta, bípedo y medusa requieren regeneración. El bípedo verificó previamente el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
 
 Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). En Luna no había una instancia de Roblox Studio conectada, así que importación y playback siguen pendientes.
 
@@ -56,5 +56,5 @@ El caso multipodal `giant-spider` se mantiene en `projects/geometry-v2-demo/asse
 - `projects/geometry-v2-demo/assets/dragon/evidence/`: idle compuesto de cola y alas.
 - `projects/geometry-v2-demo/assets/serpent/evidence/`: onda de rig skinned en el clip idle.
 
-Estos ejemplos existentes pasan build/validate/render/export en Blender 5.2.2. Las vistas son previews Blender. Roblox Studio y el runtime importado siguen pendientes.
-- [`jellyfish-v4-sampled-poses.mp4`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-sampled-poses.mp4), [`GIF`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-sampled-poses.gif) y [`PNG`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-motion-sheet.png): cuatro cadenas rígidas articuladas y root flotante; Blender 5.2.2 pasó build/validate/render/export. Studio pendiente.
+Estos ejemplos pasaron previamente build/validate/render/export en Blender 5.2.2; por la actualización del módulo común de export, `status` los muestra ahora `stale` hasta regenerarlos. Las vistas son previews Blender. Roblox Studio y el runtime importado siguen pendientes.
+- [`jellyfish-v4-sampled-poses.mp4`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-sampled-poses.mp4), [`GIF`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-sampled-poses.gif) y [`PNG`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-motion-sheet.png): cuatro cadenas rígidas articuladas y root flotante; pasó build/validate/render/export antes de la actualización común y requiere regeneración. Studio pendiente.
