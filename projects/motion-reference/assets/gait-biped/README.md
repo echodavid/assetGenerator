@@ -20,7 +20,7 @@ python3 tools/studio.py animate gait-biped --project motion-reference --spec pro
 python3 tools/studio.py quality gait-biped --project motion-reference --target roblox --force-target
 ```
 
-The current 6-stud quality/export run covers all six clips. Existing evidence in [`evidence/`](evidence/) includes [`gait-retarget-comparison.png`](evidence/gait-retarget-comparison.png), pose sheets, and sampled GIF/MP4. These videos cycle sampled Blender renders; they are not continuous Roblox playback.
+The current 6-stud quality/export run covers all six clips. `dimensions_scale` and each gait clip's `root_motion_delta_scale` derive expected dimensions/displacement from `height_studs`, so changing proportions keeps the same quality contract. The 8-stud variant passed Blender 5.2.2 build/validate/render/export; see its [motion sheet](evidence/gait-8-stud-motion-sheet.png) and [validation record](evidence/gait-8-stud-validation.json). Existing evidence in [`evidence/`](evidence/) also includes [`gait-retarget-comparison.png`](evidence/gait-retarget-comparison.png), pose sheets, and sampled GIF/MP4. These videos cycle sampled Blender renders; they are not continuous Roblox playback.
 
 ## Pending
 

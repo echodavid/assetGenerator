@@ -733,6 +733,20 @@ if command == 'validate':
             raise ValueError('unit_scale_m debe ser un número positivo y finito')
         dimensions_physical = [float(value) * float(unit_scale) for value in dimensions] if dimensions else None
         target = metadata.get('dimensions_m')
+        dimensions_scale = metadata.get('dimensions_scale')
+        if dimensions_scale is not None:
+            parameters = metadata.get('parameters', {})
+            parameter = dimensions_scale.get('parameter') if isinstance(dimensions_scale, dict) else None
+            reference = dimensions_scale.get('reference_value') if isinstance(dimensions_scale, dict) else None
+            value = parameters.get(parameter) if isinstance(parameters, dict) else None
+            if (target is None or not isinstance(target, list) or len(target) != 3 or
+                    not isinstance(parameter, str) or not parameter or
+                    isinstance(reference, bool) or not isinstance(reference, (int, float)) or
+                    not math.isfinite(reference) or reference <= 0 or
+                    isinstance(value, bool) or not isinstance(value, (int, float)) or
+                    not math.isfinite(value) or value <= 0):
+                raise ValueError('dimensions_scale requiere dimensions_m y un parámetro/referencia positivos')
+            target = [component * value / reference for component in target]
         require_dimensions_match = metadata.get('require_dimensions_match', False)
         if not isinstance(require_dimensions_match, bool):
             raise ValueError('require_dimensions_match debe ser booleano')
@@ -2609,6 +2623,7 @@ elif command == 'export':
                     set(clip) - {'name', 'start', 'end', 'root_motion', 'action', 'loop',
                                  'active_joints',
                                  'root_motion_node', 'root_motion_delta',
+                                 'root_motion_delta_scale',
                                  'loop_position_tolerance', 'loop_angle_tolerance',
                                  'loop_scale_tolerance', 'root_motion_tolerance',
                                  'curve_round_trip_tolerance'}):
@@ -2651,6 +2666,18 @@ elif command == 'export':
                         not isinstance(delta, (list, tuple)) or len(delta) != 3 or
                         any(isinstance(value, bool) or not isinstance(value, (int, float)) or
                             not math.isfinite(value) for value in delta)):
+                    return False
+            delta_scale = clip.get('root_motion_delta_scale')
+            if delta_scale is not None:
+                parameters = metadata.get('parameters', {})
+                parameter = delta_scale.get('parameter') if isinstance(delta_scale, dict) else None
+                reference = delta_scale.get('reference_value') if isinstance(delta_scale, dict) else None
+                value = parameters.get(parameter) if isinstance(parameters, dict) else None
+                if (not isinstance(parameter, str) or not parameter or
+                        isinstance(reference, bool) or not isinstance(reference, (int, float)) or
+                        not math.isfinite(reference) or reference <= 0 or
+                        isinstance(value, bool) or not isinstance(value, (int, float)) or
+                        not math.isfinite(value) or value <= 0):
                     return False
             return True
         if (not isinstance(clips, list) or len(clips) > 16 or
@@ -3206,7 +3233,12 @@ elif command == 'export':
                                     'active_joints': clip.get('active_joints'),
                                     'loop': clip.get('loop', False),
                                     'root_motion_node': clip.get('root_motion_node'),
-                                    'root_motion_delta': ([component * export_scale for component in clip['root_motion_delta']]
+                                    'root_motion_delta': ([component * export_scale * (
+                                        metadata['parameters'][clip['root_motion_delta_scale']['parameter']] /
+                                        clip['root_motion_delta_scale']['reference_value'])
+                                                          for component in clip['root_motion_delta']]
+                                                          if clip.get('root_motion_delta_scale') else
+                                                          [component * export_scale for component in clip['root_motion_delta']]
                                                           if clip.get('root_motion_delta') else None),
                                     'loop_position_tolerance': clip.get('loop_position_tolerance', 0.01),
                                     'loop_angle_tolerance': clip.get('loop_angle_tolerance', 0.02),

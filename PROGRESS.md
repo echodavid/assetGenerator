@@ -1469,3 +1469,6 @@
 
 
 - V4 quality cleanup: declaré `surface_policy: solid` para las seis mallas de la medusa previamente sin clasificar (aro, núcleo, cuatro tubos estáticos). `quality mechanical-jellyfish --project geometry-v2-demo --target roblox --force-target` pasó build/validate/render/export en Blender 5.2.2 y el reporte ya no contiene warnings. Se renovó la revisión visual; Studio sigue pendiente.
+
+
+- V4 Fase 2 — retarget/escala del bípedo: la exportación de 8 studs descubrió que `walk`/`run` escalan la zancada pero el expected `root_motion_delta` y `dimensions_m` permanecían estáticos. Añadí expectativas paramétricas (`root_motion_delta_scale`, `dimensions_scale`) validadas contra `parameters`; el gate conserva las tolerancias originales y calcula el target por escala. La variante 8 studs ahora pasa build/validate/render/export en Blender 5.2.2 con dimensiones dentro del 5% y round-trip FBX de cinco clips; `turn` continúa por runtime root-yaw. Guardé PNG y reporte JSON de la variante, restauré el fixture principal a 6 studs y regeneré sus exports actuales. Prueba focal CLI pasa; Studio sigue pendiente.

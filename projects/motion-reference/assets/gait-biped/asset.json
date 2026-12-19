@@ -455,7 +455,11 @@
         "right_leg_joint_0",
         "right_leg_joint_1",
         "right_shoulder"
-      ]
+      ],
+      "root_motion_delta_scale": {
+        "parameter": "height_studs",
+        "reference_value": 6.0
+      }
     },
     {
       "name": "run",
@@ -480,7 +484,11 @@
         "right_leg_joint_0",
         "right_leg_joint_1",
         "right_shoulder"
-      ]
+      ],
+      "root_motion_delta_scale": {
+        "parameter": "height_studs",
+        "reference_value": 6.0
+      }
     },
     {
       "name": "idle",
@@ -609,6 +617,10 @@
   "dependencies": [
     "assets/gait-biped/motion.json"
   ],
+  "dimensions_scale": {
+    "parameter": "height_studs",
+    "reference_value": 6.0
+  },
   "unit_scale_m": 0.28,
   "export_scale": 1.0,
   "max_triangles": 20000,

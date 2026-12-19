@@ -46,6 +46,16 @@
         }
       ]
     },
+    "dimensions_scale": {
+      "type": "object",
+      "required": ["parameter", "reference_value"],
+      "properties": {
+        "parameter": {"type": "string", "minLength": 1},
+        "reference_value": {"type": "number", "exclusiveMinimum": 0}
+      },
+      "additionalProperties": false,
+      "description": "Escala dimensions_m por parameters[parameter] / reference_value."
+    },
     "dimension_tolerance": {
       "type": "number",
       "minimum": 0,
@@ -1312,6 +1322,16 @@
               "type": "number"
             }
           },
+          "root_motion_delta_scale": {
+            "type": "object",
+            "required": ["parameter", "reference_value"],
+            "properties": {
+              "parameter": {"type": "string", "minLength": 1},
+              "reference_value": {"type": "number", "exclusiveMinimum": 0}
+            },
+            "additionalProperties": false,
+            "description": "Escala el vector esperado de root motion por parameters[parameter] / reference_value."
+          },
           "loop_position_tolerance": {
             "type": "number",
             "minimum": 0
@@ -1356,6 +1376,19 @@
             },
             "then": {
               "required": [
+                "root_motion_node"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "root_motion_delta_scale"
+              ]
+            },
+            "then": {
+              "required": [
+                "root_motion_delta",
                 "root_motion_node"
               ]
             }

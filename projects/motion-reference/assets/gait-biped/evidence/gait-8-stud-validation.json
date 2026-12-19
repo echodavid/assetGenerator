@@ -1,10 +1,72 @@
 {
-  "status": "pass",
-  "dimensions_m": [
-    0.9066666666666667,
-    0.41333333333333333,
-    2.2399999999999998
-  ],
+  "schema_version": 1,
+  "asset": "gait-biped",
   "height_studs": 8.0,
-  "quality_status": "pass"
+  "quality": {
+    "build": "pass",
+    "validate": "pass",
+    "render": "pass",
+    "export": "pass"
+  },
+  "dimensions_m": {
+    "status": "pass",
+    "target": [
+      0.9066666666666667,
+      0.41333333333333333,
+      2.2399999999999998
+    ],
+    "observed": [
+      0.9034666061401369,
+      0.41066625833511355,
+      2.2288000628352167
+    ],
+    "tolerance_ratio": 0.05
+  },
+  "motion": {
+    "status": "pass",
+    "joint_space": "local",
+    "require_all_joints_move": true,
+    "joint_motion_failures": [],
+    "contact_failures": []
+  },
+  "exported_fbx_clips": [
+    "walk",
+    "run",
+    "idle",
+    "look",
+    "look-at"
+  ],
+  "root_motion_expectation": "height_studs-scaled and round-trip checked",
+  "runtime_turn": "Luau root-yaw; not an FBX clip",
+  "verification_scope": "Blender 5.2.2 preview/export only; Roblox Studio playback not verified",
+  "warnings": [],
+  "dimension_check": {
+    "status": "pass",
+    "target_m": [
+      0.9066666666666667,
+      0.41333333333333333,
+      2.2399999999999998
+    ],
+    "tolerance_ratio": 0.05,
+    "observed_m": [
+      0.9034666061401369,
+      0.41066625833511355,
+      2.2288000628352167
+    ],
+    "absolute_error_m": [
+      0.00320006052652988,
+      0.002667074998219776,
+      0.01119993716478307
+    ],
+    "allowed_error_m": [
+      0.04533333333333334,
+      0.020666666666666667,
+      0.11199999999999999
+    ],
+    "axes": [
+      "X",
+      "Y",
+      "Z"
+    ]
+  }
 }

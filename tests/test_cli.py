@@ -525,6 +525,29 @@ class MetadataTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'par de partes'):
                 studio.check_metadata(asset)
 
+    def test_root_motion_delta_expectation_can_scale_with_asset_parameter(self):
+        with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
+            asset = Path(temp) / 'project' / 'assets' / 'rig'
+            asset.mkdir(parents=True)
+            target = asset / 'asset.json'
+            clip = {'name': 'walk', 'start': 1, 'end': 25, 'root_motion': 'preserve',
+                    'root_motion_node': 'root', 'root_motion_delta': [0, -0.22, 0],
+                    'root_motion_delta_scale': {'parameter': 'height_studs',
+                                                'reference_value': 6}}
+            metadata = self.apply_current_profile({
+                'id': 'rig', 'project': 'project', 'target': 'roblox',
+                'parameters': {'height_studs': 8},
+                'dimensions_m': [0.68, 0.31, 1.68],
+                'dimensions_scale': {'parameter': 'height_studs', 'reference_value': 6},
+                'fbx_clips': [clip],
+            })
+            target.write_text(json.dumps(metadata))
+            self.assertEqual(studio.check_metadata(asset)['fbx_clips'][0], clip)
+            metadata['parameters'] = {}
+            target.write_text(json.dumps(metadata))
+            with self.assertRaisesRegex(ValueError, 'parameters.height_studs'):
+                studio.check_metadata(asset)
+
     def test_animation_check_rejects_invalid_frames_and_tolerances(self):
         with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
             asset = Path(temp) / 'project/assets/thing'

@@ -1444,6 +1444,17 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
     if dims is not None and (not isinstance(dims, list) or len(dims) != 3 or
             any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x <= 0 for x in dims)):
         raise ValueError('dimensions_m debe contener tres números positivos y finitos')
+    dimensions_scale = data.get('dimensions_scale')
+    if dimensions_scale is not None:
+        parameter = dimensions_scale['parameter']
+        reference = dimensions_scale['reference_value']
+        value = data.get('parameters', {}).get(parameter)
+        if (dims is None or isinstance(reference, bool) or
+                not isinstance(reference, (int, float)) or not math.isfinite(reference) or
+                reference <= 0 or isinstance(value, bool) or
+                not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0):
+            raise ValueError('dimensions_scale requiere dimensions_m y parameters.{} y reference_value positivos'.format(
+                parameter))
     if data.get('fbx_apply_scale', 'FBX_SCALE_NONE') not in ('FBX_SCALE_NONE', 'FBX_SCALE_UNITS', 'FBX_SCALE_CUSTOM', 'FBX_SCALE_ALL'):
         raise ValueError('fbx_apply_scale no es un valor válido de Blender')
     if not isinstance(data.get('fbx_bake_animation', False), bool):
@@ -1458,6 +1469,19 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
         raise ValueError('fbx_clips contiene nombres duplicados')
     if any(clip['end'] <= clip['start'] or clip['end'] - clip['start'] > 10000 for clip in clips):
         raise ValueError('Cada clip FBX requiere un rango creciente de hasta 10000 frames')
+    parameters = data.get('parameters', {})
+    for clip in clips:
+        scale = clip.get('root_motion_delta_scale')
+        if scale is not None:
+            parameter = scale['parameter']
+            reference = scale['reference_value']
+            value = parameters.get(parameter)
+            if (isinstance(reference, bool) or not isinstance(reference, (int, float)) or
+                    not math.isfinite(reference) or reference <= 0 or
+                    isinstance(value, bool) or not isinstance(value, (int, float)) or
+                    not math.isfinite(value) or value <= 0):
+                raise ValueError('fbx_clips.{}.root_motion_delta_scale requiere parameters.{} y reference_value positivos'.format(
+                    clip['name'], parameter))
     if data.get('fbx_path_mode', 'AUTO') not in ('AUTO', 'ABSOLUTE', 'RELATIVE', 'MATCH', 'STRIP', 'COPY'):
         raise ValueError('fbx_path_mode no es válido')
     if not isinstance(data.get('fbx_embed_textures', False), bool):
