@@ -8,7 +8,7 @@ Pabellón modular de 16 piezas: 12 paneles de muro con liberación cinemática y
 python3 tools/studio.py quality collapse-pavilion --project motion-reference --target roblox --force-target
 ```
 
-Blender 5.2.2 build/validate/render/export pasó. `evidence/collapse-motion-sheet.png` y `evidence/collapse-sampled-poses.gif` muestran cuatro muestras del colapso. El GIF no simula el movimiento continuo ni el release físico.
+Blender 5.2.2 build/validate/render/export pasó. `evidence/pavilion-v4-motion-sheet.png` muestra cuatro estados bakeados y `evidence/motion-preview-motion.mp4` el preview continuo de Blender. Ninguno representa el asentamiento físico de los tres fragmentos en Roblox.
 
 El runtime Luau aún no se ha ejecutado en Roblox Studio. El release físico detecta reposo con una sola conexión compartida; el coordinador actualiza `kinematic_settled` y `physical_settled` mientras el otro grupo sigue activo, termina en `settled`, y propaga `interrupted`, `reset_failed` o `controller_error`. Reset ancla, restaura pose/propiedades, limpia velocidades y borra las partículas activas. Quedan por verificar en Studio el estado importado, rutas, emisión/limpieza de polvo, colisiones/contactos, asentamiento, interrupción, reset y cleanup. El módulo físico entrega piezas al motor Roblox; no garantiza que aterricen como el preview.
 

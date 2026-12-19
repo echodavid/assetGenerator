@@ -84,6 +84,11 @@ python3 tools/studio.py status mechanical-jellyfish --project geometry-v2-demo
 - Si el clip publicado incluye `KeyframeMarker`, conecta `Player.onMarker(model, logicalId, markerName, callback)` antes de reproducirlo. Confirma que la señal llega una vez por marker y que `Player.release(model)` desconecta listeners; reserva markers para sincronía/VFX y valida la lógica de gameplay en servidor.
 - Repite el import con la variante visual de 8 studs si el flujo de retarget está disponible; confirma proporciones y root delta.
 
+## Portón corredizo de dos hojas
+
+- Empaqueta el smoke preparado con `python3 tools/package_roblox_scripts.py paired-sliding-door --project motion-reference --studio-script studio/paired-sliding-door-smoke.server.luau`. Importa `assets/paired-sliding-door/exports/model.glb` y `exports/roblox-scripts.rbxmx`; mueve `paired-sliding-door-smoke` fuera de `StudioSmoke` al mismo Model que contiene los ModuleScripts y el modelo.
+- Ejecuta un servidor local. El harness aplica `roblox-assembly`, reproduce `open` y `close`, verifica ambos Motor6D y los desplazamientos esperados (−6.43/+6.43 studs), luego inicia una nueva apertura y llama `Reset()` a mitad para comprobar restauración de ambas hojas. Debe imprimir `[AssetGenerator] paired sliding door open/close/reverse-reset smoke PASS`; anota Studio build y captura el estado abierto/cerrado. Esta comprobación no mide colisiones de avatar ni replica observada por cliente, que requieren un cliente local.
+
 ## Pabellón híbrido
 
 - Empaqueta ese harness con `python3 tools/package_roblox_scripts.py collapse-pavilion --project motion-reference --studio-script studio/pavilion-smoke.server.luau`; mueve `pavilion-smoke` de `StudioSmoke` al nivel raíz de `Workspace.AssetGeneratorPavilionSmoke`, junto al modelo `collapse-pavilion`, `roblox-effects`, `destruction-runtime`, `destruction-runtime-config`, `physical-release`, `physical-release-config` y `hybrid-destruction`. Ejecuta un servidor local. El smoke pone dos copias en paralelo, verifica binding independiente, reset a mitad de una secuencia sin parar la otra, asentamiento, pose/velocidad/Anchored restaurados y `Destroy()` idempotente; busca `dual-instance, physics, reset smoke PASS` en Output.

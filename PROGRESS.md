@@ -1,5 +1,14 @@
 # Avance
 
+## V4 — puerta y bípedo actualizados para handoff (19 de diciembre de 2026)
+
+- `industrial-door` estaba stale tras cambios compartidos. `animate --quality` regeneró `open`, `close` y `warning-cycle` en Blender 5.2.2; build/validate/render/export terminaron `pass`, revisé el motion sheet actual y `status` ahora indica build/operaciones/review `current`. Empaqueté cinco ModuleScripts y los harness server/client con Rojo 7.7.1 (`prepared_pending_studio_import`).
+- `gait-biped` tenía build/validate/render actuales y export stale. `quality --target roblox --force-target` actualizó el export y cinco clips FBX; inspeccioné el motion sheet y renové revisión visual. El harness Movement+Action se serializó con cinco ModuleScripts (`prepared_pending_studio_import`).
+- `git diff --check` pasa. El paquete valida serialización XML/hash de fuentes, no sintaxis Luau. No hay Roblox Studio conectado en esta sesión; Animator, Motor6D replicado y playback real permanecen pendientes. No toqué ni incluí cambios de `mine-blockout`.
+- Extendí la regeneración a `collapse-pavilion`, `paired-sliding-door`, `rotor-fan` y `gear-pair`: Blender 5.2.2 build/validate/render/export `pass`; revisé sus hojas (incluyendo las ocho poses del rotor y engranes) y renové las revisiones visuales. Las seis referencias de `motion-reference` vuelven a estar `current`.
+- Sincronicé hojas PNG y MP4 Blender en `assets/<caso>/evidence/` y actualicé el índice visual. El pabellón mantiene explícito que el preview bakeado no muestra el asentamiento físico Roblox.
+- Añadí smoke server-side del portón corredizo para open/close, desplazamiento opuesto de ambos Motor6D y Reset a mitad de apertura. El paquete se serializa con Rojo 7.7.1 (`prepared_pending_studio_import`). La validación cliente/colisión/replicación completa queda pendiente de Studio.
+
 ## V4 — evidencia legible para clips cíclicos (19 de diciembre de 2026)
 
 - `tools/blender/pipeline.py` muestrea ocho poses equiespaciadas de loops sin repetir el endpoint; los clips one-shot conservan inicio, cuartos, mitad y fin y el límite total sigue en 24 celdas. Esto evita el aliasing de rotores/engranes en motion sheets sin aumentar previews de video.

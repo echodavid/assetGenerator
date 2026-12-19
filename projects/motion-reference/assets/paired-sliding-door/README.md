@@ -11,4 +11,8 @@ python3 tools/studio.py status paired-sliding-door --project motion-reference
 
 Blender 5.2.2: build, validate, render y export pasan; 3 mallas, 864 triángulos, cero warnings y clearance de las dos hojas contra el bastidor aprobado en 49 muestras por clip. La hoja y los previews de [`evidence/`](evidence/) son evidencia de Blender. El runtime Luau y los FBX están generados, pero su playback en Roblox Studio sigue pendiente.
 
-Studio: importa `exports/model.glb`, añade `roblox-assembly.luau`, `motion-runtime-config.luau` y `motion-runtime.luau` como ModuleScripts; ejecuta `roblox-assembly.apply(model)`, enlaza `motion-runtime.bind(model, config, {jointWriteMode = "replicated_c0"})`, luego reproduce `open`, `close`, interrupción de `open` con `close`, `Pause`, `Resume`, `Reset` y `Destroy`. Confirma ambos `Motor6D`, el sentido opuesto, el vano libre y el estado final desde un cliente. No registres Studio como aprobado hasta guardar evidencia de esa reproducción.
+La [hoja de movimiento](evidence/paired-sliding-door-motion-sheet.png) y los MP4 `motion-preview-open/close.mp4` son evidencia Blender actual, no playback Roblox.
+
+## Studio
+
+Empaqueta el harness con `python3 tools/package_roblox_scripts.py paired-sliding-door --project motion-reference --studio-script studio/paired-sliding-door-smoke.server.luau`; importa `exports/model.glb` y `exports/roblox-scripts.rbxmx`, y mueve el Script de smoke junto al modelo y los ModuleScripts. El harness prueba open/close, ambos desplazamientos y Reset a mitad de apertura; consulta [el procedimiento y sus límites](../../STUDIO_VALIDATION.md#portón-corredizo-de-dos-hojas). Para validar también replicación y colisiones, usa dos clientes locales y verifica el vano libre. No registres Studio como aprobado hasta guardar evidencia de esa reproducción.

@@ -53,15 +53,16 @@ Doce paneles se mueven por trayectorias y tres piezas de techo se entregan a rel
 
 ## Evidencia Blender regenerada
 
-Los MP4 `motion-preview-*` renderizan cuadros consecutivos de Blender a 24 fps. Los archivos `*-sampled-poses` y GIF siguen siendo secuencias discretas de la hoja de poses. Ninguno es una captura del playback de Studio.
+Los MP4 `motion-preview-*` renderizan cuadros consecutivos de Blender a 24 fps. Los GIF y `*-sampled-poses` son secuencias discretas. Ninguno es captura ni playback de Studio.
 
-| Caso | MP4 | GIF | Hoja PNG |
-| --- | --- | --- | --- |
-| Puerta | [`door-v4-sampled-poses.mp4`](assets/industrial-door/evidence/door-v4-sampled-poses.mp4) | [`door-v4-sampled-poses.gif`](assets/industrial-door/evidence/door-v4-sampled-poses.gif) | [`door-v4-motion-sheet.png`](assets/industrial-door/evidence/door-v4-motion-sheet.png) |
-| Portón corredizo | [`paired-sliding-door-open.mp4`](assets/paired-sliding-door/evidence/paired-sliding-door-open.mp4), [`paired-sliding-door-close.mp4`](assets/paired-sliding-door/evidence/paired-sliding-door-close.mp4) | — | [`paired-sliding-door-motion-sheet.png`](assets/paired-sliding-door/evidence/paired-sliding-door-motion-sheet.png) |
-| Bípedo | [`biped-v4-sampled-poses.mp4`](assets/gait-biped/evidence/biped-v4-sampled-poses.mp4) | [`biped-v4-sampled-poses.gif`](assets/gait-biped/evidence/biped-v4-sampled-poses.gif) | [`biped-v4-motion-sheet.png`](assets/gait-biped/evidence/biped-v4-motion-sheet.png) |
-| Pabellón | [`pavilion-v4-sampled-poses.mp4`](assets/collapse-pavilion/evidence/pavilion-v4-sampled-poses.mp4) | [`pavilion-v4-sampled-poses.gif`](assets/collapse-pavilion/evidence/pavilion-v4-sampled-poses.gif) | [`pavilion-v4-motion-sheet.png`](assets/collapse-pavilion/evidence/pavilion-v4-motion-sheet.png) |
-| Rotor | [`rotor-fan-spin.mp4`](evidence/rotor-fan-spin.mp4) | — | [`rotor-fan-motion-sheet.png`](evidence/rotor-fan-motion-sheet.png) |
+| Caso | MP4 Blender actual | Hoja de movimiento actual |
+| --- | --- | --- |
+| Puerta | [open](assets/industrial-door/evidence/motion-preview-open.mp4), [close](assets/industrial-door/evidence/motion-preview-close.mp4), [warning](assets/industrial-door/evidence/motion-preview-warning-cycle.mp4) | [PNG](assets/industrial-door/evidence/door-v4-motion-sheet.png) |
+| Portón corredizo | [open](assets/paired-sliding-door/evidence/motion-preview-open.mp4), [close](assets/paired-sliding-door/evidence/motion-preview-close.mp4) | [PNG](assets/paired-sliding-door/evidence/paired-sliding-door-motion-sheet.png) |
+| Bípedo | [walk](assets/gait-biped/evidence/motion-preview-walk.mp4), [run](assets/gait-biped/evidence/motion-preview-run.mp4), [look](assets/gait-biped/evidence/motion-preview-look.mp4) | [PNG](assets/gait-biped/evidence/biped-v4-motion-sheet.png) |
+| Pabellón | [colapso bakeado](assets/collapse-pavilion/evidence/motion-preview-motion.mp4) | [PNG](assets/collapse-pavilion/evidence/pavilion-v4-motion-sheet.png) |
+| Rotor | [spin](assets/rotor-fan/evidence/motion-preview-spin.mp4) | [PNG](assets/rotor-fan/evidence/rotor-fan-motion-sheet.png) |
+| Engranes | [engage](assets/gear-pair/evidence/motion-preview-engage.mp4) | [PNG](assets/gear-pair/evidence/gear-pair-motion-sheet.png) |
 
 Previews continuos por clip: [puerta (abrir, cerrar, ciclo de advertencia)](assets/industrial-door/evidence/), [bípedo (idle, look, look-at, run, turn, walk)](assets/gait-biped/evidence/), [colapso del pabellón](assets/collapse-pavilion/evidence/motion-preview-motion.mp4), [rotor continuo](evidence/rotor-fan-spin.mp4) y [medusa (float-runtime, wave, settle)](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/).
 
