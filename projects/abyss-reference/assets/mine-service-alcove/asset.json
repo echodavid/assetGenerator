@@ -258,7 +258,22 @@
         8,
         3.8
       ],
-      "role": "wall"
+      "role": "wall",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 5200,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "service_right_wall",
@@ -273,7 +288,22 @@
         8,
         3.8
       ],
-      "role": "wall"
+      "role": "wall",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 5201,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "service_rear_wall",
@@ -288,7 +318,22 @@
         0.2,
         3.8
       ],
-      "role": "wall"
+      "role": "wall",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 5202,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     }
   ],
   "unit_scale_m": 0.28,

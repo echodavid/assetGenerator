@@ -4,6 +4,9 @@
   "description": "Mina estilizada con siluetas de roca facetada, estructura de madera reforzada y luz cálida sobre mineral cian.",
   "palette": {
     "primary": "#35444B",
+    "rock_highlight": "#849397",
+    "rock_mid": "#73848A",
+    "rock_shadow": "#596B70",
     "secondary": "#73848A",
     "accent": "#DFA55B",
     "dark": "#18242A",

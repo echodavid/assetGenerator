@@ -13,11 +13,17 @@ scene_assets = append_scene_instances(
     METADATA['scene_instances'], ASSET_DIR.parent, METADATA['unit_scale_m'])
 block_materials = {
     'secondary': rock, 'light': ground, 'wood': wood, 'iron': metal,
+    'rock_mid': palette_material('Basalt rock mid', 'rock_mid', STYLE['palette'], roughness=0.96),
+    'rock_shadow': palette_material('Basalt rock shadow', 'rock_shadow', STYLE['palette'], roughness=0.97),
+    'rock_highlight': palette_material('Basalt rock highlight', 'rock_highlight', STYLE['palette'], roughness=0.94),
+    'charcoal': palette_material('Basalt charcoal face', 'charcoal', STYLE['palette'], roughness=0.97),
     'primary': palette_material('Basalt primary facet', 'primary', STYLE['palette'], roughness=0.96),
     'dark': palette_material('Basalt dark facet', 'dark', STYLE['palette'], roughness=0.96),
 }
 scene_block_objects = build_scene_blocks(
-    METADATA['scene_blocks'], block_materials, METADATA['unit_scale_m'])
+    METADATA['scene_blocks'], block_materials, METADATA['unit_scale_m'],
+    max_triangles_per_mesh=METADATA.get('target_profile_values', {}).get(
+        'max_triangles_per_mesh', 20000))
 
 
 # Functional entry gate: fixed frame, separate leaf and a vertical hinge Empty.

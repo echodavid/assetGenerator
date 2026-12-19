@@ -5,26 +5,26 @@
   "assets": [
     {
       "asset": "mine-blockout",
-      "triangles": 5584,
-      "vertices": 3130,
+      "triangles": 7336,
+      "vertices": 4006,
       "objects": 134,
-      "materials": 40,
+      "materials": 43,
       "style": "abyss-mining-stylized"
     },
     {
       "asset": "mine-service-alcove",
-      "triangles": 4528,
-      "vertices": 2458,
+      "triangles": 4960,
+      "vertices": 2674,
       "objects": 64,
-      "materials": 22,
+      "materials": 24,
       "style": "abyss-mining-stylized"
     }
   ],
   "totals": {
-    "triangles": 10112,
-    "vertices": 5588,
+    "triangles": 12296,
+    "vertices": 6680,
     "objects": 198,
-    "materials": 62,
+    "materials": 67,
     "unique_assets": 10
   },
   "scene_aggregates": [
@@ -293,7 +293,22 @@
             14,
             4
           ],
-          "role": "wall"
+          "role": "wall",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 4100,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "chamber_wall_-1",
@@ -308,7 +323,22 @@
             8,
             4
           ],
-          "role": "wall"
+          "role": "wall",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 4101,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "chamber_front_-1",
@@ -323,7 +353,22 @@
             0.4,
             4
           ],
-          "role": "wall"
+          "role": "wall",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 4102,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "tunnel_wall_1",
@@ -338,7 +383,22 @@
             14,
             4
           ],
-          "role": "wall"
+          "role": "wall",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 4103,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "chamber_wall_1",
@@ -353,7 +413,22 @@
             8,
             4
           ],
-          "role": "wall"
+          "role": "wall",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 4104,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "chamber_front_1",
@@ -368,7 +443,22 @@
             0.4,
             4
           ],
-          "role": "wall"
+          "role": "wall",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 4105,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "tunnel_roof",
@@ -383,7 +473,22 @@
             14,
             0.3
           ],
-          "role": "ceiling"
+          "role": "ceiling",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 4106,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "chamber_roof",
@@ -398,7 +503,22 @@
             8,
             0.3
           ],
-          "role": "ceiling"
+          "role": "ceiling",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 4107,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "chamber_end",
@@ -413,7 +533,22 @@
             0.4,
             4
           ],
-          "role": "wall"
+          "role": "wall",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 4108,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "basalt_facet_-1_0",
@@ -718,10 +853,10 @@
         "mine-workbench": 1
       },
       "aggregate_from_assembled_scene": {
-        "triangles": 5584,
-        "vertices": 3130,
+        "triangles": 7336,
+        "vertices": 4006,
         "objects": 134,
-        "materials": 40
+        "materials": 43
       },
       "basis": "validation of the assembled scene; includes repeated instances"
     },
@@ -885,7 +1020,22 @@
             8,
             3.8
           ],
-          "role": "wall"
+          "role": "wall",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 5200,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "service_right_wall",
@@ -900,7 +1050,22 @@
             8,
             3.8
           ],
-          "role": "wall"
+          "role": "wall",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 5201,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         },
         {
           "id": "service_rear_wall",
@@ -915,7 +1080,22 @@
             0.2,
             3.8
           ],
-          "role": "wall"
+          "role": "wall",
+          "geometry": "faceted_rock",
+          "material_variants": [
+            "rock_mid",
+            "rock_shadow",
+            "rock_highlight"
+          ],
+          "facet_spacing_m": 1.15,
+          "facet_depth_m": 0.11,
+          "seed": 5202,
+          "material_variant_weights": [
+            0.74,
+            0.18,
+            0.08
+          ],
+          "facet_edge_jitter": 0.28
         }
       ],
       "block_count": 4,
@@ -936,10 +1116,10 @@
         "mine-workbench": 1
       },
       "aggregate_from_assembled_scene": {
-        "triangles": 4528,
-        "vertices": 2458,
+        "triangles": 4960,
+        "vertices": 2674,
         "objects": 64,
-        "materials": 22
+        "materials": 24
       },
       "basis": "validation of the assembled scene; includes repeated instances"
     }

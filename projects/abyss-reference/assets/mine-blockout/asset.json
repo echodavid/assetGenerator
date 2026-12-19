@@ -366,24 +366,6 @@
     "assets/mine-support-timber/model.blend",
     "assets/mine-workbench/model.blend"
   ],
-  "unit_scale_m": 0.28,
-  "export_scale": 1.0,
-  "max_triangles": 100000,
-  "max_vertices": 250000,
-  "max_texture_decoded_bytes": 67108864,
-  "max_objects": 512,
-  "max_mesh_parts": 512,
-  "max_bones": 256,
-  "max_roblox_lights": 16,
-  "max_roblox_effects": 32,
-  "max_neon_parts": 32,
-  "max_triangles_per_mesh": 20000,
-  "fbx_apply_scale": "FBX_SCALE_UNITS",
-  "fbx_bake_animation": false,
-  "fbx_path_mode": "COPY",
-  "fbx_embed_textures": true,
-  "fbx_axis_forward": "Z",
-  "fbx_axis_up": "Y",
   "scene_instances": [
     {
       "id": "timber_support_00",
@@ -721,7 +703,22 @@
         14,
         4
       ],
-      "role": "wall"
+      "role": "wall",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 4100,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "chamber_wall_-1",
@@ -736,7 +733,22 @@
         8,
         4
       ],
-      "role": "wall"
+      "role": "wall",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 4101,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "chamber_front_-1",
@@ -751,7 +763,22 @@
         0.4,
         4
       ],
-      "role": "wall"
+      "role": "wall",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 4102,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "tunnel_wall_1",
@@ -766,7 +793,22 @@
         14,
         4
       ],
-      "role": "wall"
+      "role": "wall",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 4103,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "chamber_wall_1",
@@ -781,7 +823,22 @@
         8,
         4
       ],
-      "role": "wall"
+      "role": "wall",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 4104,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "chamber_front_1",
@@ -796,7 +853,22 @@
         0.4,
         4
       ],
-      "role": "wall"
+      "role": "wall",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 4105,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "tunnel_roof",
@@ -811,7 +883,22 @@
         14,
         0.3
       ],
-      "role": "ceiling"
+      "role": "ceiling",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 4106,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "chamber_roof",
@@ -826,7 +913,22 @@
         8,
         0.3
       ],
-      "role": "ceiling"
+      "role": "ceiling",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 4107,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "chamber_end",
@@ -841,7 +943,22 @@
         0.4,
         4
       ],
-      "role": "wall"
+      "role": "wall",
+      "geometry": "faceted_rock",
+      "material_variants": [
+        "rock_mid",
+        "rock_shadow",
+        "rock_highlight"
+      ],
+      "facet_spacing_m": 1.15,
+      "facet_depth_m": 0.11,
+      "seed": 4108,
+      "material_variant_weights": [
+        0.74,
+        0.18,
+        0.08
+      ],
+      "facet_edge_jitter": 0.28
     },
     {
       "id": "basalt_facet_-1_0",
@@ -1123,5 +1240,23 @@
       ],
       "role": "moving_leaf"
     }
-  ]
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 100000,
+  "max_vertices": 250000,
+  "max_texture_decoded_bytes": 67108864,
+  "max_objects": 512,
+  "max_mesh_parts": 512,
+  "max_bones": 256,
+  "max_roblox_lights": 16,
+  "max_roblox_effects": 32,
+  "max_neon_parts": 32,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
 }

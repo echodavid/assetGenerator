@@ -8,6 +8,8 @@ import math
 import os
 import json
 import re
+import random
+import bmesh
 
 import bpy
 from mathutils import Matrix, Vector
@@ -326,13 +328,16 @@ def append_scene_instances(instances, assets_directory, unit_scale_m=1.0,
 
 
 def build_scene_blocks(blocks, materials, unit_scale_m=1.0,
-                       collection=None):
-    """Create editable cube-based architecture from JSON blockout data in metres."""
+                       collection=None, max_triangles_per_mesh=20000):
+    """Create editable cuboids or seeded faceted-rock blocks from metric scene data."""
     if not isinstance(blocks, list):
         raise ValueError('scene_blocks debe ser una lista')
     if (isinstance(unit_scale_m, bool) or not isinstance(unit_scale_m, (int, float)) or
             not math.isfinite(unit_scale_m) or unit_scale_m <= 0):
         raise ValueError('unit_scale_m debe ser positivo y finito')
+    if (isinstance(max_triangles_per_mesh, bool) or
+            not isinstance(max_triangles_per_mesh, int) or max_triangles_per_mesh < 1):
+        raise ValueError('max_triangles_per_mesh debe ser un entero positivo')
     if not isinstance(materials, dict):
         raise ValueError('materials debe mapear claves a materiales Blender')
     collection = collection or bpy.context.collection
@@ -369,18 +374,145 @@ def build_scene_blocks(blocks, materials, unit_scale_m=1.0,
         surface_policy = row.get('surface_policy', 'solid')
         if surface_policy not in ('solid', 'open'):
             raise ValueError('scene_block {}.surface_policy debe ser solid u open'.format(identifier))
-        bpy.ops.mesh.primitive_cube_add(size=1, location=tuple(float(v) * scale for v in location))
-        obj = bpy.context.object
-        obj.name = identifier
-        obj.dimensions = tuple(float(v) * scale for v in dimensions)
-        obj.rotation_euler = tuple(float(v) for v in rotation)
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-        obj.data.materials.append(material)
+        geometry = row.get('geometry', 'cuboid')
+        if geometry not in ('cuboid', 'faceted_rock'):
+            raise ValueError('scene_block {}.geometry no está soportado: {}'.format(identifier, geometry))
+        variants = row.get('material_variants', [material_key])
+        if (not isinstance(variants, list) or not variants or
+                any(not isinstance(key, str) or key not in materials for key in variants)):
+            raise ValueError('scene_block {}.material_variants debe referir materiales disponibles'.format(
+                identifier))
+        weights = row.get('material_variant_weights', [1.0] * len(variants))
+        if (not isinstance(weights, list) or len(weights) != len(variants) or
+                any(isinstance(value, bool) or not isinstance(value, (int, float)) or
+                    not math.isfinite(value) or value < 0 for value in weights) or sum(weights) <= 0):
+            raise ValueError('scene_block {}.material_variant_weights inválidos'.format(identifier))
+        variant_materials = [materials[key] for key in variants]
+        if geometry == 'faceted_rock':
+            spacing_m = row.get('facet_spacing_m', 1.15)
+            depth_m = row.get('facet_depth_m', 0.12)
+            edge_jitter = row.get('facet_edge_jitter', 0.28)
+            seed = row.get('seed', 0)
+            if (isinstance(spacing_m, bool) or not isinstance(spacing_m, (int, float)) or
+                    not math.isfinite(spacing_m) or spacing_m <= 0 or
+                    isinstance(depth_m, bool) or not isinstance(depth_m, (int, float)) or
+                    not math.isfinite(depth_m) or depth_m < 0 or
+                    isinstance(edge_jitter, bool) or not isinstance(edge_jitter, (int, float)) or
+                    not math.isfinite(edge_jitter) or not 0 <= edge_jitter <= 0.45 or
+                    isinstance(seed, bool) or not isinstance(seed, int)):
+                raise ValueError('scene_block {} facet_spacing_m/depth_m/edge_jitter/seed inválidos'.format(identifier))
+            obj = _build_faceted_rock_block(
+                identifier, tuple(float(v) * scale for v in dimensions),
+                float(spacing_m) * scale, float(depth_m) * scale,
+                float(edge_jitter), seed, max_triangles_per_mesh,
+                variant_materials, weights, collection)
+            obj.location = tuple(float(v) * scale for v in location)
+            obj.rotation_euler = tuple(float(v) for v in rotation)
+        else:
+            bpy.ops.mesh.primitive_cube_add(size=1, location=tuple(float(v) * scale for v in location))
+            obj = bpy.context.object
+            obj.name = identifier
+            obj.dimensions = tuple(float(v) * scale for v in dimensions)
+            obj.rotation_euler = tuple(float(v) for v in rotation)
+            bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+            for variant_material in variant_materials:
+                obj.data.materials.append(variant_material)
         obj['surface_policy'] = surface_policy
         obj['scene_block_role'] = role
         obj['scene_block_material'] = material_key
+        obj['scene_block_geometry'] = geometry
         result[identifier] = obj
     return result
+
+
+def _build_faceted_rock_block(name, dimensions, spacing, facet_depth,
+                              edge_jitter, seed, max_triangles,
+                              materials, material_weights, collection):
+    """Build a closed triangulated rock block with seeded facets and irregular edges."""
+    half = tuple(value / 2.0 for value in dimensions)
+    segments = tuple(max(1, int(math.ceil(value / spacing))) for value in dimensions)
+    estimated_triangles = 4 * (segments[0] * segments[1] +
+                               segments[1] * segments[2] +
+                               segments[2] * segments[0])
+    if estimated_triangles > max_triangles:
+        raise ValueError('scene_block {} facetado requiere {} triángulos; límite por malla: {}'.format(
+            name, estimated_triangles, max_triangles))
+    rng = random.Random(seed)
+    axis_positions = []
+    for axis, count in enumerate(segments):
+        step = dimensions[axis] / count
+        positions = []
+        for index in range(count + 1):
+            offset = (rng.uniform(-edge_jitter, edge_jitter) * step
+                      if edge_jitter and index not in (0, count) else 0.0)
+            positions.append(-half[axis] + step * index + offset)
+        axis_positions.append(positions)
+    vertices = []
+    vertex_index = {}
+    faces = []
+    material_indices = []
+
+    def vertex_id(coordinate):
+        key = tuple(round(float(value), 9) for value in coordinate)
+        index = vertex_index.get(key)
+        if index is None:
+            index = len(vertices)
+            vertex_index[key] = index
+            vertices.append(key)
+        return index
+
+    positive_axes = ((1, 2), (2, 0), (0, 1))
+    for normal_axis in range(3):
+        u_axis, v_axis = positive_axes[normal_axis]
+        for sign in (-1, 1):
+            u_count = segments[u_axis]
+            v_count = segments[v_axis]
+            grid = []
+            for j in range(v_count + 1):
+                row = []
+                for i in range(u_count + 1):
+                    coordinate = [0.0, 0.0, 0.0]
+                    coordinate[u_axis] = axis_positions[u_axis][i]
+                    coordinate[v_axis] = axis_positions[v_axis][j]
+                    coordinate[normal_axis] = sign * half[normal_axis]
+                    on_edge = i in (0, u_count) or j in (0, v_count)
+                    if not on_edge and facet_depth > 0:
+                        coordinate[normal_axis] -= sign * rng.uniform(0.15, 1.0) * facet_depth
+                    row.append(vertex_id(coordinate))
+                grid.append(row)
+            for j in range(v_count):
+                for i in range(u_count):
+                    p00, p10 = grid[j][i], grid[j][i + 1]
+                    p01, p11 = grid[j + 1][i], grid[j + 1][i + 1]
+                    if rng.random() < 0.5:
+                        triangles = ((p00, p10, p11), (p00, p11, p01))
+                    else:
+                        triangles = ((p00, p10, p01), (p10, p11, p01))
+                    if sign < 0:
+                        triangles = tuple(tuple(reversed(triangle)) for triangle in triangles)
+                    faces.extend(triangles)
+                    material_indices.extend(
+                        rng.choices(range(len(materials)), weights=material_weights, k=1)[0]
+                        for _ in triangles)
+    mesh = bpy.data.meshes.new(name + '_faceted_mesh')
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    for material in materials:
+        mesh.materials.append(material)
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        bm.to_mesh(mesh)
+    finally:
+        bm.free()
+    mesh.update()
+    for polygon, material_index in zip(mesh.polygons, material_indices):
+        polygon.material_index = material_index
+        polygon.use_smooth = False
+    obj = bpy.data.objects.new(name, mesh)
+    collection.objects.link(obj)
+    return obj
 
 
 def connect_at_offset(child, child_anchor, target_anchor, offset=(0, 0, 0)):

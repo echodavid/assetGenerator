@@ -1452,6 +1452,31 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
             if block.get('material') not in palette_keys:
                 raise ValueError('scene_block {} usa una clave fuera de la paleta: {}'.format(
                     identifier, block.get('material')))
+            variants = block.get('material_variants', [block.get('material')])
+            if (not isinstance(variants, list) or not variants or
+                    any(key not in palette_keys for key in variants)):
+                raise ValueError('scene_block {} tiene material_variants fuera de la paleta'.format(identifier))
+            weights = block.get('material_variant_weights', [1.0] * len(variants))
+            if (not isinstance(weights, list) or len(weights) != len(variants) or
+                    any(isinstance(value, bool) or not isinstance(value, (int, float)) or
+                        not math.isfinite(value) or value < 0 for value in weights) or
+                    sum(weights) <= 0):
+                raise ValueError('scene_block {} tiene material_variant_weights inválidos'.format(identifier))
+            if block.get('geometry', 'cuboid') == 'faceted_rock':
+                for field, minimum, maximum in (
+                        ('facet_spacing_m', 0, None), ('facet_depth_m', 0, None),
+                        ('facet_edge_jitter', 0, 0.45)):
+                    value = block.get(field)
+                    if value is None:
+                        continue
+                    if (isinstance(value, bool) or not isinstance(value, (int, float)) or
+                            not math.isfinite(value) or value < minimum or
+                            (maximum is not None and value > maximum) or
+                            (field == 'facet_spacing_m' and value == 0)):
+                        raise ValueError('scene_block {}.{} fuera de rango'.format(identifier, field))
+                seed = block.get('seed', 0)
+                if isinstance(seed, bool) or not isinstance(seed, int):
+                    raise ValueError('scene_block {}.seed debe ser entero'.format(identifier))
     design_reference = data.get('design_reference')
     design_plan = data.get('design_plan')
     if design_reference is not None or design_plan is not None:
