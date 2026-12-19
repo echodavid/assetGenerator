@@ -20,6 +20,45 @@ destruction = load_module('roblox_destruction_v4', 'library/blender/roblox_destr
 
 
 class MotionSpecTest(unittest.TestCase):
+    def test_smooth_transition_group_bakes_synchronized_opposed_sliders(self):
+        spec = {
+            'version': 1, 'asset': 'paired-sliding-doors',
+            'bindings': {'left': 'left-slider', 'right': 'right-slider'},
+            'axes': {'left': 'x', 'right': 'x'},
+            'preview_bindings': {'left': 'left-door', 'right': 'right-door'},
+            'clips': [{'id': 'open', 'duration_s': 2.0, 'loop': False, 'backend': 'blender_fbx',
+                'tracks': [{'targets': ['left', 'right'], 'type': 'joint_displacement',
+                    'value_scales': [1.0, -1.0],
+                    'generator': {'type': 'transition', 'start_value': 0.0,
+                                  'end_value': 2.5, 'easing': 'smoothstep', 'samples': 5}}]}],
+        }
+        compiled = motion.compile_motion(spec)['clips']['open']['tracks']
+        tracks = {track['target']: track for track in compiled}
+        self.assertEqual(tracks['left']['keys'], [(0.0, 0.0), (0.5, 0.390625),
+            (1.0, 1.25), (1.5, 2.109375), (2.0, 2.5)])
+        self.assertEqual(tracks['right']['keys'][0][1], 0.0)
+        self.assertEqual(tracks['right']['keys'][-1][1], -2.5)
+        self.assertEqual(motion.compile_mechanism(spec, spec['axes'])['clips'], {})
+        preview = motion.compile_blender_preview(spec)['clips'][0]['tracks']
+        self.assertEqual(len(preview), 2)
+
+    def test_transition_rejects_loop_and_invalid_easing_or_group_values(self):
+        spec = {'version': 1, 'asset': 'door', 'bindings': {'a': 'a', 'b': 'b'},
+            'clips': [{'id': 'open', 'duration_s': 1.0, 'loop': False, 'tracks': [
+                {'target': 'a', 'type': 'joint_angle', 'generator': {
+                    'type': 'transition', 'start_value': 0, 'end_value': 1}}]}]}
+        looped = dict(spec['clips'][0], loop=True)
+        with self.assertRaisesRegex(ValueError, 'one-shot'):
+            motion.compile_motion(dict(spec, clips=[looped]))
+        bad_easing = dict(spec['clips'][0], tracks=[dict(spec['clips'][0]['tracks'][0],
+            generator={'type': 'transition', 'start_value': 0, 'end_value': 1, 'easing': 'bounce'})])
+        with self.assertRaisesRegex(ValueError, 'easing'):
+            motion.compile_motion(dict(spec, clips=[bad_easing]))
+        group = {'targets': ['a', 'b'], 'type': 'joint_angle', 'value_scales': [1],
+            'generator': {'type': 'transition', 'start_value': 0, 'end_value': 1}}
+        with self.assertRaisesRegex(ValueError, 'one finite number per target'):
+            motion.compile_motion(dict(spec, clips=[dict(spec['clips'][0], tracks=[group])]))
+
     def test_sine_intent_expands_to_runtime_and_blender_channels(self):
         spec = {
             'version': 1, 'asset': 'floating-orb', 'fps': 24,

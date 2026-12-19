@@ -157,10 +157,43 @@ def _expand_procedural_tracks(clips):
                                             'damping_ratio', 'phase_rad', 'offset', 'samples'}
             elif generator_type == 'constant_velocity':
                 allowed_generator_fields = {'type', 'speed_rad_s', 'offset', 'samples'}
+            elif generator_type == 'transition':
+                allowed_generator_fields = {'type', 'start_value', 'end_value', 'easing', 'samples'}
             else:
-                raise ValueError('generator type must be sine, damped_oscillator or constant_velocity')
+                raise ValueError('generator type must be sine, damped_oscillator, constant_velocity or transition')
             if set(generator) - allowed_generator_fields:
                 raise ValueError('generator has unsupported parameters')
+            if generator_type == 'transition':
+                if kind not in ('joint_angle', 'joint_displacement', 'root_yaw'):
+                    raise ValueError('transition requires a scalar motion channel')
+                if loop:
+                    raise ValueError('transition is one-shot; clip loop must be false')
+                start = generator.get('start_value')
+                end = generator.get('end_value')
+                if not _number(start) or not _number(end):
+                    raise ValueError('transition start_value and end_value must be finite numbers')
+                easing = generator.get('easing', 'smoothstep')
+                if easing not in ('linear', 'smoothstep'):
+                    raise ValueError('transition easing must be linear or smoothstep')
+                minimum_samples = 2 if easing == 'linear' else 3
+                samples = generator.get('samples', 17 if easing == 'smoothstep' else minimum_samples)
+                if (isinstance(samples, bool) or not isinstance(samples, int) or
+                        not minimum_samples <= samples <= 1024):
+                    raise ValueError('transition samples must be 2..1024 for linear or 3..1024 for smoothstep')
+                keys = []
+                for index in range(samples):
+                    u = index / (samples - 1)
+                    eased = u if easing == 'linear' else u * u * (3.0 - 2.0 * u)
+                    value = float(start) + (float(end) - float(start)) * eased
+                    if not _number(value):
+                        raise ValueError('transition output exceeds finite numeric range')
+                    keys.append([float(duration) * u, value])
+                keys[0][1], keys[-1][1] = float(start), float(end)
+                output.append({'target': track.get('target'), 'type': kind,
+                               'interpolation': 'linear',
+                               'priority': track.get('priority', 0),
+                               'blend': track.get('blend', 'override'), 'keys': keys})
+                continue
             if generator_type == 'constant_velocity':
                 if kind not in ('joint_angle', 'root_yaw'):
                     raise ValueError('constant_velocity requires joint_angle or root_yaw')
@@ -287,7 +320,8 @@ def _expand_target_groups(clips):
                 output.append(track)
                 continue
             allowed = {'targets', 'type', 'generator', 'phase_offsets_rad',
-                       'amplitude_scales', 'speed_scales', 'interpolation', 'priority', 'blend'}
+                       'amplitude_scales', 'speed_scales', 'value_scales', 'value_offsets',
+                       'interpolation', 'priority', 'blend'}
             if set(track) - allowed or 'target' in track or 'keys' in track:
                 raise ValueError('procedural target group has unsupported fields')
             targets = track['targets']
@@ -299,6 +333,32 @@ def _expand_target_groups(clips):
             if kind not in ('joint_angle', 'joint_displacement', 'root_yaw'):
                 raise ValueError('procedural target groups require scalar motion channels')
             generator = track.get('generator')
+            if isinstance(generator, dict) and generator.get('type') == 'transition':
+                if any(field in track for field in ('phase_offsets_rad', 'amplitude_scales', 'speed_scales')):
+                    raise ValueError('transition groups use value_scales and value_offsets')
+                if kind not in ('joint_angle', 'joint_displacement', 'root_yaw'):
+                    raise ValueError('transition groups require scalar motion channels')
+                starts = (generator.get('start_value'), generator.get('end_value'))
+                if any(not _number(value) for value in starts):
+                    raise ValueError('transition group requires finite start_value and end_value')
+                scales = track.get('value_scales', [1.0] * len(targets))
+                offsets = track.get('value_offsets', [0.0] * len(targets))
+                for name, values in (('value_scales', scales), ('value_offsets', offsets)):
+                    if (not isinstance(values, list) or len(values) != len(targets) or
+                            any(not _number(value) for value in values)):
+                        raise ValueError(name + ' must contain one finite number per target')
+                if len(output) + len(targets) > 512:
+                    raise ValueError('expanded target groups exceed the 512-track clip limit')
+                for target, scale, offset in zip(targets, scales, offsets):
+                    member_generator = dict(generator)
+                    member_generator['start_value'] = float(starts[0]) * float(scale) + float(offset)
+                    member_generator['end_value'] = float(starts[1]) * float(scale) + float(offset)
+                    output.append({'target': target, 'type': kind, 'generator': member_generator,
+                                   **{field: track[field] for field in ('interpolation', 'priority', 'blend')
+                                      if field in track}})
+                continue
+            if any(field in track for field in ('value_scales', 'value_offsets')):
+                raise ValueError('value_scales and value_offsets require a transition generator')
             if isinstance(generator, dict) and generator.get('type') == 'constant_velocity':
                 if kind not in ('joint_angle', 'root_yaw'):
                     raise ValueError('constant_velocity groups require joint_angle or root_yaw')
