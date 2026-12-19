@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-19
+- Añadí un clip `flight` de alas y cola, independiente del `idle`, con prioridad `Movement`; `idle` declara `Idle`. Ambas acciones se exportan por el pipeline FBX usual con seis bindings verificables. Quality Blender 5.2.2 y round-trip pasaron; revisé la hoja/contact sheet, guardé PNG/MP4 versionados y preparé smoke Studio, pendiente de AnimationId real.
+
 ## 2026-12-18
 - Perfil de movimiento declara joints en espacio local con excursión de traslación mínima cero y rotación mínima sin cambio.
 - Blender 5.2.2 build/validate/render/export pasó; se inspeccionó visualmente el idle de cola/alas y el round-trip FBX se mantiene.

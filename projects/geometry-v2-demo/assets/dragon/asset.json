@@ -378,6 +378,7 @@
   "fbx_clips": [
     {
       "name": "idle",
+      "priority": "Idle",
       "start": 1,
       "end": 25,
       "root_motion": "preserve",
@@ -388,6 +389,25 @@
         "dragon_tail_joint_3": "dragon_tail_idle_dragon_tail_joint_3",
         "dragon_wing_joint_-1": "dragon_wing_idle_L",
         "dragon_wing_joint_1": "dragon_wing_idle_R"
+      },
+      "loop": true,
+      "loop_position_tolerance": 0.01,
+      "loop_angle_tolerance": 0.02,
+      "loop_scale_tolerance": 0.01
+    },
+    {
+      "name": "flight",
+      "priority": "Movement",
+      "start": 1,
+      "end": 25,
+      "root_motion": "preserve",
+      "action": {
+        "dragon_tail_joint_0": "dragon_tail_flight_dragon_tail_joint_0",
+        "dragon_tail_joint_1": "dragon_tail_flight_dragon_tail_joint_1",
+        "dragon_tail_joint_2": "dragon_tail_flight_dragon_tail_joint_2",
+        "dragon_tail_joint_3": "dragon_tail_flight_dragon_tail_joint_3",
+        "dragon_wing_joint_-1": "dragon_wing_flight_L",
+        "dragon_wing_joint_1": "dragon_wing_flight_R"
       },
       "loop": true,
       "loop_position_tolerance": 0.01,
