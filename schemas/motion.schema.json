@@ -105,7 +105,8 @@
         "speed_rad_s": {"type": "number", "minimum": -753.9822368615503, "maximum": 753.9822368615503, "not": {"const": 0}},
         "start_value": {"type": "number"},
         "end_value": {"type": "number"},
-        "easing": {"enum": ["linear", "smoothstep"], "default": "smoothstep"},
+        "easing": {"enum": ["linear", "smoothstep", "trapezoid"], "default": "smoothstep"},
+        "accel_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5, "default": 0.2},
         "phase_rad": {"type": "number"},
         "offset": {"oneOf": [{"type": "number"}, {"$ref": "#/$defs/vector3"}]},
         "samples": {"type": "integer", "minimum": 2, "maximum": 1024}
@@ -115,6 +116,9 @@
         {"properties": {"type": {"const": "damped_oscillator"}}, "required": ["amplitude", "frequency_hz", "damping_ratio"], "not": {"anyOf": [{"required": ["cycles"]}, {"required": ["speed_rad_s"]}]}},
         {"properties": {"type": {"const": "constant_velocity"}}, "required": ["speed_rad_s"], "not": {"anyOf": [{"required": ["amplitude"]}, {"required": ["cycles"]}, {"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}, {"required": ["phase_rad"]}, {"required": ["start_value"]}, {"required": ["end_value"]}]}},
         {"properties": {"type": {"const": "transition"}}, "required": ["start_value", "end_value"], "not": {"anyOf": [{"required": ["amplitude"]}, {"required": ["cycles"]}, {"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}, {"required": ["speed_rad_s"]}, {"required": ["phase_rad"]}, {"required": ["offset"]}]}}
+      ],
+      "allOf": [
+        {"if": {"properties": {"easing": {"const": "trapezoid"}}, "required": ["easing"]}, "then": {"properties": {"accel_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5}}}, "else": {"not": {"required": ["accel_fraction"]}}}
       ],
       "additionalProperties": false
     },

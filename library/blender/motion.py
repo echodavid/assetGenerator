@@ -158,7 +158,8 @@ def _expand_procedural_tracks(clips):
             elif generator_type == 'constant_velocity':
                 allowed_generator_fields = {'type', 'speed_rad_s', 'offset', 'samples'}
             elif generator_type == 'transition':
-                allowed_generator_fields = {'type', 'start_value', 'end_value', 'easing', 'samples'}
+                allowed_generator_fields = {'type', 'start_value', 'end_value', 'easing',
+                                            'accel_fraction', 'samples'}
             else:
                 raise ValueError('generator type must be sine, damped_oscillator, constant_velocity or transition')
             if set(generator) - allowed_generator_fields:
@@ -173,17 +174,36 @@ def _expand_procedural_tracks(clips):
                 if not _number(start) or not _number(end):
                     raise ValueError('transition start_value and end_value must be finite numbers')
                 easing = generator.get('easing', 'smoothstep')
-                if easing not in ('linear', 'smoothstep'):
-                    raise ValueError('transition easing must be linear or smoothstep')
+                if easing not in ('linear', 'smoothstep', 'trapezoid'):
+                    raise ValueError('transition easing must be linear, smoothstep or trapezoid')
+                if easing == 'trapezoid':
+                    accel_fraction = generator.get('accel_fraction', 0.2)
+                    if not _number(accel_fraction) or not 0 < accel_fraction <= 0.5:
+                        raise ValueError('trapezoid accel_fraction must be in (0, 0.5]')
+                elif 'accel_fraction' in generator:
+                    raise ValueError('accel_fraction is only valid with trapezoid easing')
+                else:
+                    accel_fraction = None
                 minimum_samples = 2 if easing == 'linear' else 3
-                samples = generator.get('samples', 17 if easing == 'smoothstep' else minimum_samples)
+                samples = generator.get('samples', 17 if easing != 'linear' else minimum_samples)
                 if (isinstance(samples, bool) or not isinstance(samples, int) or
                         not minimum_samples <= samples <= 1024):
                     raise ValueError('transition samples must be 2..1024 for linear or 3..1024 for smoothstep')
                 keys = []
                 for index in range(samples):
                     u = index / (samples - 1)
-                    eased = u if easing == 'linear' else u * u * (3.0 - 2.0 * u)
+                    if easing == 'linear':
+                        eased = u
+                    elif easing == 'smoothstep':
+                        eased = u * u * (3.0 - 2.0 * u)
+                    else:
+                        r = float(accel_fraction)
+                        if u < r:
+                            eased = u * u / (2.0 * r * (1.0 - r))
+                        elif u <= 1.0 - r:
+                            eased = (u - r / 2.0) / (1.0 - r)
+                        else:
+                            eased = 1.0 - (1.0 - u) ** 2 / (2.0 * r * (1.0 - r))
                     value = float(start) + (float(end) - float(start)) * eased
                     if not _number(value):
                         raise ValueError('transition output exceeds finite numeric range')

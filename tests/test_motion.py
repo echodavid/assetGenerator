@@ -81,6 +81,31 @@ class MotionSpecTest(unittest.TestCase):
         self.assertIn('elseif type(finish) == "table" then', source)
         self.assertIn('value = entry + (value - entry) * transitionAlpha', source)
 
+    def test_trapezoid_profile_has_constant_speed_cruise_and_exact_endpoints(self):
+        spec = {'version': 1, 'asset': 'lift', 'bindings': {'car': 'car-motor'},
+            'axes': {'car': 'x'},
+            'clips': [{'id': 'raise', 'duration_s': 4.0, 'loop': False,
+                'tracks': [{'target': 'car', 'type': 'joint_displacement',
+                    'generator': {'type': 'transition', 'start_value': 0, 'end_value': 8,
+                                  'easing': 'trapezoid', 'accel_fraction': 0.25,
+                                  'samples': 9}}]}]}
+        keys = motion.compile_motion(spec)['clips']['raise']['tracks'][0]['keys']
+        self.assertEqual(keys[0], (0.0, 0.0))
+        self.assertEqual(keys[-1], (4.0, 8.0))
+        # At t=1 and t=3 the normalized velocity reaches/leaves the cruise;
+        # the central interval advances linearly at constant speed.
+        self.assertAlmostEqual(keys[2][1], 1.3333333333333333)
+        self.assertAlmostEqual(keys[4][1] - keys[3][1], keys[3][1] - keys[2][1])
+        self.assertAlmostEqual(keys[5][1] - keys[4][1], keys[4][1] - keys[3][1])
+        self.assertAlmostEqual(keys[6][1], 6.666666666666667)
+        runtime = motion.compile_mechanism(spec, spec['axes'])['clips']['raise']['targets']['car']
+        self.assertEqual(runtime['interpolation'], 'linear')
+        invalid = dict(spec['clips'][0], tracks=[dict(spec['clips'][0]['tracks'][0],
+            generator={'type': 'transition', 'start_value': 0, 'end_value': 1,
+                       'easing': 'trapezoid', 'accel_fraction': 0})])
+        with self.assertRaisesRegex(ValueError, 'accel_fraction'):
+            motion.compile_motion(dict(spec, clips=[invalid]))
+
     def test_sine_intent_expands_to_runtime_and_blender_channels(self):
         spec = {
             'version': 1, 'asset': 'floating-orb', 'fps': 24,
