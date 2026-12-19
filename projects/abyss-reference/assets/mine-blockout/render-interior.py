@@ -19,6 +19,12 @@ for y in (-8, -3, 3, 7):
     obj = bpy.data.objects.new('inspection_light', data)
     scene.collection.objects.link(obj)
     obj.location = (0, y * scale, 3.2 * scale)
+data = bpy.data.lights.new('ore_cart_inspection_light', 'POINT')
+data.energy = 60 * scale * scale
+data.shadow_soft_size = scale
+obj = bpy.data.objects.new('ore_cart_inspection_light', data)
+scene.collection.objects.link(obj)
+obj.location = (-3.0 * scale, 5.0 * scale, 3.0 * scale)
 data = bpy.data.cameras.new('inspection_camera')
 cam = bpy.data.objects.new('inspection_camera', data)
 scene.collection.objects.link(cam)
@@ -28,6 +34,7 @@ data.clip_end = 1000
 for name, pos, target in [
     ('entrance', (0, -12.5, 1.6), (0, -3, 1.7)),
     ('chamber', (0, -0.5, 1.6), (0, 6, 1.6)),
+    ('ore-cart', (-1.0, 2.0, 1.7), (-3.1, 5.1, 0.65)),
 ]:
     scene.frame_set(35 if name == 'entrance' else 1)
     bpy.context.view_layer.update()

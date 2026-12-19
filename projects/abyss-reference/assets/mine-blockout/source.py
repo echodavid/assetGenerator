@@ -1,5 +1,6 @@
 """Editable mine circulation blockout; metres, Z up, entrance at negative Y."""
 import bpy
+from assembly import append_blend_asset
 
 
 def material(name, color):
@@ -25,6 +26,7 @@ def box(name, location, size, mat):
 rock = material('blockout_rock', (0.26, 0.235, 0.20))
 ground = material('blockout_ground', (0.32, 0.28, 0.23))
 wood = material('blockout_support', (0.20, 0.12, 0.065))
+metal = material('mine_rail_iron', (0.12, 0.13, 0.13))
 # Continuous 4 m wide corridor leads into an 8 m wide chamber.
 box('corridor_floor', (0, -5, -0.15), (4.8, 12, 0.3), ground)
 box('chamber_floor', (0, 5, -0.15), (10, 8, 0.3), ground)
@@ -62,3 +64,11 @@ bpy.context.view_layer.update()
 leaf_world = leaf.matrix_world.copy()
 leaf.parent = hinge
 leaf.matrix_world = leaf_world
+
+# Reused authored mine-cart prop, kept beside the central walking line.
+cart_scale = 1 / METADATA['unit_scale_m']
+append_blend_asset('ore_cart', ASSET_DIR.parent / 'mine-cart' / 'model.blend',
+                   location=(-3.1 * cart_scale, 5.1 * cart_scale, 0))
+for rail_x in (-3.69, -2.51):
+    box('ore_rail_' + ('left' if rail_x < -3.1 else 'right'),
+        (rail_x, 5.1, 0.08), (0.11, 3.7, 0.16), metal)

@@ -186,6 +186,27 @@
       "topology_validation": {
         "surface_policy": "solid"
       }
+    },
+    {
+      "id": "ore_rail_left",
+      "role": "rail",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "ore_rail_right",
+      "role": "rail",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "ore_cart__mine_cart",
+      "role": "prop",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
     }
   ],
   "tags": [
@@ -410,6 +431,7 @@
     }
   ],
   "dependencies": [
+    "assets/mine-cart/model.blend",
     "assets/mine-blockout/motion.json"
   ],
   "unit_scale_m": 0.28,

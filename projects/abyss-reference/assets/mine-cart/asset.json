@@ -1,0 +1,77 @@
+{
+  "id": "mine-cart",
+  "project": "abyss-reference",
+  "category": "prop",
+  "description": "Carro minero de madera y hierro con carga de mineral, pieza reutilizable estática.",
+  "strategy": "code",
+  "dimensions_m": [
+    1.36,
+    2.185,
+    1.28
+  ],
+  "seed": 0,
+  "parameters": {},
+  "parts": [
+    {
+      "id": "mine_cart",
+      "role": "root",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    }
+  ],
+  "tags": [
+    "mine",
+    "cart",
+    "prop",
+    "procedural"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "original procedural",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 12000,
+    "max_vertices": 9000,
+    "max_texture_decoded_bytes": 16777216,
+    "max_objects": 32,
+    "max_mesh_parts": 32,
+    "max_bones": 48,
+    "max_roblox_lights": 16,
+    "max_roblox_effects": 32,
+    "max_neon_parts": 32,
+    "max_triangles_per_mesh": 20000,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+  "target_profile_key": "prop",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 12000,
+  "max_vertices": 9000,
+  "max_texture_decoded_bytes": 16777216,
+  "max_objects": 32,
+  "max_mesh_parts": 32,
+  "max_bones": 48,
+  "max_roblox_lights": 16,
+  "max_roblox_effects": 32,
+  "max_neon_parts": 32,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

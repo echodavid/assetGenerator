@@ -2,7 +2,7 @@
 
 Proyecto de integración para la primera zona de mina. Usa el perfil Roblox y estilo `generic-stylized`; la fuente editable del blockout está en `assets/mine-blockout/source.py`.
 
-El tramo mide aproximadamente 10 × 20 × 4.6 m y contiene túnel, cámara, soportes y una compuerta articulada. Blender 5.2.2 pasa build/validate/render/export con 0 warnings de topología declarada. Las vistas interiores están en `assets/mine-blockout/evidence/`; el barrido de la puerta se ve en `assets/mine-blockout/renders/motion-sheet.png`.
+El tramo mide aproximadamente 10 × 20 × 4.6 m e integra túnel, cámara, soportes, compuerta articulada y un carro minero reutilizado desde `assets/mine-cart/model.blend` como dependencia declarada. El carro y la mina pasan build/validate/render/export en Blender 5.2.2 con cero warnings; la escena exporta 28 objetos y 3,088 triángulos. Las vistas están en `assets/mine-blockout/evidence/`; el movimiento de la compuerta se ve en `assets/mine-blockout/renders/motion-sheet.png`.
 
 La compuerta usa `Motor6D` con clips `open` y `close`, pivote vertical y estados. Para regenerar:
 
