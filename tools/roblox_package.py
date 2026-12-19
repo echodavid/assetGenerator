@@ -1,4 +1,4 @@
-"""Build a Studio-importable ModuleScript bundle from current asset exports."""
+"""Build a Studio-importable Luau bundle from current asset exports."""
 import hashlib
 import json
 import os
@@ -28,7 +28,7 @@ def _atomic_json(path, value):
             temporary.unlink()
 
 
-def _project_tree(export_dir, asset_id):
+def _project_tree(export_dir, asset_id, studio_scripts=()):
     root = {'$className': 'Folder'}
     records = []
     for source in sorted(export_dir.rglob('*.luau')):
@@ -45,10 +45,33 @@ def _project_tree(export_dir, asset_id):
         current[module_name] = {'$path': relative.as_posix()}
         records.append({'path': relative.as_posix(),
                         'module_path': '/'.join(relative.with_suffix('').parts),
+                        'instance_path': '/'.join(relative.with_suffix('').parts),
+                        'class': 'ModuleScript',
                         'bytes': source.stat().st_size,
                         'sha256': _sha256(source)})
     if not records:
         raise ValueError('El export no contiene archivos Luau para empaquetar')
+    if studio_scripts:
+        folder = root.setdefault('StudioSmoke', {'$className': 'Folder'})
+        if not isinstance(folder, dict) or '$path' in folder:
+            raise ValueError('Ruta StudioSmoke en conflicto al construir paquete')
+    for source, rojo_path, project_path in studio_scripts:
+        source = Path(source).resolve()
+        suffix = '.server.luau' if source.name.endswith('.server.luau') else (
+            '.client.luau' if source.name.endswith('.client.luau') else None)
+        if suffix is None:
+            raise ValueError('Los scripts de Studio deben terminar en .server.luau o .client.luau: ' + source.name)
+        name = source.name[:-len(suffix)]
+        if name in folder:
+            raise ValueError('Script de Studio duplicado: ' + name)
+        folder[name] = {'$path': rojo_path}
+        class_name = 'Script' if suffix == '.server.luau' else 'LocalScript'
+        records.append({'path': project_path,
+                        'instance_path': 'StudioSmoke/' + name,
+                        'class': class_name,
+                        'bytes': source.stat().st_size,
+                        'sha256': _sha256(source),
+                        'source_path': str(source)})
     return {'name': asset_id, 'tree': root}, records
 
 
@@ -76,14 +99,14 @@ def _verify_rbxmx(path, export_dir, expected, asset_id):
                      if properties is not None else None)
         name = name_node.text if name_node is not None else None
         class_name = item.get('class')
-        if class_name == 'ModuleScript':
+        if class_name in ('ModuleScript', 'Script', 'LocalScript'):
             source_node = (next((node for node in properties or []
                                  if node.get('name') == 'Source'), None)
                            if properties is not None else None)
             if not name or source_node is None:
-                raise RuntimeError('RBXMX contiene un ModuleScript sin Name o Source')
-            module_path = '/'.join(parents + [name])
-            actual[module_path] = source_node.text or ''
+                raise RuntimeError('RBXMX contiene un script sin Name o Source')
+            instance_path = '/'.join(parents + [name])
+            actual[instance_path] = (class_name, source_node.text or '')
             return
         child_parents = parents + ([name] if name else [])
         for child in item.findall('Item'):
@@ -91,19 +114,23 @@ def _verify_rbxmx(path, export_dir, expected, asset_id):
 
     for child in top.findall('Item'):
         visit(child, [])
-    expected_paths = {record['module_path'] for record in expected}
+    expected_paths = {record['instance_path'] for record in expected}
     if set(actual) != expected_paths:
-        raise RuntimeError('Los ModuleScripts del RBXMX difieren del export: ' +
+        raise RuntimeError('Los scripts del RBXMX difieren del export: ' +
                            json.dumps({'expected': sorted(expected_paths),
                                        'actual': sorted(actual)}, ensure_ascii=False))
     for record in expected:
-        source = (export_dir / record['path']).read_text(encoding='utf-8')
-        if actual[record['module_path']] != source:
+        source_path = Path(record.get('source_path', export_dir / record['path']))
+        source = source_path.read_text(encoding='utf-8')
+        class_name, serialized_source = actual[record['instance_path']]
+        if class_name != record['class']:
+            raise RuntimeError('RBXMX cambió la clase de ' + record['path'])
+        if serialized_source != source:
             raise RuntimeError('RBXMX no conserva el código de ' + record['path'])
 
 
-def build_roblox_script_package(asset_directory, asset_id, rojo='rojo'):
-    """Write a .rbxmx containing the exported Luau ModuleScripts, not the 3D model."""
+def build_roblox_script_package(asset_directory, asset_id, rojo='rojo', studio_scripts=()):
+    """Write a .rbxmx containing exported modules and optional Studio smoke scripts."""
     export_dir = Path(asset_directory).resolve() / 'exports'
     if not export_dir.is_dir():
         raise FileNotFoundError('Falta el directorio exports del asset')
@@ -113,7 +140,18 @@ def build_roblox_script_package(asset_directory, asset_id, rojo='rojo'):
     if executable is None:
         raise FileNotFoundError('No se encontró Rojo; instala Rojo 7 o pasa --rojo')
 
-    project, modules = _project_tree(export_dir, asset_id)
+    project_root = Path(asset_directory).resolve().parent.parent
+    script_records = []
+    for relative in studio_scripts:
+        relative = Path(relative)
+        source = (project_root / relative).resolve()
+        if not source.is_relative_to(project_root) or not source.is_file():
+            raise FileNotFoundError('Script de Studio fuera del proyecto o inexistente: ' + str(relative))
+        rojo_path = os.path.relpath(source, export_dir)
+        script_records.append((source, Path(rojo_path).as_posix(), relative.as_posix()))
+    project, records = _project_tree(export_dir, asset_id, script_records)
+    modules = [record for record in records if record['class'] == 'ModuleScript']
+    packaged_scripts = [record for record in records if record['class'] != 'ModuleScript']
     project_path = export_dir / 'roblox-scripts.project.json'
     output_path = export_dir / 'roblox-scripts.rbxmx'
     manifest_path = export_dir / 'roblox-script-package.json'
@@ -126,9 +164,9 @@ def build_roblox_script_package(asset_directory, asset_id, rojo='rojo'):
                                  '-o', str(staged_output)], capture_output=True,
                                 text=True, timeout=120)
         if result.returncode != 0:
-            raise RuntimeError('Rojo falló al empaquetar ModuleScripts: ' +
+            raise RuntimeError('Rojo falló al empaquetar scripts: ' +
                                (result.stderr.strip() or result.stdout.strip()))
-        _verify_rbxmx(staged_output, export_dir, modules, asset_id)
+        _verify_rbxmx(staged_output, export_dir, records, asset_id)
         os.replace(str(staged_output), str(output_path))
 
     package = {'schema_version': 1,
@@ -142,6 +180,9 @@ def build_roblox_script_package(asset_directory, asset_id, rojo='rojo'):
                'luau_syntax_verification': 'not_performed',
                'studio_import_status': 'pending',
                'modules': modules,
+               'studio_scripts': [{key: value for key, value in record.items()
+                                   if key != 'source_path'}
+                                  for record in packaged_scripts],
                'package_sha256': _sha256(output_path),
                'package_bytes': output_path.stat().st_size}
     _atomic_json(manifest_path, package)
@@ -149,6 +190,7 @@ def build_roblox_script_package(asset_directory, asset_id, rojo='rojo'):
             'package': str(output_path),
             'manifest': str(manifest_path),
             'module_count': len(modules),
+            'studio_script_count': len(packaged_scripts),
             'package_bytes': package['package_bytes'],
             'package_sha256': package['package_sha256'],
             'rojo_version': version,
