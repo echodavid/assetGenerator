@@ -4754,8 +4754,17 @@ elif command == 'export':
                 'fbx_round_trip_status': (fbx_records_by_name[name].get('round_trip_status', 'not_checked')
                                           if name in preview_clip_ids and name in fbx_records_by_name
                                           else 'not_present'),
-                'studio_playback_status': 'pending_studio_verification'}
+                'studio_playback_status': 'pending_studio_verification',
+                'studio_evidence_files': [],
+                'studio_notes': ''}
                 for name, clip in mechanism['clips'].items()],
+            'studio_verification': {
+                'status': 'pending',
+                'studio_version': None,
+                'place_version': None,
+                'verified_at': None,
+                'evidence_files': [],
+            },
             'status': 'generated_pending_studio_verification'}
     import_manifest = {
         'schema_version': 1,

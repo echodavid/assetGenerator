@@ -1428,10 +1428,30 @@
               "preview_file": {"type": ["string", "null"]},
               "preview_export_status": {"enum": ["generated", "not_requested"]},
               "fbx_round_trip_status": {"enum": ["pass", "partial", "not_checked", "not_present"]},
-              "studio_playback_status": {"const": "pending_studio_verification"}
+              "studio_playback_status": {"enum": ["pending_studio_verification", "pass", "fail"]},
+              "studio_evidence_files": {
+                "type": "array", "uniqueItems": true,
+                "items": {"type": "string", "minLength": 1}
+              },
+              "studio_notes": {"type": "string"}
             },
             "additionalProperties": false
           }
+        },
+        "studio_verification": {
+          "type": "object",
+          "required": ["status", "studio_version", "place_version", "verified_at", "evidence_files"],
+          "properties": {
+            "status": {"enum": ["pending", "partial", "pass", "fail"]},
+            "studio_version": {"type": ["string", "null"]},
+            "place_version": {"type": ["string", "null"]},
+            "verified_at": {"type": ["string", "null"], "format": "date-time"},
+            "evidence_files": {
+              "type": "array", "uniqueItems": true,
+              "items": {"type": "string", "minLength": 1}
+            }
+          },
+          "additionalProperties": false
         },
         "status": {"const": "generated_pending_studio_verification"}
       },

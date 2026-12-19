@@ -2050,8 +2050,16 @@ def execute_operation(directory, operation):
                         'fbx_round_trip_status': (
                             fbx_records_by_name[name].get('round_trip_status', 'not_checked')
                             if name in preview_clip_ids and name in fbx_records_by_name else 'not_present'),
-                        'studio_playback_status': 'pending_studio_verification'}
+                        'studio_playback_status': 'pending_studio_verification',
+                        'studio_evidence_files': [],
+                        'studio_notes': ''}
                         for name, clip in runtime_config['clips'].items()],
+                    'studio_verification': {
+                        'status': 'pending',
+                        'studio_version': None,
+                        'place_version': None,
+                        'verified_at': None,
+                        'evidence_files': []},
                     'status': 'generated_pending_studio_verification'}
                 if mechanism_record != expected_motion_record:
                     raise RuntimeError('El resumen mechanism_motion no coincide con motion-runtime.json')
