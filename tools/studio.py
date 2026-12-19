@@ -68,6 +68,19 @@ def operation_outputs(directory, operation):
             all(key in deformation_check for key in ('start', 'end', 'samples')))
         if has_motion_frames:
             outputs.extend(('renders/motion-sheet.png', 'renders/motion-sheet.json'))
+            video_clips = list(metadata.get('fbx_clips', []))
+            preview_clips = metadata.get('motion_preview', {}).get('clips', [])
+            preview_ids = {clip.get('id') for clip in preview_clips
+                           if isinstance(clip, dict)}
+            video_clips = [clip for clip in video_clips
+                           if clip.get('name') not in preview_ids]
+            video_clips.extend({'name': clip['id']} for clip in preview_clips
+                                if isinstance(clip, dict) and clip.get('id'))
+            if not video_clips and isinstance(motion_check, dict) and motion_check.get('frames'):
+                video_clips = [{'name': 'motion'}]
+            outputs.extend('renders/motion-preview-{}.mp4'.format(
+                re.sub(r'[^A-Za-z0-9_-]+', '-', str(clip['name'])).strip('-') or 'clip')
+                for clip in video_clips if clip.get('name'))
         if metadata.get('lighting_preview'):
             outputs.extend(['renders/lighting-on.png', 'renders/lighting-off.png',
                             'renders/lighting-emitter.png', 'renders/lighting-coverage.png',

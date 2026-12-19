@@ -1481,3 +1481,6 @@
 
 
 - Tras habilitar validación de apoyo escalada para el bípedo, regeneré y revisé puerta, pabellón y medusa para actualizar fingerprints. Los cuatro fixtures principales vuelven a tener build/validate/render/export y revisión visual `current`; Studio continúa sin conexión y no se adjudica playback real.
+
+
+- V4 — previews continuos: el render de Blender ahora exporta cuadros consecutivos de cada clip declarado y codifica `motion-preview-<clip>.mp4` a 24 fps/256 px con ffmpeg. Para la escena del pabellón usa el rango horneado del `motion_check` (90 cuadros). `quality` pasó en puerta (3 MP4), bípedo (6), pabellón (1) y medusa (2); ffprobe confirma 24 fps y duraciones/cuadros esperados. Revisé visualmente las cuatro hojas de movimiento, dejé reviews `current`, copié evidencia a `evidence/` y actualicé el README. Es playback renderizado desde Blender, no una validación de Roblox Studio.

@@ -5604,6 +5604,7 @@ elif command == 'render':
         for obj, previous in render_states.items():
             obj.hide_render = previous
     motion_sheet_report = {'status': 'not_applicable', 'frames': []}
+    motion_videos_report = []
     fbx_motion_clips = render_metadata.get('fbx_clips', [])
     motion_preview = render_metadata.get('motion_preview', {})
     preview_clips = motion_preview.get('clips', []) if isinstance(motion_preview, dict) else []
@@ -5836,6 +5837,77 @@ elif command == 'render':
                 json.dumps(motion_sheet_report, indent=2, ensure_ascii=False,
                            allow_nan=False) + '\n')
             center, size, corners = base_center, base_size, base_corners
+            # Produce short, continuous previews from Blender's evaluated scene,
+            # rather than turning the sparse contact sheet into a fake video.
+            video_clips = list(declared_motion_clips)
+            if not video_clips:
+                motion_check = render_metadata.get('motion_check')
+                if isinstance(motion_check, dict) and motion_check.get('frames'):
+                    frames = motion_check['frames']
+                    video_clips = [{'name': 'motion', 'start': min(frames),
+                                    'end': max(frames), 'action': motion_check.get('action')}]
+            video_settings = {
+                'resolution_x': scene.render.resolution_x,
+                'resolution_y': scene.render.resolution_y,
+                'resolution_percentage': scene.render.resolution_percentage,
+                'fps': scene.render.fps,
+                'fps_base': scene.render.fps_base,
+                'frame_start': scene.frame_start,
+                'frame_end': scene.frame_end,
+                'frame_step': scene.frame_step,
+                'image_file_format': scene.render.image_settings.file_format,
+                'color_mode': scene.render.image_settings.color_mode,
+                'filepath': scene.render.filepath,
+            }
+            ffmpeg_executable = shutil.which('ffmpeg')
+            if video_clips and not ffmpeg_executable:
+                raise RuntimeError('Se requiere ffmpeg disponible en PATH para codificar previews MP4')
+            try:
+                scene.render.resolution_x = min(resolution, 256)
+                scene.render.resolution_y = min(resolution, 256)
+                scene.render.resolution_percentage = 100
+                scene.render.image_settings.file_format = 'PNG'
+                scene.render.image_settings.color_mode = 'RGB'
+                for clip in video_clips:
+                    clip_name = str(clip['name'])
+                    safe_name = re.sub(r'[^A-Za-z0-9_-]+', '-', clip_name).strip('-') or 'clip'
+                    start, end = int(math.floor(float(clip['start']))), int(math.ceil(float(clip['end'])))
+                    if end < start:
+                        raise RuntimeError('Rango inválido para motion preview: ' + clip_name)
+                    reset_motion_actions()
+                    apply_motion_action(clip.get('action'))
+                    scene.frame_start, scene.frame_end, scene.frame_step = start, end, 1
+                    frame_prefix = output / ('.motion-video-' + safe_name + '-')
+                    scene.render.filepath = str(frame_prefix)
+                    bpy.ops.render.render(animation=True)
+                    video_path = output / ('motion-preview-' + safe_name + '.mp4')
+                    subprocess.run([ffmpeg_executable, '-hide_banner', '-loglevel', 'error',
+                                    '-y', '-framerate', str(scene.render.fps),
+                                    '-start_number', str(start), '-i', str(frame_prefix) + '%04d.png',
+                                    '-frames:v', str(end - start + 1), '-c:v', 'libx264',
+                                    '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+                                    str(video_path)], check=True, capture_output=True, text=True)
+                    for frame_path in output.glob(frame_prefix.name + '*.png'):
+                        frame_path.unlink(missing_ok=True)
+                    if not video_path.is_file() or video_path.stat().st_size == 0:
+                        raise RuntimeError('Blender no produjo el video continuo de ' + clip_name)
+                    motion_videos_report.append({'clip': clip_name,
+                                                'file': video_path.name,
+                                                'start': start, 'end': end,
+                                                'fps': scene.render.fps,
+                                                'frames': end - start + 1,
+                                                'status': 'success'})
+            finally:
+                for key, value in video_settings.items():
+                    if key in ('frame_start', 'frame_end', 'frame_step'):
+                        setattr(scene, key, value)
+                    elif key not in ('image_file_format', 'color_mode'):
+                        setattr(scene.render, key, value)
+                scene.render.image_settings.file_format = video_settings['image_file_format']
+                scene.render.image_settings.color_mode = video_settings['color_mode']
+                reset_motion_actions()
+                scene.frame_set(render_frame_before_motion)
+                bpy.context.view_layer.update()
         finally:
             reset_motion_actions()
             scene.frame_set(render_frame_before_motion)
@@ -5870,6 +5942,7 @@ elif command == 'render':
         'render_profile': render_profile,
         'render_fallback_requested': fallback,
         'motion_sheet': motion_sheet_report,
+        'motion_videos': motion_videos_report,
         'material_lighting_validated': engine != 'BLENDER_WORKBENCH',
         'emission_lighting_validated': engine != 'BLENDER_WORKBENCH',
         'device_backend': getattr(render_system, 'gpu_backend', None),
@@ -5895,7 +5968,7 @@ elif command == 'render':
         'color_mode': scene.render.image_settings.color_mode,
         'film_transparent': scene.render.film_transparent,
         'outputs': sorted(path.name for path in output.iterdir()
-                          if path.is_file() and path.suffix.lower() in ('.png', '.jpg', '.jpeg')),
+                          if path.is_file() and path.suffix.lower() in ('.png', '.jpg', '.jpeg', '.mp4')),
         'duration_seconds': round(time.perf_counter() - render_started, 3),
     }
     if hashlib.sha256(compatibility_path.read_bytes()).digest() != hashlib.sha256(compatibility_bytes).digest():

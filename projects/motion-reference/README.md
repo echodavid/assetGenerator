@@ -34,13 +34,15 @@ Doce paneles se mueven por trayectorias y tres piezas de techo se entregan a rel
 
 ## Evidencia Blender regenerada
 
-Cada video recorre las poses muestreadas de la hoja del clip a 4 fps; GIF y MP4 son secuencias discretas, no una captura continua del playback de Studio.
+Los MP4 `motion-preview-*` renderizan cuadros consecutivos de Blender a 24 fps. Los archivos `*-sampled-poses` y GIF siguen siendo secuencias discretas de la hoja de poses. Ninguno es una captura del playback de Studio.
 
 | Caso | MP4 | GIF | Hoja PNG |
 | --- | --- | --- | --- |
 | Puerta | [`door-v4-sampled-poses.mp4`](assets/industrial-door/evidence/door-v4-sampled-poses.mp4) | [`door-v4-sampled-poses.gif`](assets/industrial-door/evidence/door-v4-sampled-poses.gif) | [`door-v4-motion-sheet.png`](assets/industrial-door/evidence/door-v4-motion-sheet.png) |
 | Bípedo | [`biped-v4-sampled-poses.mp4`](assets/gait-biped/evidence/biped-v4-sampled-poses.mp4) | [`biped-v4-sampled-poses.gif`](assets/gait-biped/evidence/biped-v4-sampled-poses.gif) | [`biped-v4-motion-sheet.png`](assets/gait-biped/evidence/biped-v4-motion-sheet.png) |
 | Pabellón | [`pavilion-v4-sampled-poses.mp4`](assets/collapse-pavilion/evidence/pavilion-v4-sampled-poses.mp4) | [`pavilion-v4-sampled-poses.gif`](assets/collapse-pavilion/evidence/pavilion-v4-sampled-poses.gif) | [`pavilion-v4-motion-sheet.png`](assets/collapse-pavilion/evidence/pavilion-v4-motion-sheet.png) |
+
+Previews continuos por clip: [puerta (abrir, cerrar, ciclo de advertencia)](assets/industrial-door/evidence/), [bípedo (idle, look, look-at, run, turn, walk)](assets/gait-biped/evidence/), [colapso del pabellón](assets/collapse-pavilion/evidence/motion-preview-motion.mp4) y [medusa (float-runtime, wave)](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/).
 
 El caso multipodal `giant-spider` se mantiene en `projects/geometry-v2-demo/assets/giant-spider/`.
 
