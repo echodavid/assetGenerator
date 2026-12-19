@@ -15,7 +15,9 @@ concurrency:
 jobs:
   python-contracts:
     name: Python ${{ matrix.python-version }} contracts (no Blender)
-    runs-on: ubuntu-latest
+    # Python 3.9 is unsupported on the rolling ubuntu-latest image (26.04).
+    # Pin the runner so the compatibility matrix remains reproducible.
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:

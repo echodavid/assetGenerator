@@ -101,10 +101,11 @@
       "id": "service_pickaxe",
       "asset": "mine-pickaxe",
       "location_m": [
-        3.15,
-        1.8,
+        0.7,
+        0.05,
         0.95
       ],
+      "parent_instance": "service_workbench",
       "rotation_rad": [
         0,
         0.8,

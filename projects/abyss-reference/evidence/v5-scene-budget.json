@@ -38,7 +38,7 @@
           "approval": "local_fixture",
           "location_m": [
             0.0,
-            -8.5,
+            -8.50000015258789,
             0.0
           ],
           "rotation_rad": [
@@ -47,6 +47,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 23
         },
         {
@@ -55,8 +56,8 @@
           "role": "transport",
           "approval": "draft",
           "location_m": [
-            -3.1,
-            5.1,
+            -3.099999923706055,
+            5.099999771118164,
             0.0
           ],
           "rotation_rad": [
@@ -65,6 +66,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 1
         },
         {
@@ -74,8 +76,8 @@
           "approval": "draft",
           "location_m": [
             0.0,
-            4.1,
-            3.72
+            4.100000114440919,
+            3.7199999618530275
           ],
           "rotation_rad": [
             0.0,
@@ -83,6 +85,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 8
         },
         {
@@ -92,15 +95,16 @@
           "approval": "draft",
           "location_m": [
             -4.48,
-            3.0,
+            3.000000038146973,
             1.05
           ],
           "rotation_rad": [
             0.0,
             0.0,
-            1.57079632679
+            1.5707963705062866
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 6
         },
         {
@@ -110,15 +114,16 @@
           "approval": "draft",
           "location_m": [
             4.48,
-            6.4,
+            6.400000152587891,
             2.1
           ],
           "rotation_rad": [
             0.0,
             0.0,
-            -1.57079632679
+            -1.5707963705062866
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 6
         },
         {
@@ -128,15 +133,16 @@
           "approval": "draft",
           "location_m": [
             4.48,
-            1.4,
-            1.0
+            1.4000000000000001,
+            0.9999999904632569
           ],
           "rotation_rad": [
             0.0,
             0.0,
-            -1.57079632679
+            -1.5707963705062866
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 6
         },
         {
@@ -145,16 +151,17 @@
           "role": "wall_tool",
           "approval": "draft",
           "location_m": [
-            3.15,
-            5.0,
+            3.1500000000000004,
+            5.000000152587891,
             1.05
           ],
           "rotation_rad": [
             0.0,
-            0.65,
+            0.6499999761581421,
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 7
         },
         {
@@ -164,7 +171,7 @@
           "approval": "draft",
           "location_m": [
             0.0,
-            4.7,
+            4.700000228881836,
             0.0
           ],
           "rotation_rad": [
@@ -173,6 +180,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 17
         },
         {
@@ -182,7 +190,7 @@
           "approval": "draft",
           "location_m": [
             0.0,
-            -8.0,
+            -7.9999999237060555,
             0.0
           ],
           "rotation_rad": [
@@ -191,6 +199,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 15
         },
         {
@@ -200,7 +209,7 @@
           "approval": "draft",
           "location_m": [
             0.0,
-            -5.0,
+            -5.000000152587891,
             0.0
           ],
           "rotation_rad": [
@@ -209,6 +218,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 15
         },
         {
@@ -218,7 +228,7 @@
           "approval": "draft",
           "location_m": [
             0.0,
-            -2.0,
+            -1.9999999809265139,
             0.0
           ],
           "rotation_rad": [
@@ -227,6 +237,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 15
         },
         {
@@ -235,8 +246,8 @@
           "role": "workstation",
           "approval": "draft",
           "location_m": [
-            2.65,
-            5.1,
+            2.650000038146973,
+            5.099999771118164,
             0.0
           ],
           "rotation_rad": [
@@ -245,6 +256,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 21
         }
       ],
@@ -869,8 +881,8 @@
           "role": "transport",
           "approval": "draft",
           "location_m": [
-            -2.65,
-            1.65,
+            -2.650000038146973,
+            1.6499999809265138,
             0.0
           ],
           "rotation_rad": [
@@ -879,6 +891,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 1
         },
         {
@@ -889,7 +902,7 @@
           "location_m": [
             0.0,
             0.0,
-            3.58
+            3.579999961853028
           ],
           "rotation_rad": [
             0.0,
@@ -897,6 +910,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 8
         },
         {
@@ -905,16 +919,17 @@
           "role": "resource",
           "approval": "draft",
           "location_m": [
-            -3.72,
-            1.5,
-            0.6
+            -3.7199999618530275,
+            1.5000000190734866,
+            0.5999999809265137
           ],
           "rotation_rad": [
             0.0,
             0.0,
-            1.57079632679
+            1.5707963705062866
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 6
         },
         {
@@ -923,16 +938,17 @@
           "role": "wall_tool",
           "approval": "draft",
           "location_m": [
-            3.15,
-            1.8,
-            0.95
+            0.7000000000000001,
+            0.0500000011920929,
+            0.9499999809265137
           ],
           "rotation_rad": [
             0.0,
-            0.8,
+            0.800000011920929,
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": "service_workbench",
           "objects": 7
         },
         {
@@ -942,7 +958,7 @@
           "approval": "draft",
           "location_m": [
             0.0,
-            -1.5,
+            -1.5000000190734866,
             0.0
           ],
           "rotation_rad": [
@@ -951,6 +967,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 15
         },
         {
@@ -959,16 +976,17 @@
           "role": "structural_support",
           "approval": "draft",
           "location_m": [
-            -3.3,
-            -2.0,
+            -3.2999999618530276,
+            -1.9999999809265139,
             0.0
           ],
           "rotation_rad": [
             0.0,
             0.0,
-            1.5707963267948966
+            1.5707963705062866
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 15
         },
         {
@@ -978,7 +996,7 @@
           "approval": "draft",
           "location_m": [
             2.45,
-            1.75,
+            1.7500000000000002,
             0.0
           ],
           "rotation_rad": [
@@ -987,6 +1005,7 @@
             0.0
           ],
           "scale": 1.0,
+          "parent_instance": null,
           "objects": 21
         }
       ],

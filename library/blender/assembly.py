@@ -258,7 +258,9 @@ def append_scene_instances(instances, assets_directory, unit_scale_m=1.0,
     """Append reusable scene assets from JSON-native transforms in metres.
 
     Each row requires a stable `id` and an `asset` directory name. Optional
-    `location_m`, `rotation_rad`, `scale`, and `role` are applied to the root.
+    `location_m`, `rotation_rad`, `scale`, `role`, and optional
+    `parent_instance` are applied to the root. Parent transforms are local to
+    the referenced scene instance; the relation graph must be acyclic.
     Returns an id-to-(root, objects) mapping for scene-specific styling.
     """
     if not isinstance(instances, list):
@@ -266,6 +268,40 @@ def append_scene_instances(instances, assets_directory, unit_scale_m=1.0,
     if (isinstance(unit_scale_m, bool) or not isinstance(unit_scale_m, (int, float)) or
             not math.isfinite(unit_scale_m) or unit_scale_m <= 0):
         raise ValueError('unit_scale_m debe ser positivo y finito')
+    identifiers = []
+    for index, row in enumerate(instances):
+        if not isinstance(row, dict):
+            raise ValueError('scene_instances[{}] debe ser un objeto'.format(index))
+        identifier = row.get('id')
+        if not isinstance(identifier, str) or not identifier:
+            raise ValueError('Cada scene_instance requiere un id no vacío')
+        identifiers.append(identifier)
+    if len(identifiers) != len(set(identifiers)):
+        raise ValueError('scene_instances requiere IDs únicos')
+    instance_by_id = {row['id']: row for row in instances}
+    for row in instances:
+        parent_id = row.get('parent_instance')
+        if parent_id is not None and (not isinstance(parent_id, str) or
+                                      parent_id not in instance_by_id or
+                                      parent_id == row.get('id')):
+            raise ValueError('scene_instance {} tiene parent_instance inválido: {}'.format(
+                row.get('id'), parent_id))
+    visit_state = {}
+
+    def visit_parent(identifier):
+        state = visit_state.get(identifier, 0)
+        if state == 1:
+            raise ValueError('Ciclo de parent_instance en scene_instances: ' + identifier)
+        if state == 2:
+            return
+        visit_state[identifier] = 1
+        parent_id = instance_by_id[identifier].get('parent_instance')
+        if parent_id is not None:
+            visit_parent(parent_id)
+        visit_state[identifier] = 2
+
+    for identifier in identifiers:
+        visit_parent(identifier)
     assets_directory = os.path.abspath(os.fspath(assets_directory))
     result = {}
     for row in instances:
@@ -319,11 +355,26 @@ def append_scene_instances(instances, assets_directory, unit_scale_m=1.0,
         root['scene_instance_location_m'] = [float(value) for value in location_m]
         root['scene_instance_rotation_rad'] = [float(value) for value in rotation]
         root['scene_instance_scale'] = float(scale)
+        root['scene_instance_parent_id'] = row.get('parent_instance') or ''
         if source_manifest is not None:
             root['source_approval'] = source_manifest.get('approval', 'draft')
         else:
             root['source_approval'] = 'unknown'
         result[identifier] = (root, objects)
+    for identifier, row in instance_by_id.items():
+        parent_id = row.get('parent_instance')
+        if parent_id is None:
+            continue
+        root = result[identifier][0]
+        root.parent = result[parent_id][0]
+        root.matrix_parent_inverse = Matrix.Identity(4)
+        root.location = tuple(float(value) / float(unit_scale_m)
+                              for value in row.get('location_m', (0, 0, 0)))
+        root.rotation_euler = tuple(float(value)
+                                    for value in row.get('rotation_rad', (0, 0, 0)))
+        scale = float(row.get('scale', 1.0))
+        root.scale = (scale, scale, scale)
+        bpy.context.view_layer.update()
     return result
 
 

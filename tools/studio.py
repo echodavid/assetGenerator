@@ -1419,6 +1419,7 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
     if not isinstance(scene_instances, list):
         raise ValueError('scene_instances debe ser una lista')
     instance_ids = set()
+    instance_parents = {}
     for index, instance in enumerate(scene_instances):
         if not isinstance(instance, dict):
             raise ValueError('scene_instances[{}] debe ser un objeto'.format(index))
@@ -1432,6 +1433,31 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
         if expected_dependency not in dependencies:
             raise ValueError('scene_instance {} debe declarar dependency {}'.format(
                 identifier, expected_dependency))
+        parent_id = instance.get('parent_instance')
+        if parent_id is not None and (not isinstance(parent_id, str) or not parent_id):
+            raise ValueError('scene_instance {}.parent_instance debe ser texto no vacío'.format(
+                identifier))
+        instance_parents[identifier] = parent_id
+    for identifier, parent_id in instance_parents.items():
+        if parent_id is not None and parent_id not in instance_parents:
+            raise ValueError('scene_instance {} apunta a parent_instance inexistente {}'.format(
+                identifier, parent_id))
+    parent_states = {}
+
+    def visit_instance_parent(identifier):
+        state = parent_states.get(identifier, 0)
+        if state == 1:
+            raise ValueError('Ciclo en parent_instance de scene_instances: ' + identifier)
+        if state == 2:
+            return
+        parent_states[identifier] = 1
+        parent_id = instance_parents[identifier]
+        if parent_id is not None:
+            visit_instance_parent(parent_id)
+        parent_states[identifier] = 2
+
+    for identifier in instance_parents:
+        visit_instance_parent(identifier)
     scene_blocks = data.get('scene_blocks', [])
     if not isinstance(scene_blocks, list):
         raise ValueError('scene_blocks debe ser una lista')

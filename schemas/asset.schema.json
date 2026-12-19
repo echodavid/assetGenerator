@@ -91,6 +91,7 @@
           "location_m": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "default": [0, 0, 0]},
           "rotation_rad": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3, "default": [0, 0, 0]},
           "scale": {"type": "number", "exclusiveMinimum": 0, "default": 1},
+          "parent_instance": {"type": "string", "minLength": 1},
           "role": {"type": "string", "minLength": 1}
         },
         "additionalProperties": false
@@ -98,7 +99,7 @@
     },
     "scene_blocks": {
       "type": "array",
-      "description": "Geometría de arquitectura/blockout editable en cubos, definida en metros y consumida por build_scene_blocks.",
+      "description": "Geometría de arquitectura/blockout editable en bloques cúbicos o rocosos facetados, definida en metros y consumida por build_scene_blocks.",
       "items": {
         "type": "object",
         "required": ["id", "material", "location_m", "size_m"],

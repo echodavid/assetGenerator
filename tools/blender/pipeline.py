@@ -2600,6 +2600,7 @@ if command == 'validate':
     if design_plan_check is not None:
         report['design_plan_check'] = design_plan_check
     scene_instances = []
+    scene_instance_unit_scale = float(metadata.get('unit_scale_m', 1.0))
     for obj in bpy.context.scene.objects:
         source_asset = obj.get('source_asset')
         if not isinstance(source_asset, str):
@@ -2609,11 +2610,12 @@ if command == 'validate':
             'asset': source_asset,
             'role': obj.get('scene_instance_role', 'prop'),
             'approval': obj.get('source_approval', 'unknown'),
-            'location_m': [float(value) for value in obj.get(
-                'scene_instance_location_m', obj.get('instance_location', []))],
-            'rotation_rad': [float(value) for value in obj.get(
-                'scene_instance_rotation_rad', obj.get('instance_rotation', []))],
-            'scale': float(obj.get('scene_instance_scale', obj.get('instance_scale', 1.0))),
+            'location_m': [float(value) * scene_instance_unit_scale
+                           for value in obj.location],
+            'rotation_rad': [float(value) for value in obj.rotation_euler],
+            'scale': float(obj.scale[0]),
+            'parent_instance': (obj.parent.get('scene_instance_id')
+                                if obj.parent is not None else None),
             'objects': int(obj.get('appended_object_count', 0)),
         })
     scene_instances.sort(key=lambda item: (item['asset'], item['id']))
@@ -2652,6 +2654,7 @@ if command == 'validate':
                     all(math.isclose(float(a), float(b), rel_tol=0.0, abs_tol=1e-6)
                         for a, b in zip(expected_rotation, observed['rotation_rad'])) and
                     math.isclose(float(expected_scale), observed['scale'], rel_tol=0.0, abs_tol=1e-6))
+                matches = matches and expected.get('parent_instance') == observed.get('parent_instance')
                 if not matches:
                     transform_mismatches.append({'id': identifier,
                         'expected': expected, 'observed': observed})
