@@ -2,7 +2,7 @@
 
 Cuatro rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
 
-Estado actual de las referencias principales: puerta, bípedo y pabellón están `current` en build/validate/render/export y revisión visual. El bípedo verificó el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
+Estado actual de las referencias principales: puerta, bípedo, pabellón y rotor están `current` en build/validate/render/export y revisión visual. El bípedo verificó el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
 
 Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). En Luna no había una instancia de Roblox Studio conectada, así que importación y playback siguen pendientes.
 
@@ -46,8 +46,9 @@ Los MP4 `motion-preview-*` renderizan cuadros consecutivos de Blender a 24 fps. 
 | Puerta | [`door-v4-sampled-poses.mp4`](assets/industrial-door/evidence/door-v4-sampled-poses.mp4) | [`door-v4-sampled-poses.gif`](assets/industrial-door/evidence/door-v4-sampled-poses.gif) | [`door-v4-motion-sheet.png`](assets/industrial-door/evidence/door-v4-motion-sheet.png) |
 | Bípedo | [`biped-v4-sampled-poses.mp4`](assets/gait-biped/evidence/biped-v4-sampled-poses.mp4) | [`biped-v4-sampled-poses.gif`](assets/gait-biped/evidence/biped-v4-sampled-poses.gif) | [`biped-v4-motion-sheet.png`](assets/gait-biped/evidence/biped-v4-motion-sheet.png) |
 | Pabellón | [`pavilion-v4-sampled-poses.mp4`](assets/collapse-pavilion/evidence/pavilion-v4-sampled-poses.mp4) | [`pavilion-v4-sampled-poses.gif`](assets/collapse-pavilion/evidence/pavilion-v4-sampled-poses.gif) | [`pavilion-v4-motion-sheet.png`](assets/collapse-pavilion/evidence/pavilion-v4-motion-sheet.png) |
+| Rotor | [`rotor-fan-spin.mp4`](evidence/rotor-fan-spin.mp4) | — | [`rotor-fan-motion-sheet.png`](evidence/rotor-fan-motion-sheet.png) |
 
-Previews continuos por clip: [puerta (abrir, cerrar, ciclo de advertencia)](assets/industrial-door/evidence/), [bípedo (idle, look, look-at, run, turn, walk)](assets/gait-biped/evidence/), [colapso del pabellón](assets/collapse-pavilion/evidence/motion-preview-motion.mp4) y [medusa (float-runtime, wave, settle)](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/).
+Previews continuos por clip: [puerta (abrir, cerrar, ciclo de advertencia)](assets/industrial-door/evidence/), [bípedo (idle, look, look-at, run, turn, walk)](assets/gait-biped/evidence/), [colapso del pabellón](assets/collapse-pavilion/evidence/motion-preview-motion.mp4), [rotor continuo](evidence/rotor-fan-spin.mp4) y [medusa (float-runtime, wave, settle)](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/).
 
 El caso multipodal `giant-spider` se mantiene en `projects/geometry-v2-demo/assets/giant-spider/`.
 

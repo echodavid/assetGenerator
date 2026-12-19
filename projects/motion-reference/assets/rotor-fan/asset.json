@@ -1,0 +1,226 @@
+{
+  "id": "rotor-fan",
+  "project": "motion-reference",
+  "category": "prop",
+  "description": "Ventilador de mesa con bastidor fijo y rotor de tres aspas accionado por Motor6D.",
+  "strategy": "code",
+  "dimensions_m": [
+    0.32,
+    0.153,
+    0.44
+  ],
+  "seed": 0,
+  "parameters": {},
+  "parts": [
+    {
+      "id": "fan_frame",
+      "role": "root",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
+      "id": "fan_rotor",
+      "role": "rotor",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    }
+  ],
+  "tags": [
+    "mechanism",
+    "rotor",
+    "continuous-rotation"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "unspecified",
+    "license": null
+  },
+  "target": "roblox",
+  "target_profile_values": {
+    "unit_scale_m": 0.28,
+    "export_scale": 1.0,
+    "max_triangles": 12000,
+    "max_vertices": 9000,
+    "max_texture_decoded_bytes": 16777216,
+    "max_objects": 32,
+    "max_mesh_parts": 32,
+    "max_bones": 48,
+    "max_roblox_lights": 16,
+    "max_roblox_effects": 32,
+    "max_neon_parts": 32,
+    "max_triangles_per_mesh": 20000,
+    "fbx_apply_scale": "FBX_SCALE_UNITS",
+    "fbx_bake_animation": false,
+    "fbx_path_mode": "COPY",
+    "fbx_embed_textures": true,
+    "fbx_axis_forward": "Z",
+    "fbx_axis_up": "Y"
+  },
+  "target_profile_sha256": "91790d0bbf0c7ba1159f8b1c1d2417025c56881e36cd4940d5e5adb0b9edcbab",
+  "target_profile_key": "prop",
+  "target_budget_basis": "project_starter_presets_not_platform_limits",
+  "attachments": [
+    {
+      "id": "fan_frame_axis",
+      "node": "fan_frame",
+      "kind": "pivot",
+      "blender_anchor": "fan_rotor_pivot",
+      "blender_frame": 1
+    },
+    {
+      "id": "fan_rotor_axis",
+      "node": "fan_rotor",
+      "kind": "pivot",
+      "blender_anchor": "fan_rotor_pivot",
+      "blender_frame": 1
+    }
+  ],
+  "roblox_joints": [
+    {
+      "id": "fan-rotor-motor",
+      "class": "Motor6D",
+      "part0": "fan_frame",
+      "part1": "fan_rotor",
+      "attachment0": "fan_frame_axis",
+      "attachment1": "fan_rotor_axis"
+    }
+  ],
+  "mechanism_motion": {
+    "joints": {
+      "rotor": {
+        "id": "fan-rotor-motor",
+        "axis": "z",
+        "type": "joint_angle"
+      }
+    },
+    "roots": {},
+    "effects": {},
+    "clips": {
+      "spin": {
+        "duration_s": 2.0,
+        "loop": true,
+        "root_motion": "none",
+        "targets": {
+          "rotor": {
+            "keys": [
+              [
+                0.0,
+                0
+              ],
+              [
+                0.5,
+                -1.5707963267948966
+              ],
+              [
+                1.0,
+                -3.141592653589793
+              ],
+              [
+                1.5,
+                -4.71238898038469
+              ],
+              [
+                2.0,
+                -6.283185307179586
+              ]
+            ],
+            "interpolation": "linear"
+          }
+        },
+        "roots": {},
+        "effects": {},
+        "events": [],
+        "initial_state": null,
+        "state": "spin"
+      }
+    }
+  },
+  "fbx_clips": [
+    {
+      "name": "spin",
+      "start": 1,
+      "end": 49,
+      "root_motion": "preserve",
+      "action": {
+        "fan_rotor_pivot": "AGMotion_spin_0"
+      },
+      "loop": true
+    }
+  ],
+  "motion_preview": {
+    "fps": 24,
+    "clips": [
+      {
+        "id": "spin",
+        "duration_s": 2.0,
+        "backend": "auto",
+        "export_fbx": true,
+        "start": 1,
+        "end": 49,
+        "loop": true,
+        "actions": {
+          "fan_rotor_pivot": "AGMotion_spin_0"
+        },
+        "tracks": [
+          {
+            "object": "fan_rotor_pivot",
+            "target": "rotor",
+            "type": "joint_angle",
+            "interpolation": "linear",
+            "keys": [
+              [
+                0.0,
+                0
+              ],
+              [
+                0.5,
+                1.5707963267948966
+              ],
+              [
+                1.0,
+                3.141592653589793
+              ],
+              [
+                1.5,
+                4.71238898038469
+              ],
+              [
+                2.0,
+                6.283185307179586
+              ]
+            ],
+            "axis": "y"
+          }
+        ]
+      }
+    ]
+  },
+  "motion_source": {
+    "path": "assets/rotor-fan/motion.json",
+    "sha256": "fdec8ad3f0d154d53ec0939cac221fd6611f3ce1f889d381f056878907372d1a"
+  },
+  "dependencies": [
+    "assets/rotor-fan/motion.json"
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 12000,
+  "max_vertices": 9000,
+  "max_texture_decoded_bytes": 16777216,
+  "max_objects": 32,
+  "max_mesh_parts": 32,
+  "max_bones": 48,
+  "max_roblox_lights": 16,
+  "max_roblox_effects": 32,
+  "max_neon_parts": 32,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
+}

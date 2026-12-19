@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "asset": "rotor-fan",
+  "bindings": {"rotor": "fan-rotor-motor"},
+  "axes": {"rotor": "y"},
+  "preview_bindings": {"rotor": "fan_rotor_pivot"},
+  "fps": 24,
+  "clips": [
+    {
+      "id": "spin",
+      "duration_s": 2.0,
+      "loop": true,
+      "tracks": [
+        {"target": "rotor", "type": "joint_angle", "interpolation": "linear",
+         "keys": [[0, 0], [0.5, 1.5707963267948966], [1, 3.141592653589793],
+                  [1.5, 4.71238898038469], [2, 6.283185307179586]]}
+      ]
+    }
+  ]
+}

@@ -4069,6 +4069,19 @@ elif command == 'export':
             for target, value in clip['targets'].items():
                 if clip.get('loop', False):
                     keys = value.get('keys') if isinstance(value, dict) else None
+                    closes = False
+                    if (isinstance(keys, list) and len(keys) >= 2 and
+                            all(isinstance(key, (list, tuple)) and len(key) == 2 for key in keys)):
+                        first_value, last_value = keys[0][1], keys[-1][1]
+                        numeric_pair = all(not isinstance(number, bool) and
+                                           isinstance(number, (int, float)) and math.isfinite(number)
+                                           for number in (first_value, last_value))
+                        closes = numeric_pair and math.isclose(
+                            first_value, last_value, rel_tol=0.0, abs_tol=1e-6)
+                        joint_binding = mechanism['joints'].get(target)
+                        if (numeric_pair and isinstance(joint_binding, dict) and
+                                joint_binding.get('type') == 'joint_angle'):
+                            closes = abs(math.remainder(last_value - first_value, 2.0 * math.pi)) <= 1e-6
                     invalid_value = (not isinstance(value, dict) or
                         set(value) != {'keys', 'interpolation'} or
                         value.get('interpolation') not in ('linear', 'smooth') or
@@ -4080,7 +4093,7 @@ elif command == 'export':
                             for key in keys) or
                         (isinstance(keys, list) and len(keys) >= 2 and (
                             keys[0][0] != 0 or keys[-1][0] != clip['duration_s'] or
-                            not math.isclose(keys[0][1], keys[-1][1], rel_tol=0.0, abs_tol=1e-6) or
+                            not closes or
                             any(right[0] <= left[0] for left, right in zip(keys, keys[1:])))))
                 else:
                     invalid_value = (isinstance(value, bool) or
