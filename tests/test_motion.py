@@ -1,5 +1,6 @@
 """Focused contracts for the Blender-independent V4 MotionSpec compiler."""
 import importlib.util
+import json
 import math
 from pathlib import Path
 import tempfile
@@ -262,6 +263,64 @@ class MotionSpecTest(unittest.TestCase):
         looped = dict(spec['clips'][0], loop=True, backend='roblox_mechanism')
         with self.assertRaisesRegex(ValueError, 'one-shot'):
             motion.compile_motion(dict(spec, clips=[looped]))
+
+    def test_coherent_noise_is_seeded_bounded_and_seamless_for_loops(self):
+        from jsonschema import Draft202012Validator
+        schema = json.loads((ROOT / 'schemas' / 'motion.schema.json').read_text())
+        Draft202012Validator.check_schema(schema)
+        spec = {'version': 1, 'asset': 'flexible-prop',
+            'bindings': {'left': 'left-motor', 'right': 'right-motor'},
+            'axes': {'left': 'z', 'right': 'z'},
+            'preview_bindings': {'left': 'left-pivot', 'right': 'right-pivot'},
+            'clips': [{'id': 'wave', 'duration_s': 2.0, 'loop': True,
+                'tracks': [{'targets': ['left', 'right'], 'type': 'joint_angle',
+                    'amplitude_scales': [1.0, -1.0],
+                    'seed_offsets': [0, 0],
+                    'generator': {'type': 'coherent_noise', 'amplitude': 0.4,
+                                  'frequency_hz': 2.0, 'seed': 31, 'samples': 33}}]}]}
+        first = motion.compile_motion(spec)['clips']['wave']['tracks']
+        repeated = motion.compile_motion(spec)['clips']['wave']['tracks']
+        self.assertEqual(first, repeated)
+        tracks = {track['target']: track for track in first}
+        left, right = tracks['left']['keys'], tracks['right']['keys']
+        self.assertEqual(left[0][1], left[-1][1])
+        self.assertTrue(all(abs(value) <= 0.4 for _, value in left))
+        self.assertEqual([value for _, value in left], [-value for _, value in right])
+        self.assertEqual(list(Draft202012Validator(schema).iter_errors(spec)), [])
+        runtime = motion.compile_mechanism(spec, spec['axes'])['clips']['wave']
+        self.assertEqual(len(runtime['targets']), 2)
+        preview = motion.compile_blender_preview(spec)['clips'][0]
+        self.assertEqual(len(preview['tracks']), 2)
+        decorrelated = dict(spec)
+        decorrelated_clip = dict(spec['clips'][0])
+        decorrelated_track = dict(spec['clips'][0]['tracks'][0], seed_offsets=[0, 1])
+        decorrelated_clip['tracks'] = [decorrelated_track]
+        decorrelated['clips'] = [decorrelated_clip]
+        separate_tracks = motion.compile_motion(decorrelated)['clips']['wave']['tracks']
+        separate = {track['target']: track['keys'] for track in separate_tracks}
+        self.assertNotEqual([value for _, value in separate['left']],
+                            [-value for _, value in separate['right']])
+        changed_seed = dict(spec)
+        changed_clip = dict(spec['clips'][0])
+        changed_track = dict(spec['clips'][0]['tracks'][0])
+        changed_track['generator'] = dict(changed_track['generator'], seed=32)
+        changed_clip['tracks'] = [changed_track]
+        changed_seed['clips'] = [changed_clip]
+        other = motion.compile_motion(changed_seed)['clips']['wave']['tracks'][0]['keys']
+        self.assertNotEqual(left, other)
+        bad_cycle = dict(spec['clips'][0], duration_s=1.25)
+        with self.assertRaisesRegex(ValueError, 'integer number of lattice cycles'):
+            motion.compile_motion(dict(spec, clips=[bad_cycle]))
+        bad_seed = dict(spec['clips'][0], tracks=[dict(spec['clips'][0]['tracks'][0],
+            generator=dict(spec['clips'][0]['tracks'][0]['generator'], seed=True))])
+        with self.assertRaisesRegex(ValueError, 'signed 32-bit integer'):
+            motion.compile_motion(dict(spec, clips=[bad_seed]))
+        self.assertTrue(list(Draft202012Validator(schema).iter_errors(
+            dict(spec, clips=[bad_seed]))))
+        bad_offsets = dict(spec['clips'][0], tracks=[dict(spec['clips'][0]['tracks'][0],
+            generator={'type': 'sine', 'amplitude': 0.4, 'cycles': 2})])
+        with self.assertRaisesRegex(ValueError, 'requires a coherent_noise target group'):
+            motion.compile_motion(dict(spec, clips=[bad_offsets]))
 
     def test_path_follow_expands_adaptively_into_runtime_root_channels(self):
         spec = {

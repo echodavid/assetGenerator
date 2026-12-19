@@ -13,6 +13,17 @@ def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def _coherent_noise_gradient(seed, lattice_index, period=None):
+    """Stable signed Perlin gradient, optionally repeated at an integer period."""
+    index = lattice_index % period if period else lattice_index
+    mask = (1 << 64) - 1
+    value = (int(seed) + (int(index) + 1) * 0x9E3779B97F4A7C15) & mask
+    value = ((value ^ (value >> 30)) * 0xBF58476D1CE4E5B9) & mask
+    value = ((value ^ (value >> 27)) * 0x94D049BB133111EB) & mask
+    value ^= value >> 31
+    return 1.0 if value & 1 else -1.0
+
+
 def compile_motion(spec):
     """Validate and normalize a motion document without mutating its input.
 
@@ -157,13 +168,16 @@ def _expand_procedural_tracks(clips):
             elif generator_type == 'damped_oscillator':
                 allowed_generator_fields = {'type', 'amplitude', 'frequency_hz',
                                             'damping_ratio', 'phase_rad', 'offset', 'samples'}
+            elif generator_type == 'coherent_noise':
+                allowed_generator_fields = {'type', 'amplitude', 'frequency_hz',
+                                            'seed', 'offset', 'samples'}
             elif generator_type == 'constant_velocity':
                 allowed_generator_fields = {'type', 'speed_rad_s', 'offset', 'samples'}
             elif generator_type == 'transition':
                 allowed_generator_fields = {'type', 'start_value', 'end_value', 'easing',
                                             'accel_fraction', 'samples'}
             else:
-                raise ValueError('generator type must be sine, damped_oscillator, constant_velocity or transition')
+                raise ValueError('generator type must be sine, damped_oscillator, coherent_noise, constant_velocity or transition')
             if set(generator) - allowed_generator_fields:
                 raise ValueError('generator has unsupported parameters')
             if generator_type == 'transition':
@@ -272,6 +286,24 @@ def _expand_procedural_tracks(clips):
                     raise ValueError('looped sine requires an integer number of cycles')
                 required_samples = int(math.ceil(cycles * 4)) + 1
                 default_samples = max(5, required_samples)
+            elif generator_type == 'coherent_noise':
+                frequency = generator.get('frequency_hz')
+                seed = generator.get('seed')
+                if not _number(frequency) or not 0 < frequency <= 120:
+                    raise ValueError('coherent_noise frequency_hz must be in (0, 120]')
+                if isinstance(seed, bool) or not isinstance(seed, int) or not -(2 ** 31) <= seed < 2 ** 31:
+                    raise ValueError('coherent_noise seed must be a signed 32-bit integer')
+                lattice_count = float(frequency) * float(duration)
+                if not _number(lattice_count) or lattice_count > 255:
+                    raise ValueError('coherent_noise frequency-duration product must not exceed 255')
+                if loop:
+                    loop_period = round(lattice_count)
+                    if loop_period < 1 or abs(lattice_count - loop_period) > 1e-8:
+                        raise ValueError('looped coherent_noise requires an integer number of lattice cycles')
+                else:
+                    loop_period = None
+                required_samples = max(5, int(math.ceil(lattice_count * 4)) + 1)
+                default_samples = max(17, int(math.ceil(lattice_count * 8)) + 1)
             else:
                 if loop:
                     raise ValueError('damped_oscillator is one-shot; clip loop must be false')
@@ -304,10 +336,20 @@ def _expand_procedural_tracks(clips):
                 t = float(duration) * index / (samples - 1)
                 if generator_type == 'sine':
                     signal = math.sin(2.0 * math.pi * float(cycles) * index / (samples - 1) + phase)
-                else:
+                elif generator_type == 'damped_oscillator':
                     damped_frequency = omega * math.sqrt(1.0 - float(damping) ** 2)
                     signal = math.exp(-float(damping) * omega * t) * math.sin(
                         damped_frequency * t + phase)
+                else:
+                    lattice_position = t * float(frequency)
+                    lattice_index = int(math.floor(lattice_position))
+                    fraction = lattice_position - lattice_index
+                    fade = fraction ** 3 * (fraction * (fraction * 6.0 - 15.0) + 10.0)
+                    left_gradient = _coherent_noise_gradient(seed, lattice_index, loop_period)
+                    right_gradient = _coherent_noise_gradient(seed, lattice_index + 1, loop_period)
+                    left = left_gradient * fraction
+                    right = right_gradient * (fraction - 1.0)
+                    signal = 2.0 * (left + (right - left) * fade)
                 if vector:
                     value = tuple(base + amp * signal for base, amp in zip(offset, amplitude))
                 else:
@@ -342,7 +384,8 @@ def _expand_target_groups(clips):
                 output.append(track)
                 continue
             allowed = {'targets', 'type', 'generator', 'phase_offsets_rad',
-                       'amplitude_scales', 'speed_scales', 'value_scales', 'value_offsets',
+                       'amplitude_scales', 'speed_scales', 'seed_offsets',
+                       'value_scales', 'value_offsets',
                        'interpolation', 'priority', 'blend'}
             if set(track) - allowed or 'target' in track or 'keys' in track:
                 raise ValueError('procedural target group has unsupported fields')
@@ -355,6 +398,9 @@ def _expand_target_groups(clips):
             if kind not in ('joint_angle', 'joint_displacement', 'root_yaw'):
                 raise ValueError('procedural target groups require scalar motion channels')
             generator = track.get('generator')
+            if 'seed_offsets' in track and not (
+                    isinstance(generator, dict) and generator.get('type') == 'coherent_noise'):
+                raise ValueError('seed_offsets requires a coherent_noise target group')
             if isinstance(generator, dict) and generator.get('type') == 'transition':
                 if any(field in track for field in ('phase_offsets_rad', 'amplitude_scales', 'speed_scales')):
                     raise ValueError('transition groups use value_scales and value_offsets')
@@ -414,6 +460,38 @@ def _expand_target_groups(clips):
                 continue
             if 'speed_scales' in track:
                 raise ValueError('speed_scales requires a constant_velocity generator')
+            if isinstance(generator, dict) and generator.get('type') == 'coherent_noise':
+                if 'phase_offsets_rad' in track:
+                    raise ValueError('coherent_noise groups use their shared seed, not phase offsets')
+                if not _number(generator.get('amplitude')):
+                    raise ValueError('coherent_noise target groups require a finite scalar amplitude')
+                seed = generator.get('seed')
+                if isinstance(seed, bool) or not isinstance(seed, int) or not -(2 ** 31) <= seed < 2 ** 31:
+                    raise ValueError('coherent_noise seed must be a signed 32-bit integer')
+                scales = track.get('amplitude_scales', [1.0] * len(targets))
+                if (not isinstance(scales, list) or len(scales) != len(targets) or
+                        any(not _number(value) for value in scales)):
+                    raise ValueError('amplitude_scales must contain one finite number per target')
+                seed_offsets = track.get('seed_offsets', [0] * len(targets))
+                if (not isinstance(seed_offsets, list) or len(seed_offsets) != len(targets) or
+                        any(isinstance(value, bool) or not isinstance(value, int)
+                            for value in seed_offsets)):
+                    raise ValueError('seed_offsets must contain one integer per target')
+                if len(output) + len(targets) > 512:
+                    raise ValueError('expanded target groups exceed the 512-track clip limit')
+                for target, amplitude_scale, seed_offset in zip(targets, scales, seed_offsets):
+                    member_seed = seed + seed_offset
+                    if not -(2 ** 31) <= member_seed < 2 ** 31:
+                        raise ValueError('coherent_noise member seed exceeds signed 32-bit range')
+                    member_generator = dict(generator)
+                    member_generator['amplitude'] = generator['amplitude'] * amplitude_scale
+                    member_generator['seed'] = member_seed
+                    output.append({
+                        'target': target, 'type': kind, 'generator': member_generator,
+                        **{field: track[field] for field in ('interpolation', 'priority', 'blend')
+                           if field in track},
+                    })
+                continue
             if not isinstance(generator, dict) or not _number(generator.get('amplitude')):
                 raise ValueError('procedural target groups require a finite scalar amplitude')
             phases = track.get('phase_offsets_rad', [0.0] * len(targets))

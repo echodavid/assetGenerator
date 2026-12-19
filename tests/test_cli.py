@@ -774,6 +774,7 @@ class LogTest(unittest.TestCase):
 
             with mock.patch.object(studio, 'blender', return_value='/fake/blender'), \
                  mock.patch.object(studio.subprocess, 'run', side_effect=fake_run), \
+                 mock.patch.object(studio.platform, 'platform', return_value='test-platform'), \
                  contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(studio.run_blender(Path('build.py'), [str(asset)]), 0)
                 self.assertEqual(studio.run_blender(Path('build.py'), [str(asset)]), 1)
@@ -794,6 +795,7 @@ class LogTest(unittest.TestCase):
             asset = Path(temp)
             with mock.patch.object(studio, 'blender', return_value='/fake/blender'), \
                  mock.patch.object(studio.subprocess, 'run', side_effect=studio.subprocess.TimeoutExpired('blender', 180)), \
+                 mock.patch.object(studio.platform, 'platform', return_value='test-platform'), \
                  contextlib.redirect_stdout(io.StringIO()):
                 with self.assertRaises(studio.subprocess.TimeoutExpired):
                     studio.run_blender(Path('build.py'), [str(asset)])

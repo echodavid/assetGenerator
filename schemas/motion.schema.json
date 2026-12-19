@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:asset-generator:schema:motion:1",
   "title": "AssetGenerator MotionSpec v1",
-  "description": "Declarative semantic motion tracks for joints, root translation/yaw, Catmull-Rom path following with independent spatial and tangent-yaw error bounds, sampled sine, damped-oscillator, constant-velocity and one-shot transition generators, effect state and events. Path points use Blender Z-up coordinates and convert to Roblox in the root backend.",
+  "description": "Declarative semantic motion tracks for joints, root translation/yaw, Catmull-Rom path following with independent spatial and tangent-yaw error bounds, sampled sine, damped-oscillator, seeded coherent-noise, constant-velocity and one-shot transition generators, effect state and events. Path points use Blender Z-up coordinates and convert to Roblox in the root backend.",
   "type": "object",
   "required": ["version", "asset", "bindings", "clips"],
   "properties": {
@@ -54,6 +54,7 @@
         "target": {"type": "string", "minLength": 1},
         "targets": {"type": "array", "minItems": 1, "maxItems": 512, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
         "phase_offsets_rad": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "number"}},
+        "seed_offsets": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647}},
         "amplitude_scales": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "number"}},
         "speed_scales": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "number", "not": {"const": 0}}},
         "value_scales": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "number"}},
@@ -83,11 +84,13 @@
       "additionalProperties": false,
       "allOf": [
         {"oneOf": [{"required": ["target"], "not": {"required": ["targets"]}}, {"required": ["targets"], "not": {"required": ["target"]}}]},
-        {"if": {"required": ["target"]}, "then": {"not": {"anyOf": [{"required": ["phase_offsets_rad"]}, {"required": ["amplitude_scales"]}, {"required": ["speed_scales"]}, {"required": ["value_scales"]}, {"required": ["value_offsets"]}]}}},
+        {"if": {"required": ["target"]}, "then": {"not": {"anyOf": [{"required": ["phase_offsets_rad"]}, {"required": ["seed_offsets"]}, {"required": ["amplitude_scales"]}, {"required": ["speed_scales"]}, {"required": ["value_scales"]}, {"required": ["value_offsets"]}]}}},
         {"if": {"required": ["targets"]}, "then": {"required": ["generator"], "properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_yaw"]}}, "not": {"anyOf": [{"required": ["target"]}, {"required": ["keys"]}, {"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["angular_tolerance"]}, {"required": ["speed_profile"]}, {"required": ["accel_fraction"]}, {"required": ["max_keys"]}]}}},
         {"if": {"required": ["speed_scales"]}, "then": {"required": ["targets", "generator"], "properties": {"generator": {"properties": {"type": {"const": "constant_velocity"}}, "required": ["type"]}}}},
         {"if": {"anyOf": [{"required": ["value_scales"]}, {"required": ["value_offsets"]}]}, "then": {"required": ["targets", "generator"], "properties": {"generator": {"properties": {"type": {"const": "transition"}}, "required": ["type"]}}}},
         {"if": {"properties": {"generator": {"properties": {"type": {"const": "constant_velocity"}}, "required": ["type"]}}, "required": ["generator"]}, "then": {"not": {"required": ["amplitude_scales"]}}},
+        {"if": {"properties": {"generator": {"properties": {"type": {"const": "coherent_noise"}}, "required": ["type"]}}, "required": ["generator"]}, "then": {"not": {"required": ["phase_offsets_rad"]}}},
+        {"if": {"required": ["seed_offsets"]}, "then": {"properties": {"generator": {"properties": {"type": {"const": "coherent_noise"}}, "required": ["type"]}}, "required": ["targets", "generator"]}},
         {"if": {"properties": {"type": {"const": "path_follow"}}, "required": ["type"]}, "then": {"required": ["points"], "not": {"anyOf": [{"required": ["keys"]}, {"required": ["generator"]}, {"required": ["interpolation"]}, {"required": ["blend"]}, {"properties": {"priority": {"not": {"const": 0}}}, "required": ["priority"]}]}}},
         {"if": {"properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_yaw"]}}, "required": ["type"]}, "then": {"oneOf": [{"required": ["keys"], "not": {"required": ["generator"]}}, {"required": ["generator"], "not": {"required": ["keys"]}}], "not": {"anyOf": [{"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["angular_tolerance"]}, {"required": ["speed_profile"]}, {"required": ["accel_fraction"]}, {"required": ["max_keys"]}]}}},
         {"if": {"properties": {"generator": {"properties": {"type": {"const": "constant_velocity"}}, "required": ["type"]}}, "required": ["generator"]}, "then": {"properties": {"type": {"enum": ["joint_angle", "root_yaw"]}, "interpolation": {"const": "linear"}}}},
@@ -101,11 +104,12 @@
     "generator": {
       "type": "object", "required": ["type"],
       "properties": {
-        "type": {"enum": ["sine", "damped_oscillator", "constant_velocity", "transition"]},
+        "type": {"enum": ["sine", "damped_oscillator", "coherent_noise", "constant_velocity", "transition"]},
         "amplitude": {"oneOf": [{"type": "number"}, {"$ref": "#/$defs/vector3"}]},
         "cycles": {"type": "number", "exclusiveMinimum": 0, "maximum": 255},
         "frequency_hz": {"type": "number", "exclusiveMinimum": 0, "maximum": 120},
         "damping_ratio": {"type": "number", "minimum": 0, "exclusiveMaximum": 1},
+        "seed": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
         "speed_rad_s": {"type": "number", "minimum": -753.9822368615503, "maximum": 753.9822368615503, "not": {"const": 0}},
         "start_value": {"type": "number"},
         "end_value": {"type": "number"},
@@ -116,10 +120,11 @@
         "samples": {"type": "integer", "minimum": 2, "maximum": 1024}
       },
       "oneOf": [
-        {"properties": {"type": {"const": "sine"}}, "required": ["amplitude", "cycles"], "not": {"anyOf": [{"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}, {"required": ["speed_rad_s"]}]}},
-        {"properties": {"type": {"const": "damped_oscillator"}}, "required": ["amplitude", "frequency_hz", "damping_ratio"], "not": {"anyOf": [{"required": ["cycles"]}, {"required": ["speed_rad_s"]}]}},
-        {"properties": {"type": {"const": "constant_velocity"}}, "required": ["speed_rad_s"], "not": {"anyOf": [{"required": ["amplitude"]}, {"required": ["cycles"]}, {"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}, {"required": ["phase_rad"]}, {"required": ["start_value"]}, {"required": ["end_value"]}]}},
-        {"properties": {"type": {"const": "transition"}}, "required": ["start_value", "end_value"], "not": {"anyOf": [{"required": ["amplitude"]}, {"required": ["cycles"]}, {"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}, {"required": ["speed_rad_s"]}, {"required": ["phase_rad"]}, {"required": ["offset"]}]}}
+        {"properties": {"type": {"const": "sine"}}, "required": ["amplitude", "cycles"], "not": {"anyOf": [{"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}, {"required": ["seed"]}, {"required": ["speed_rad_s"]}]}},
+        {"properties": {"type": {"const": "damped_oscillator"}}, "required": ["amplitude", "frequency_hz", "damping_ratio"], "not": {"anyOf": [{"required": ["cycles"]}, {"required": ["seed"]}, {"required": ["speed_rad_s"]}]}},
+        {"properties": {"type": {"const": "coherent_noise"}}, "required": ["amplitude", "frequency_hz", "seed"], "not": {"anyOf": [{"required": ["cycles"]}, {"required": ["damping_ratio"]}, {"required": ["speed_rad_s"]}, {"required": ["phase_rad"]}, {"required": ["start_value"]}, {"required": ["end_value"]}]}},
+        {"properties": {"type": {"const": "constant_velocity"}}, "required": ["speed_rad_s"], "not": {"anyOf": [{"required": ["amplitude"]}, {"required": ["cycles"]}, {"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}, {"required": ["seed"]}, {"required": ["phase_rad"]}, {"required": ["start_value"]}, {"required": ["end_value"]}]}},
+        {"properties": {"type": {"const": "transition"}}, "required": ["start_value", "end_value"], "not": {"anyOf": [{"required": ["amplitude"]}, {"required": ["cycles"]}, {"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}, {"required": ["seed"]}, {"required": ["speed_rad_s"]}, {"required": ["phase_rad"]}, {"required": ["offset"]}]}}
       ],
       "allOf": [
         {"if": {"properties": {"easing": {"const": "trapezoid"}}, "required": ["easing"]}, "then": {"properties": {"accel_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5}}}, "else": {"not": {"required": ["accel_fraction"]}}}
