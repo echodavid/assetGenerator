@@ -1,8 +1,14 @@
 # Motion reference
 
-Seis rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
+Siete rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
 
-Estado del árbol: las seis referencias de `motion-reference` (`industrial-door`, `paired-sliding-door`, `gait-biped`, `collapse-pavilion`, `rotor-fan` y `gear-pair`) tienen build/validate/render/export y revisión visual actuales en Blender 5.2.2. Las hojas de loops usan ocho poses equiespaciadas para que el giro sea visible. `mechanical-jellyfish`, que consume grupos procedurales, también está `current` en `geometry-v2-demo`. El bípedo verificó el retarget 6/8 studs. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
+## Estado del generador V4
+
+El núcleo ya convierte `MotionSpec` declarativo en preview Blender, clips FBX/GLB y runtimes Luau para los backends compatibles. Los operadores compartidos cubren pivotes y sliders, perfiles de tiempo, eventos, root motion, IK/FABRIK con contactos, cadenas y grupos de fases, deformación articulada y release híbrido. Los casos de abajo ejercitan esas capacidades con geometría real y artefactos de salida; no son stubs.
+
+En el árbol actual, las siete referencias de `motion-reference` (`industrial-door`, `paired-sliding-door`, `gait-biped`, `collapse-pavilion`, `rotor-fan`, `gear-pair` y `root-tilt-platform`) tienen build/validate/render/export y revisión visual actuales en Blender 5.2.2. Las composiciones `giant-spider`, `dragon`, `serpent` y `mechanical-jellyfish` también tienen artefactos Blender actuales. El bípedo verificó retarget de 6 a 8 studs y contactos en ambas proporciones. Los RBXMX y harnesses están preparados; importación y playback en Roblox Studio, además de física real del pabellón, siguen pendientes.
+
+La CLI compila assets cuyo `source.py`, `asset.json` y `motion.json` describen el modelo y el movimiento. Codex interpreta la petición y escribe/reutiliza esos archivos; la CLI local es determinista y no convierte texto libre en un asset por sí sola. Usa `animate --quality --package-roblox` para producir preview, export y paquete en una ejecución. La lista compacta de integración y pruebas Studio está en [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md).
 
 Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). No hay una instancia de Roblox Studio conectada en esta sesión, así que importación y playback siguen pendientes.
 
