@@ -202,12 +202,16 @@ function Runtime.bind(model, config, options)
     local eventFired = {}
     local lifetimeConnections, lifetimeTracked = {}, {}
     local controller = {}
-    local function apply(target, value)
+    local function setJointValue(target, value)
         local spec, joint = config.joints[target], joints[target]
         assert(finite(value) and (not spec.limits or
             (value >= spec.limits.min and value <= spec.limits.max)),
             "joint value exceeds declared limits: " .. tostring(target))
         values[target] = value
+        return joint
+    end
+    local function writeJoint(target)
+        local spec, joint = config.joints[target], joints[target]
         local x, y, z = 0, 0, 0
         for _, alias in ipairs(jointTargetsByInstance[joint]) do
             local aliasSpec, aliasValue = config.joints[alias], values[alias]
@@ -224,6 +228,10 @@ function Runtime.bind(model, config, options)
         else
             joint.Transform = initial[target] * delta
         end
+    end
+    local function apply(target, value)
+        setJointValue(target, value)
+        writeJoint(target)
     end
     local rootOffset, rootYawOffset = Vector3.zero, 0
     local rootCarryTranslation, rootCarryYaw = Vector3.zero, 0
@@ -532,10 +540,12 @@ function Runtime.bind(model, config, options)
             local transitionElapsed = elapsed / speed
             local transitionAlpha = fadeTime == 0 and 1 or math.min(1, transitionElapsed / fadeTime)
             transitionAlpha = transitionAlpha * transitionAlpha * (3 - 2 * transitionAlpha)
+            local dirtyJoints = {}
             for target, finish in pairs(ends) do
+                local value
                 if clip.loop then
                     local keys = clip.targets[target].keys
-                    local value = keys[#keys][2]
+                    value = keys[#keys][2]
                     for keyIndex = 2, #keys do
                         local left, right = keys[keyIndex - 1], keys[keyIndex]
                         if localElapsed <= right[1] then
@@ -548,10 +558,17 @@ function Runtime.bind(model, config, options)
                         end
                     end
                     local entry = loopStartValues[target]
-                    apply(target, entry + (value - entry) * transitionAlpha)
+                    value = entry + (value - entry) * transitionAlpha
                 else
-                    apply(target, starts[target] + (finish - starts[target]) * eased)
+                    value = starts[target] + (finish - starts[target]) * eased
                 end
+                local joint = setJointValue(target, value)
+                dirtyJoints[joint] = target
+            end
+            -- Multiple semantic axes can alias one Motor6D. Compose all of
+            -- them first, then write that joint once per simulation step.
+            for _, target in pairs(dirtyJoints) do
+                writeJoint(target)
             end
             for target, track in pairs(rootTracks) do
                 local sampledTranslation = track.translation and
@@ -613,8 +630,15 @@ function Runtime.bind(model, config, options)
         rootOffset = Vector3.zero
         rootYawOffset = 0
         rootCarryTranslation, rootCarryYaw = Vector3.zero, 0
+        local dirtyJoints = {}
         for target, joint in pairs(joints) do
-            if joint.Parent and joint:IsDescendantOf(model) then apply(target, 0) end
+            if joint.Parent and joint:IsDescendantOf(model) then
+                setJointValue(target, 0)
+                dirtyJoints[joint] = target
+            end
+        end
+        for joint, target in pairs(dirtyJoints) do
+            if joint.Parent and joint:IsDescendantOf(model) then writeJoint(target) end
         end
         for target, initialValue in pairs(effectInitial) do
             local effect = effects[target]
