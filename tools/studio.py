@@ -250,21 +250,102 @@ def file_hash(path):
             digest.update(block)
     return digest.hexdigest()
 
+
+def _resolve_local_module(module, roots):
+    """Return local Python files imported by a dotted module name."""
+    if not isinstance(module, str) or not re.fullmatch(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*', module):
+        return set()
+    components = module.split('.')
+    matches = set()
+    for root in roots:
+        base = root.joinpath(*components)
+        module_file = base.with_suffix('.py')
+        package_file = base / '__init__.py'
+        if module_file.is_file():
+            matches.add(module_file.resolve())
+        if package_file.is_file():
+            matches.add(package_file.resolve())
+        for index in range(1, len(components)):
+            parent = root.joinpath(*components[:index]) / '__init__.py'
+            if parent.is_file():
+                matches.add(parent.resolve())
+    return matches
+
+
+def _source_module_dependencies(source_paths, roots):
+    """Follow static local imports from build source files; be conservative on dynamic imports."""
+    pending = [Path(path).resolve() for path in source_paths if Path(path).is_file()]
+    visited = set()
+    dependencies = set()
+    dynamic_import = False
+    while pending:
+        path = pending.pop()
+        if path in visited:
+            continue
+        visited.add(path)
+        tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
+        modules = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                modules.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                if node.level:
+                    dynamic_import = True
+                    continue
+                modules.add(node.module or '')
+                modules.update((node.module + '.' + alias.name)
+                               for alias in node.names
+                               if node.module and alias.name != '*')
+            elif isinstance(node, ast.Call):
+                function = node.func
+                import_call = (isinstance(function, ast.Name) and
+                               function.id in {'import_module', '__import__'}) or (
+                    isinstance(function, ast.Attribute) and
+                    function.attr in {'import_module', '__import__'})
+                if import_call:
+                    if node.args and isinstance(node.args[0], ast.Constant) and isinstance(
+                            node.args[0].value, str):
+                        modules.add(node.args[0].value)
+                    else:
+                        dynamic_import = True
+        for module in modules:
+            for dependency in _resolve_local_module(module, roots):
+                if dependency not in visited:
+                    pending.append(dependency)
+    dependencies.update(visited - {Path(path).resolve() for path in source_paths})
+    return dependencies, dynamic_import
+
+
+def _build_inputs_match(recorded, current):
+    """Match new scoped fingerprints against older, broader build snapshots."""
+    return (isinstance(recorded, dict) and bool(current) and
+            all(recorded.get(path) == digest for path, digest in current.items()))
+
+
 def build_inputs(directory):
-    paths = [directory / 'source.py', directory / 'asset.json', ROOT / 'tools' / 'blender' / 'build.py']
-    inspector = ROOT / 'tools' / 'glb_inspect.py'
-    if inspector.is_file():
-        paths.append(inspector)
-    clip_inspector = ROOT / 'tools' / 'blender' / 'fbx_clip_inspect.py'
-    if clip_inspector.is_file():
-        paths.append(clip_inspector)
-    paths += sorted((ROOT / 'library' / 'blender').rglob('*.py'))
-    paths += sorted((ROOT / 'schemas').glob('*.schema.json'))
+    root = ROOT.resolve()
+    source = directory / 'source.py'
+    metadata_path = directory / 'asset.json'
+    build_script = root / 'tools' / 'blender' / 'build.py'
+    library_root = root / 'library' / 'blender'
+    paths = [source, metadata_path, build_script,
+             library_root / 'geometry.py', library_root / 'materials.py',
+             root / 'schemas' / 'asset.schema.json']
     style_path = directory.parent.parent / 'style.json'
     if style_path.is_file():
         paths.append(style_path)
-    metadata = json.loads((directory / 'asset.json').read_text())
+    metadata = json.loads(metadata_path.read_text())
     project_root = directory.parent.parent.resolve()
+    dependencies, dynamic_import = _source_module_dependencies(
+        [source], [project_root, library_root, directory.resolve()])
+    if dynamic_import:
+        # Unknown import expressions can select arbitrary local library modules.
+        dependencies.update(path.resolve() for path in library_root.rglob('*.py'))
+        dependencies.update(path.resolve() for path in project_root.rglob('*.py')
+                            if 'assets' not in path.relative_to(project_root).parts)
+    paths.extend(sorted(dependencies))
+    if metadata.get('motion_source') is not None:
+        paths.append(library_root / 'motion.py')
     for dependency in metadata.get('dependencies', []):
         relative = PurePosixPath(dependency)
         dependency_path = (project_root / Path(*relative.parts)).resolve()
@@ -273,8 +354,10 @@ def build_inputs(directory):
         paths.append(dependency_path)
     target = metadata.get('target')
     if target:
-        paths.append(ROOT / 'config' / 'targets' / (name(target) + '.json'))
-    return {str(path.relative_to(ROOT)): file_hash(path) for path in paths}
+        paths.append(root / 'config' / 'targets' / (name(target) + '.json'))
+    unique_paths = {path.resolve() for path in paths}
+    return {str(path.relative_to(root)): file_hash(path)
+            for path in sorted(unique_paths) if path.is_file()}
 
 def project_style(project):
     path = ROOT / 'projects' / name(project) / 'style.json'
@@ -2007,7 +2090,9 @@ def execute_operation(directory, operation):
         if backups:
             raise RuntimeError('Hay backups de render que requieren recuperación: ' + ', '.join(p.name for p in backups))
     model = directory / 'model.blend'
-    if build_inputs(directory) != build_state.get('inputs') or blender_identity() != build_state.get('blender') or not model.is_file() or file_hash(model) != build_state.get('model_sha256'):
+    if (not _build_inputs_match(build_state.get('inputs'), build_inputs(directory)) or
+            blender_identity() != build_state.get('blender') or not model.is_file() or
+            file_hash(model) != build_state.get('model_sha256')):
         raise RuntimeError('La fuente, los metadatos, la biblioteca o el modelo cambiaron; ejecuta build')
     pipeline_hash = file_hash(ROOT / 'tools' / 'blender' / 'pipeline.py')
     export_tool_hashes = ({relative: file_hash(ROOT / relative)
@@ -3215,7 +3300,7 @@ def execute_operation(directory, operation):
         hashes = {name: file_hash(path) for name, path in output_paths.items()}
         if any(path.stat().st_size == 0 for path in output_paths.values()):
             raise RuntimeError('La operación produjo un archivo vacío')
-        if (build_inputs(directory) != build_state['inputs'] or
+        if (not _build_inputs_match(build_state['inputs'], build_inputs(directory)) or
                 blender_identity() != build_state['blender'] or
                 file_hash(model) != build_state['model_sha256'] or
                 file_hash(ROOT / 'tools' / 'blender' / 'pipeline.py') != pipeline_hash or
@@ -3622,7 +3707,7 @@ def inspect_status(directory):
     else:
         model = directory / 'model.blend'
         try:
-            current = (build_inputs(directory) == build_state.get('inputs') and
+            current = (_build_inputs_match(build_state.get('inputs'), build_inputs(directory)) and
                        blender_identity() == build_state.get('blender') and
                        model.is_file() and file_hash(model) == build_state.get('model_sha256'))
         except (OSError, RuntimeError):

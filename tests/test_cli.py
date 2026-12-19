@@ -648,6 +648,9 @@ class MetadataTest(unittest.TestCase):
                 'dependencies': ['references/palette.bin']}))
             studio.check_metadata(asset)
             before = studio.build_inputs(asset)
+            legacy_snapshot = dict(before)
+            legacy_snapshot['library/blender/unused.py'] = 'unused-module-hash'
+            self.assertTrue(studio._build_inputs_match(legacy_snapshot, before))
             model = asset / 'model.blend'
             model.write_bytes(b'model')
             identity = {'path': '/fake/blender'}
@@ -665,7 +668,7 @@ class MetadataTest(unittest.TestCase):
             with mock.patch.object(studio, 'blender_identity', return_value=identity):
                 self.assertEqual(studio.inspect_status(asset)['build'], 'stale')
 
-    def test_glb_inspector_change_invalidates_build_inputs(self):
+    def test_glb_inspector_is_export_dependency_not_build_dependency(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             asset = root / 'projects/demo/assets/thing'
@@ -682,15 +685,16 @@ class MetadataTest(unittest.TestCase):
                 before = studio.build_inputs(asset)
                 inspector.write_text('version = 2')
                 after = studio.build_inputs(asset)
-            self.assertIn('tools/glb_inspect.py', before)
-            self.assertNotEqual(before, after)
+            self.assertNotIn('tools/glb_inspect.py', before)
+            self.assertEqual(before, after)
+            self.assertIn('tools/glb_inspect.py', studio.EXPORT_TOOL_PATHS)
 
     def test_nested_library_module_invalidates_build_inputs(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             asset = root / 'projects/demo/assets/thing'
             asset.mkdir(parents=True)
-            (asset / 'source.py').write_text('')
+            (asset / 'source.py').write_text('from organic import helpers\n')
             (asset / 'asset.json').write_text('{}')
             build = root / 'tools/blender/build.py'
             build.parent.mkdir(parents=True)
@@ -698,9 +702,12 @@ class MetadataTest(unittest.TestCase):
             module = root / 'library/blender/organic/helpers.py'
             module.parent.mkdir(parents=True)
             module.write_text('version = 1')
+            unrelated = root / 'library/blender/unrelated.py'
+            unrelated.write_text('version = 1')
             (root / 'schemas').mkdir()
             with mock.patch.object(studio, 'ROOT', root):
                 before = studio.build_inputs(asset)
+                self.assertNotIn('library/blender/unrelated.py', before)
                 module.write_text('version = 2')
                 after = studio.build_inputs(asset)
             self.assertIn('library/blender/organic/helpers.py', before)
