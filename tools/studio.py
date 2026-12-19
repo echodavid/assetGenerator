@@ -2071,6 +2071,8 @@ def execute_operation(directory, operation):
                 has_root_tracks = any(clip.get('roots') for clip in runtime_config['clips'].values())
                 has_root_yaw = any('yaw' in channels for clip in runtime_config['clips'].values()
                                    for channels in clip.get('roots', {}).values())
+                has_root_rotation = any('rotation' in channels for clip in runtime_config['clips'].values()
+                                        for channels in clip.get('roots', {}).values())
                 has_joint_bindings = bool(runtime_config.get('joints'))
                 expected_conversion = ({
                     'source_space': 'blender_local_z_up',
@@ -2078,6 +2080,8 @@ def execute_operation(directory, operation):
                     'axis_mapping': 'Blender (x,y,z) -> Roblox (x,z,-y)',
                     **({'root_yaw_mapping': 'Blender +Z -> Roblox +Y; radians'}
                        if has_root_yaw else {}),
+                    **({'root_rotation_mapping': 'Blender Euler XYZ Rz*Ry*Rx -> CFrame.Angles(0, yaw+Z, 0) * CFrame.Angles(0, 0, -Y) * CFrame.Angles(X, 0, 0); radians'}
+                       if has_root_rotation else {}),
                     'export_scale': export_scale,
                     'status': 'converted_in_motion_runtime_json'} if has_root_tracks or has_joint_bindings else None)
                 preview_clip_ids = {clip.get('id') for clip in metadata.get('motion_preview', {}).get('clips', [])

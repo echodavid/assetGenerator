@@ -242,12 +242,21 @@ function Runtime.bind(model, config, options)
         writeJoint(target)
     end
     local rootOffset, rootYawOffset = Vector3.zero, 0
+    local rootRotationOffset = Vector3.zero
     local rootCarryTranslation, rootCarryYaw = Vector3.zero, 0
-    local function applyRoot(base, translation, yaw)
+    local rootCarryRotation = Vector3.zero
+    local function rootOrientation(rotation, yaw)
+        -- Blender XYZ composes Rz * Ry * Rx; convert each axis and retain
+        -- that product order (Blender +Y maps to Roblox -Z).
+        return CFrame.Angles(0, yaw + rotation.Z, 0) *
+            CFrame.Angles(0, 0, -rotation.Y) * CFrame.Angles(rotation.X, 0, 0)
+    end
+    local function applyRoot(base, translation, yaw, rotation)
         rootOffset = Vector3.new(translation[1], translation[2], translation[3])
         rootYawOffset = yaw
+        rootRotationOffset = Vector3.new(rotation[1], rotation[2], rotation[3])
         model:PivotTo(base * CFrame.new(translation[1], translation[2], translation[3]) *
-            CFrame.Angles(0, yaw, 0))
+            rootOrientation(rootRotationOffset, yaw))
     end
     local function sampleRootTrack(track, time)
         local keys = track.keys
@@ -463,11 +472,12 @@ function Runtime.bind(model, config, options)
         local rootTracks, rootBase = {}, nil
         for target, track in pairs(clip.roots or {}) do
             assert(roots[target] and type(track) == "table" and
-                (track.translation ~= nil or track.yaw ~= nil) and
+                (track.translation ~= nil or track.rotation ~= nil or track.yaw ~= nil) and
                 (track.translation == nil or type(track.translation) == "table") and
+                (track.rotation == nil or type(track.rotation) == "table") and
                 (track.yaw == nil or type(track.yaw) == "table"), "invalid root transform target")
             for channel, rootTrack in pairs(track) do
-                assert((channel == "translation" or channel == "yaw") and
+                assert((channel == "translation" or channel == "rotation" or channel == "yaw") and
                     type(rootTrack) == "table" and
                     type(rootTrack.keys) == "table" and #rootTrack.keys >= 2 and
                     (rootTrack.interpolation == "linear" or rootTrack.interpolation == "smooth"),
@@ -478,6 +488,8 @@ function Runtime.bind(model, config, options)
                         key[1] > previousTime and key[1] <= clip.duration_s, "invalid root key time")
                     local validValue = channel == "translation" and type(key[2]) == "table" and
                         #key[2] == 3 and finite(key[2][1]) and finite(key[2][2]) and finite(key[2][3]) or
+                        channel == "rotation" and type(key[2]) == "table" and #key[2] == 3 and
+                            finite(key[2][1]) and finite(key[2][2]) and finite(key[2][3]) or
                         channel == "yaw" and finite(key[2])
                     assert(validValue, "invalid root key value")
                     previousTime = key[1]
@@ -493,6 +505,11 @@ function Runtime.bind(model, config, options)
                             math.abs(first[2] - last[2]) <= 1e-6 and
                             math.abs(first[3] - last[3]) <= 1e-6,
                             "loop root translation must close continuously")
+                    elseif channel == "rotation" then
+                        for axis = 1, 3 do
+                            assert(math.abs((first[axis] - last[axis] + math.pi) % (2 * math.pi) - math.pi) <= 1e-6,
+                                "loop root rotation must close continuously")
+                        end
                     else
                         assert(math.abs((first - last + math.pi) % (2 * math.pi) - math.pi) <= 1e-6,
                             "loop root yaw must close continuously")
@@ -530,11 +547,15 @@ function Runtime.bind(model, config, options)
             end
         end
         local rootEntryTranslation, rootEntryYaw = rootOffset, rootYawOffset
+        local rootEntryRotation = rootRotationOffset
         stop()
         if hasRootTracks then
             rootCarryTranslation, rootCarryYaw = rootOffset, rootYawOffset
-            rootBase = model:GetPivot() * CFrame.Angles(0, -rootYawOffset, 0) * CFrame.new(-rootOffset)
+            rootCarryRotation = rootRotationOffset
+            rootBase = model:GetPivot() * rootOrientation(rootRotationOffset, rootYawOffset):Inverse() *
+                CFrame.new(-rootOffset)
             rootOffset, rootYawOffset = Vector3.zero, 0
+            rootRotationOffset = Vector3.zero
         end
         eventFired = {}
         state = clip.initial_state or "playing"
@@ -555,7 +576,8 @@ function Runtime.bind(model, config, options)
         if hasRootTracks then
             applyRoot(rootBase,
                 {rootEntryTranslation.X, rootEntryTranslation.Y, rootEntryTranslation.Z},
-                rootEntryYaw)
+                rootEntryYaw,
+                {rootEntryRotation.X, rootEntryRotation.Y, rootEntryRotation.Z})
         end
         local elapsed, previousElapsed = 0, 0
         local dirtyJoints = {}
@@ -641,7 +663,14 @@ function Runtime.bind(model, config, options)
                 }
                 local sampledYaw = track.yaw and sampleRootTrack(track.yaw, localElapsed) or rootCarryYaw
                 local yaw = rootEntryYaw + (sampledYaw - rootEntryYaw) * transitionAlpha
-                applyRoot(rootBase, translation, yaw)
+                local sampledRotation = track.rotation and sampleRootTrack(track.rotation, localElapsed) or
+                    {rootCarryRotation.X, rootCarryRotation.Y, rootCarryRotation.Z}
+                local rotation = {
+                    rootEntryRotation.X + (sampledRotation[1] - rootEntryRotation.X) * transitionAlpha,
+                    rootEntryRotation.Y + (sampledRotation[2] - rootEntryRotation.Y) * transitionAlpha,
+                    rootEntryRotation.Z + (sampledRotation[3] - rootEntryRotation.Z) * transitionAlpha,
+                }
+                applyRoot(rootBase, translation, yaw, rotation)
             end
             if clip.loop then
                 for target, track in pairs(clip.effects or {}) do
@@ -695,7 +724,9 @@ function Runtime.bind(model, config, options)
         end
         rootOffset = Vector3.zero
         rootYawOffset = 0
+        rootRotationOffset = Vector3.zero
         rootCarryTranslation, rootCarryYaw = Vector3.zero, 0
+        rootCarryRotation = Vector3.zero
         local dirtyJoints = {}
         for target, joint in pairs(joints) do
             if joint.Parent and joint:IsDescendantOf(model) then
@@ -756,7 +787,9 @@ function Runtime.bind(model, config, options)
             end
             rootOffset = Vector3.zero
             rootYawOffset = 0
+            rootRotationOffset = Vector3.zero
             rootCarryTranslation, rootCarryYaw = Vector3.zero, 0
+            rootCarryRotation = Vector3.zero
             owners[model] = nil
         end
         if model.Parent then

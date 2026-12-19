@@ -71,7 +71,8 @@ def compile_motion(spec):
             target, kind = track.get('target'), track.get('type')
             if target not in bindings:
                 raise ValueError('unbound target: ' + str(target))
-            if kind not in ('joint_angle', 'joint_displacement', 'root_translation', 'root_yaw', 'effect_state'):
+            if kind not in ('joint_angle', 'joint_displacement', 'root_translation',
+                            'root_rotation', 'root_yaw', 'effect_state'):
                 raise ValueError('unsupported track type: ' + str(kind))
             interpolation = track.get('interpolation', 'step' if kind == 'effect_state' else 'smooth')
             if interpolation not in ('linear', 'smooth', 'step') or (kind == 'effect_state' and interpolation != 'step'):
@@ -89,16 +90,18 @@ def compile_motion(spec):
                 t, value = key
                 if not _number(t) or not 0 <= t <= duration or (clean_keys and t <= clean_keys[-1][0]):
                     raise ValueError('key times must increase within the clip')
-                if kind == 'root_translation':
+                if kind in ('root_translation', 'root_rotation'):
                     if (not isinstance(value, (list, tuple)) or len(value) != 3 or
                             any(not _number(component) for component in value)):
-                        raise ValueError('root_translation keys require three finite numbers')
+                        raise ValueError(kind + ' keys require three finite numbers')
                     value = tuple(float(component) for component in value)
                 elif ((kind == 'effect_state' and not isinstance(value, bool)) or
                       (kind != 'effect_state' and not _number(value))):
                     raise ValueError('invalid key value')
                 clean_keys.append((float(t), value))
             channel = (target, kind)
+            if kind in ('root_rotation', 'root_yaw'):
+                channel = (target, 'root_orientation')
             if priority in channels.setdefault(channel, set()):
                 raise ValueError('conflicting track priority for ' + target)
             channels[channel].add(priority)
@@ -155,7 +158,8 @@ def _expand_procedural_tracks(clips):
             if set(track) - {'target', 'type', 'generator', 'interpolation', 'priority', 'blend'}:
                 raise ValueError('procedural track has unsupported fields')
             kind = track.get('type')
-            if kind not in ('joint_angle', 'joint_displacement', 'root_yaw', 'root_translation'):
+            if kind not in ('joint_angle', 'joint_displacement', 'root_yaw',
+                            'root_rotation', 'root_translation'):
                 raise ValueError('procedural generator requires a numeric motion channel')
             if not _number(duration) or duration <= 0:
                 raise ValueError('procedural generator requires a positive clip duration')
@@ -267,11 +271,11 @@ def _expand_procedural_tracks(clips):
                                'blend': track.get('blend', 'override'), 'keys': keys})
                 continue
             amplitude = generator.get('amplitude')
-            vector = kind == 'root_translation'
+            vector = kind in ('root_translation', 'root_rotation')
             if vector:
                 if (not isinstance(amplitude, (list, tuple)) or len(amplitude) != 3 or
                         any(not _number(component) for component in amplitude)):
-                    raise ValueError('root_translation procedural amplitude requires three finite numbers')
+                    raise ValueError(kind + ' procedural amplitude requires three finite numbers')
                 amplitude = tuple(float(component) for component in amplitude)
             elif not _number(amplitude):
                 raise ValueError('scalar procedural amplitude must be finite')
@@ -320,7 +324,7 @@ def _expand_procedural_tracks(clips):
             if vector:
                 if (not isinstance(offset, (list, tuple)) or len(offset) != 3 or
                         any(not _number(component) for component in offset)):
-                    raise ValueError('root_translation procedural offset requires three finite numbers')
+                    raise ValueError(kind + ' procedural offset requires three finite numbers')
                 offset = tuple(float(component) for component in offset)
             elif not _number(offset):
                 raise ValueError('scalar procedural offset must be finite')
@@ -592,7 +596,7 @@ def evaluate_clip(compiled, clip_id, time_s):
             if t < right_t:
                 if track['interpolation'] == 'step':
                     value = left_v
-                elif track['type'] == 'root_translation':
+                elif track['type'] in ('root_translation', 'root_rotation'):
                     alpha = max(0.0, (t - left_t) / (right_t - left_t))
                     if track['interpolation'] == 'smooth':
                         alpha = alpha * alpha * (3 - 2 * alpha)
@@ -879,7 +883,7 @@ def make_path_follow_clip(clip_id, target, points, duration_s,
     }
 
 
-def compile_mechanism(spec, axes):
+def compile_mechanism(spec, axes=None):
     """Compile Blender-space channels to Roblox joint axes and root transforms.
 
     One-shot joint transitions start from the current value. Root paths and loop
@@ -889,6 +893,8 @@ def compile_mechanism(spec, axes):
     one Motor6D identity when they use distinct axes and the same channel type.
     """
     compiled = compile_motion(spec)
+    if axes is None:
+        axes = {}
     if not isinstance(axes, dict) or set(axes) - set(compiled['bindings']):
         raise ValueError('axes must only name declared semantic bindings')
     effect_kinds = spec.get('effect_kinds', {})
@@ -911,7 +917,7 @@ def compile_mechanism(spec, axes):
             kinds.add('effect_state')
         if not kinds:
             continue
-        if kinds and kinds.issubset({'root_translation', 'root_yaw'}):
+        if kinds and kinds.issubset({'root_translation', 'root_rotation', 'root_yaw'}):
             if target in axes:
                 raise ValueError('root transform bindings do not use a scalar joint axis: ' + target)
             result['roots'][target] = {'id': identifier}
@@ -952,7 +958,7 @@ def compile_mechanism(spec, axes):
         targets, roots, effects = {}, {}, {}
         for track in clip['tracks']:
             target, kind, keys = track['target'], track['type'], track['keys']
-            if kind in ('root_translation', 'root_yaw'):
+            if kind in ('root_translation', 'root_rotation', 'root_yaw'):
                 if target in targets or target in effects:
                     raise ValueError('runtime root tracks cannot overlap joint/effect channels: ' + target)
                 if (target not in result['roots'] or track['priority'] != 0 or
@@ -960,17 +966,25 @@ def compile_mechanism(spec, axes):
                         len(keys) < 2 or keys[0][0] != 0 or
                         keys[-1][0] != clip['duration_s']):
                     raise ValueError('root channels require a full-duration track: ' + target)
-                if kind == 'root_translation' and any(len(value) != 3 for _, value in keys):
-                    raise ValueError('root translation requires 3D vector keys: ' + target)
-                channel = 'translation' if kind == 'root_translation' else 'yaw'
+                if kind in ('root_translation', 'root_rotation') and any(
+                        len(value) != 3 for _, value in keys):
+                    raise ValueError('root vector channel requires 3D keys: ' + target)
+                channel = {'root_translation': 'translation',
+                           'root_rotation': 'rotation', 'root_yaw': 'yaw'}[kind]
                 root_track = roots.setdefault(target, {})
                 if channel in root_track:
                     raise ValueError('duplicate root ' + channel + ' track: ' + target)
+                if ((channel == 'yaw' and 'rotation' in root_track) or
+                        (channel == 'rotation' and 'yaw' in root_track)):
+                    raise ValueError('root_yaw and root_rotation cannot target the same clip binding: ' + target)
                 if clip['loop']:
                     if len(keys) < 3:
                         raise ValueError('loop root channel requires three keys: ' + target)
                     if channel == 'translation':
                         closes = all(abs(first - last) <= 1e-6
+                                     for first, last in zip(keys[0][1], keys[-1][1]))
+                    elif channel == 'rotation':
+                        closes = all(abs(math.remainder(first - last, 2.0 * math.pi)) <= 1e-6
                                      for first, last in zip(keys[0][1], keys[-1][1]))
                     else:
                         difference = (keys[0][1] - keys[-1][1] + math.pi) % (2 * math.pi) - math.pi
@@ -1088,7 +1102,7 @@ def compile_blender_preview(spec, frame_start=1):
             raise ValueError('Blender preview clip IDs must be lowercase kebab-case: ' + clip_id)
         preview_tracks = [track for track in clip['tracks']
                           if track['type'] in ('joint_angle', 'joint_displacement',
-                                               'root_translation', 'root_yaw')]
+                                               'root_translation', 'root_rotation', 'root_yaw')]
         if not preview_tracks:
             continue
         by_object = {}
@@ -1102,6 +1116,8 @@ def compile_blender_preview(spec, frame_start=1):
                              'keys': [[time_s, value] for time_s, value in track['keys']]}
             if track['type'] == 'root_translation':
                 preview_track['space'] = 'blender_local'
+            elif track['type'] == 'root_rotation':
+                preview_track['space'] = 'blender_local_euler_xyz'
             elif track['type'] == 'root_yaw':
                 preview_track['axis'] = 'z'
             else:

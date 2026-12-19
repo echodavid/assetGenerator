@@ -124,3 +124,7 @@ Por cada asset registra `pass/fail/not_run`, build de Studio, evidencia PNG/vide
   ```
 
 - Confirma desde servidor y cliente que ambos `Motor6D` se resuelven (`left-prismatic`, `right-prismatic`), la hoja izquierda viaja −6.43 studs y la derecha +6.43 studs (1.8 m por hoja), el vano queda despejado, el cierre vuelve a cero y el perfil acelera/frena sin salto. Añade pruebas de interrupción, `Pause`/`Resume`, `Reset` y cleanup; guarda video/capturas por clip y anota versión de Studio. Blender ha comprobado BVH en 49 poses por clip, pero eso no sustituye colisión ni playback real del motor.
+
+## Root motion Euler 3D
+
+- Empaqueta el ejemplo con `python3 tools/package_roblox_scripts.py root-tilt-platform --project motion-reference --studio-script studio/root-tilt-smoke.server.luau`. Importa el modelo y paquete; mueve `root-tilt-smoke` desde `StudioSmoke` junto al modelo y ModuleScripts bajo `Workspace.AssetGeneratorRootTiltSmoke`. Ejecuta un servidor local y busca `[AssetGenerator] three-axis root rotation, state, reset smoke PASS`. El smoke comprueba los tres ejes, el estado final y `Reset()`; anota el build y captura el movimiento. Blender ya aprobó build/validate/render/export, pero Studio sigue sin verificar este clip.

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:asset-generator:schema:motion:1",
   "title": "AssetGenerator MotionSpec v1",
-  "description": "Declarative semantic motion tracks for joints, root translation/yaw, Catmull-Rom path following with independent spatial and tangent-yaw error bounds, sampled sine, damped-oscillator, seeded coherent-noise, constant-velocity and one-shot transition generators, effect state and events. Path points use Blender Z-up coordinates and convert to Roblox in the root backend.",
+  "description": "Declarative semantic motion tracks for joints, root translation, local XYZ Euler rotation and yaw, Catmull-Rom path following with independent spatial and tangent-yaw error bounds, sampled sine, damped-oscillator, seeded coherent-noise, constant-velocity and one-shot transition generators, effect state and events. Path points use Blender Z-up coordinates and convert to Roblox in the root backend.",
   "type": "object",
   "required": ["version", "asset", "bindings", "clips"],
   "properties": {
@@ -59,7 +59,7 @@
         "speed_scales": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "number", "not": {"const": 0}}},
         "value_scales": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "number"}},
         "value_offsets": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"type": "number"}},
-        "type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_yaw", "path_follow", "effect_state"]},
+        "type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_rotation", "root_yaw", "path_follow", "effect_state"]},
         "points": {"type": "array", "minItems": 2, "maxItems": 128, "items": {"$ref": "#/$defs/vector3"}},
         "forward_axis": {"enum": ["+X", "-X", "+Y", "-Y"], "default": "+X", "description": "Positive Blender-local horizontal heading axis of the root model at its rest pose."},
         "spatial_tolerance": {"type": "number", "exclusiveMinimum": 0, "default": 0.02},
@@ -92,12 +92,13 @@
         {"if": {"properties": {"generator": {"properties": {"type": {"const": "coherent_noise"}}, "required": ["type"]}}, "required": ["generator"]}, "then": {"not": {"required": ["phase_offsets_rad"]}}},
         {"if": {"required": ["seed_offsets"]}, "then": {"properties": {"generator": {"properties": {"type": {"const": "coherent_noise"}}, "required": ["type"]}}, "required": ["targets", "generator"]}},
         {"if": {"properties": {"type": {"const": "path_follow"}}, "required": ["type"]}, "then": {"required": ["points"], "not": {"anyOf": [{"required": ["keys"]}, {"required": ["generator"]}, {"required": ["interpolation"]}, {"required": ["blend"]}, {"properties": {"priority": {"not": {"const": 0}}}, "required": ["priority"]}]}}},
-        {"if": {"properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_yaw"]}}, "required": ["type"]}, "then": {"oneOf": [{"required": ["keys"], "not": {"required": ["generator"]}}, {"required": ["generator"], "not": {"required": ["keys"]}}], "not": {"anyOf": [{"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["angular_tolerance"]}, {"required": ["speed_profile"]}, {"required": ["accel_fraction"]}, {"required": ["max_keys"]}]}}},
+        {"if": {"properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_rotation", "root_yaw"]}}, "required": ["type"]}, "then": {"oneOf": [{"required": ["keys"], "not": {"required": ["generator"]}}, {"required": ["generator"], "not": {"required": ["keys"]}}], "not": {"anyOf": [{"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["angular_tolerance"]}, {"required": ["speed_profile"]}, {"required": ["accel_fraction"]}, {"required": ["max_keys"]}]}}},
         {"if": {"properties": {"generator": {"properties": {"type": {"const": "constant_velocity"}}, "required": ["type"]}}, "required": ["generator"]}, "then": {"properties": {"type": {"enum": ["joint_angle", "root_yaw"]}, "interpolation": {"const": "linear"}}}},
         {"if": {"properties": {"generator": {"properties": {"type": {"const": "transition"}}, "required": ["type"]}}, "required": ["generator"]}, "then": {"properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_yaw"]}}}},
         {"if": {"properties": {"type": {"const": "effect_state"}}, "required": ["type"]}, "then": {"required": ["keys"], "not": {"anyOf": [{"required": ["generator"]}, {"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["angular_tolerance"]}, {"required": ["speed_profile"]}, {"required": ["accel_fraction"]}, {"required": ["max_keys"]}]}}},
         {"if": {"required": ["accel_fraction"]}, "then": {"properties": {"speed_profile": {"const": "trapezoid"}}, "required": ["speed_profile"]}},
-        {"if": {"properties": {"type": {"const": "root_translation"}, "generator": {"type": "object"}}, "required": ["type", "generator"]}, "then": {"properties": {"generator": {"properties": {"amplitude": {"$ref": "#/$defs/vector3"}, "offset": {"$ref": "#/$defs/vector3"}}}}}},
+        {"if": {"properties": {"type": {"enum": ["root_translation", "root_rotation"]}, "generator": {"type": "object"}}, "required": ["type", "generator"]}, "then": {"properties": {"generator": {"properties": {"amplitude": {"$ref": "#/$defs/vector3"}, "offset": {"$ref": "#/$defs/vector3"}}}}}},
+        {"if": {"properties": {"type": {"const": "root_rotation"}}, "required": ["type"]}, "then": {"properties": {"keys": {"items": {"prefixItems": [{"type": "number", "minimum": 0}, {"$ref": "#/$defs/vector3"}]}}}}},
         {"if": {"properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_yaw"]}, "generator": {"type": "object"}}, "required": ["type", "generator"]}, "then": {"properties": {"generator": {"properties": {"amplitude": {"type": "number"}, "offset": {"type": "number"}}}}}}
       ]
     },

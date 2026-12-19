@@ -4118,7 +4118,7 @@ elif command == 'export':
                     raise ValueError('mechanism_motion contiene target inválido: ' + str(target))
             for target, value in clip.get('roots', {}).items():
                 if (target not in root_bindings or not isinstance(value, dict) or
-                        not value or set(value) - {'translation', 'yaw'}):
+                        not value or set(value) - {'translation', 'rotation', 'yaw'}):
                     raise ValueError('mechanism_motion contiene root transform inválido: ' + str(target))
                 for channel, root_track in value.items():
                     keys = root_track.get('keys') if isinstance(root_track, dict) else None
@@ -4134,6 +4134,10 @@ elif command == 'export':
                               any(isinstance(component, bool) or
                                   not isinstance(component, (int, float)) or not math.isfinite(component)
                                   for component in key[1]))) or
+                            (channel == 'rotation' and
+                             (not isinstance(key[1], (list, tuple)) or len(key[1]) != 3 or
+                              any(isinstance(component, bool) or not isinstance(component, (int, float)) or
+                                  not math.isfinite(component) for component in key[1]))) or
                             (channel == 'yaw' and (isinstance(key[1], bool) or
                              not isinstance(key[1], (int, float)) or not math.isfinite(key[1])))
                             for key in keys) or
@@ -4148,6 +4152,9 @@ elif command == 'export':
                             raise ValueError('root loop requiere tres claves: ' + str(target))
                         if channel == 'translation':
                             closes = all(abs(first - last) <= 1e-6
+                                         for first, last in zip(keys[0][1], keys[-1][1]))
+                        elif channel == 'rotation':
+                            closes = all(abs(math.remainder(first - last, 2.0 * math.pi)) <= 1e-6
                                          for first, last in zip(keys[0][1], keys[-1][1]))
                         else:
                             difference = (keys[0][1] - keys[-1][1] + math.pi) % (2 * math.pi) - math.pi
@@ -4840,6 +4847,8 @@ elif command == 'export':
         has_root_tracks = any(clip.get('roots') for clip in mechanism['clips'].values())
         has_root_yaw = any('yaw' in channels for clip in mechanism['clips'].values()
                            for channels in clip.get('roots', {}).values())
+        has_root_rotation = any('rotation' in channels for clip in mechanism['clips'].values()
+                                for channels in clip.get('roots', {}).values())
         has_joint_bindings = bool(mechanism.get('joints'))
         preview_clip_ids = {clip.get('id') for clip in metadata.get('motion_preview', {}).get('clips', [])
                             if isinstance(clip, dict)}
@@ -4859,6 +4868,8 @@ elif command == 'export':
                 'axis_mapping': 'Blender (x,y,z) -> Roblox (x,z,-y)',
                 **({'root_yaw_mapping': 'Blender +Z -> Roblox +Y; radians'}
                    if has_root_yaw else {}),
+                **({'root_rotation_mapping': 'Blender Euler XYZ Rz*Ry*Rx -> CFrame.Angles(0, yaw+Z, 0) * CFrame.Angles(0, 0, -Y) * CFrame.Angles(X, 0, 0); radians'}
+                   if has_root_rotation else {}),
                 'export_scale': export_scale,
                 'status': 'converted_in_motion_runtime_json'} if has_root_tracks or has_joint_bindings else None),
             'clips': [{

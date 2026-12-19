@@ -345,7 +345,7 @@ class MotionSpecTest(unittest.TestCase):
         self.assertEqual(translation['keys'][0][1], (0.0, 0.0, 0.0))
         self.assertEqual(translation['keys'][-1][1], (3.0, 2.0, 0.0))
         self.assertTrue(any(abs(value) > 0.2 for _, value in yaw['keys']))
-        runtime = motion.compile_mechanism(spec, {})
+        runtime = motion.compile_mechanism(spec)
         self.assertEqual(set(runtime['clips']['roll-in']['roots']['cart']),
                          {'translation', 'yaw'})
         cart_path = motion.compile_path_follow(
@@ -473,7 +473,7 @@ class MotionSpecTest(unittest.TestCase):
         self.assertAlmostEqual(
             motion.evaluate_clip(compiled, 'turn', 0.5)[('root', 'root_yaw')],
             3.141592653589793 / 2)
-        runtime = motion.compile_mechanism(spec, {})
+        runtime = motion.compile_mechanism(spec)
         self.assertEqual(runtime['clips']['turn']['roots']['root'].keys(),
                          {'translation', 'yaw'})
         bindings = mechanism.mechanism_clip_bindings(runtime, runtime['clips']['turn'])
@@ -497,6 +497,81 @@ class MotionSpecTest(unittest.TestCase):
                 }]}],
         }
         self.assertIn('yaw', motion.compile_mechanism(loop_spec, {})['clips']['orbit']['roots']['root'])
+
+    def test_root_rotation_xyz_compiles_to_preview_and_roblox_runtime(self):
+        spec = {
+            'version': 1, 'asset': 'tilting-platform',
+            'bindings': {'root': 'root-part'},
+            'preview_bindings': {'root': 'rig_root'}, 'fps': 24,
+            'clips': [{'id': 'tip', 'duration_s': 1.0, 'root_motion': 'runtime',
+                'tracks': [
+                    {'target': 'root', 'type': 'root_translation',
+                     'keys': [[0, [0, 0, 0]], [1, [0, 0, 0]]]},
+                    {'target': 'root', 'type': 'root_rotation',
+                     'keys': [[0, [0, 0, 0]], [0.5, [0.3, -0.2, 0.1]],
+                              [1, [0.5, 0.25, -0.15]]]},
+                ]}],
+        }
+        compiled = motion.compile_motion(spec)
+        value = motion.evaluate_clip(compiled, 'tip', 0.5)[('root', 'root_rotation')]
+        self.assertEqual(value, (0.3, -0.2, 0.1))
+        runtime = motion.compile_mechanism(spec, {})
+        root = runtime['clips']['tip']['roots']['root']
+        self.assertEqual(root.keys(), {'translation', 'rotation'})
+        bindings = mechanism.mechanism_clip_bindings(runtime, runtime['clips']['tip'])
+        self.assertEqual(bindings[0]['channels'], ['rotation', 'translation'])
+        preview = motion.compile_blender_preview(spec)['clips'][0]
+        rotation = next(track for track in preview['tracks']
+                        if track['type'] == 'root_rotation')
+        self.assertEqual(rotation['space'], 'blender_local_euler_xyz')
+        self.assertEqual(rotation['object'], 'rig_root')
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / 'motion-runtime.luau'
+            mechanism.generate_mechanism_runtime(output)
+            source = output.read_text()
+            self.assertIn('channel == "rotation"', source)
+            self.assertIn('CFrame.Angles(0, yaw + rotation.Z, 0) *', source)
+            self.assertIn('CFrame.Angles(0, 0, -rotation.Y) * CFrame.Angles(rotation.X, 0, 0)',
+                          source)
+
+    def test_loop_root_rotation_accepts_full_euler_turn(self):
+        spec = {'version': 1, 'asset': 'tilting-platform',
+            'bindings': {'root': 'root-part'},
+            'clips': [{'id': 'roll', 'duration_s': 1.0, 'loop': True,
+                'root_motion': 'runtime', 'tracks': [{
+                    'target': 'root', 'type': 'root_rotation',
+                    'keys': [[0, [0, 0, 0]], [0.5, [math.pi, 0, 0]],
+                             [1, [2 * math.pi, 0, 0]]],
+                }]}]}
+        runtime = motion.compile_mechanism(spec, {})
+        self.assertEqual(runtime['clips']['roll']['roots']['root']['rotation']['keys'][-1][1],
+                         (2 * math.pi, 0.0, 0.0))
+
+    def test_root_rotation_basis_conversion_preserves_blender_xyz_order(self):
+        def multiply(left, right):
+            return [[sum(left[row][k] * right[k][column] for k in range(3))
+                     for column in range(3)] for row in range(3)]
+
+        def rotation_x(angle):
+            c, s = math.cos(angle), math.sin(angle)
+            return [[1, 0, 0], [0, c, -s], [0, s, c]]
+
+        def rotation_y(angle):
+            c, s = math.cos(angle), math.sin(angle)
+            return [[c, 0, s], [0, 1, 0], [-s, 0, c]]
+
+        def rotation_z(angle):
+            c, s = math.cos(angle), math.sin(angle)
+            return [[c, -s, 0], [s, c, 0], [0, 0, 1]]
+
+        x, y, z, yaw = 0.7, -0.4, 0.3, -0.6
+        blender = multiply(multiply(rotation_z(yaw + z), rotation_y(y)), rotation_x(x))
+        basis = [[1, 0, 0], [0, 0, 1], [0, -1, 0]]
+        expected = multiply(multiply(basis, blender), [list(row) for row in zip(*basis)])
+        roblox = multiply(multiply(rotation_y(yaw + z), rotation_z(-y)), rotation_x(x))
+        for expected_row, actual_row in zip(expected, roblox):
+            for expected_value, actual_value in zip(expected_row, actual_row):
+                self.assertAlmostEqual(expected_value, actual_value, places=7)
 
     def test_looping_joint_angle_accepts_full_turn_for_continuous_rotor(self):
         spec = {
@@ -697,7 +772,8 @@ class MotionSpecTest(unittest.TestCase):
         self.assertNotIn('effectRequested = {}\n        state = nil', mechanism_source)
         self.assertIn('state = "interrupted"', mechanism_source)
         self.assertIn('GetAttributeChangedSignal("AssetGeneratorMasterEnabled")', mechanism_source)
-        self.assertIn('CFrame.Angles(0, yaw, 0)', mechanism_source)
+        self.assertIn('CFrame.Angles(0, yaw + rotation.Z, 0) *',
+                      mechanism_source)
         self.assertIn('sampleRootTrack(track.yaw, localElapsed)', mechanism_source)
         self.assertIn('GetAttribute("AssetGeneratorEffect")', mechanism_source)
         self.assertIn('GetAttribute("AssetGeneratorNeonColor")', mechanism_source)

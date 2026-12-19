@@ -68,7 +68,7 @@ if motion_source is not None:
             if obj is None:
                 raise ValueError('preview_bindings refiere objeto Blender ausente: ' + object_name)
             original_mode = obj.rotation_mode
-            has_rotation_tracks = any(track['type'] in ('joint_angle', 'root_yaw')
+            has_rotation_tracks = any(track['type'] in ('joint_angle', 'root_yaw', 'root_rotation')
                                       for track in tracks)
             obj.rotation_mode = 'XYZ'
             obj.animation_data_create()
@@ -91,6 +91,8 @@ if motion_source is not None:
                     channels = {('location', axis) for axis in range(3)}
                 elif track['type'] == 'root_yaw':
                     channels = {('rotation_euler', 2)}
+                elif track['type'] == 'root_rotation':
+                    channels = {('rotation_euler', axis) for axis in range(3)}
                 else:
                     blender_axis = {'x': (0, 1.0), 'y': (1, 1.0), 'z': (2, 1.0)}[track['axis']]
                     channel = ('rotation_euler' if track['type'] == 'joint_angle' else 'location',
@@ -118,6 +120,11 @@ if motion_source is not None:
                     if track['type'] == 'root_yaw':
                         obj.rotation_euler[2] = base_rotation[2] + value
                         obj.keyframe_insert(data_path='rotation_euler', index=2, frame=frame)
+                        continue
+                    if track['type'] == 'root_rotation':
+                        obj.rotation_euler = tuple(base_rotation[axis] + value[axis]
+                                                   for axis in range(3))
+                        obj.keyframe_insert(data_path='rotation_euler', frame=frame)
                         continue
                     component, sign = {'x': (0, 1.0), 'y': (1, 1.0), 'z': (2, 1.0)}[track['axis']]
                     if track['type'] == 'joint_angle':

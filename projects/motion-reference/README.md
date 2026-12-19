@@ -8,6 +8,8 @@ Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-c
 
 MotionSpec permite varios targets semánticos para el mismo `Motor6D` en ejes distintos; el runtime los compone en una transformación por junta y rechaza ejes repetidos o mezcla de rotación/desplazamiento. Esta ruta ya genera paquetes en Blender, pero necesita el smoke de Studio del checklist.
 
+El root también admite `root_rotation` con ángulos Euler locales Blender XYZ en radianes, además de `root_translation` y `root_yaw`. El preview hornea los tres componentes y el runtime convierte X/Y/Z a los ejes locales Roblox; útil para inclinar o voltear el modelo completo. No combines `root_rotation` y `root_yaw` en un mismo clip para evitar dos fuentes de orientación sobre el mismo root.
+
 Un track `constant_velocity` describe un giro por `speed_rad_s`; el compilador genera el muestreo lineal y exige vueltas enteras en loops para `joint_angle`/`root_yaw`. Los grupos aceptan `speed_scales` para relaciones angulares como engranes y `phase_offsets_rad` para las poses iniciales. [`gear-pair`](assets/gear-pair/) demuestra una relación −1:2 completa desde MotionSpec a preview, runtime Luau y FBX. Studio aún debe confirmar la rotación real tras importar.
 
 ## Puerta
@@ -36,6 +38,10 @@ python3 tools/studio.py quality gait-biped --project motion-reference --target r
 Gait IK con brazos, cuello `Motor6D`, retarget de 6 a 8 studs y seis clips (`walk`, `run`, `idle`, `look`, `look-at`, `turn`). Blender 5.2.2 pasó validación y round-trip de los clips; el `turn` usa `root_yaw` runtime. Es un blockout rígido, no un rig R15 de producción. El harness `studio/biped-layer-smoke.server.luau` prueba en Studio la composición concurrente `walk` + `look` cuando se completan los IDs publicados; Studio playback y retarget importado siguen pendientes. Consulta el [README del asset](assets/gait-biped/README.md) y el [procedimiento Studio](STUDIO_VALIDATION.md#bípedo).
 
 La variante de 8 studs tiene [reporte de calidad y contactos](assets/gait-biped/evidence/gait-8-stud-validation.json) y [hoja de movimiento](assets/gait-biped/evidence/gait-8-stud-motion-sheet.png): dimensions dentro del 5%, drift de apoyo menor que 0.00008 y error de superficie menor que 0.00067 (tolerancias 0.01). Es evidencia Blender; no valida el FBX en Roblox.
+
+## Rotación 3D del root
+
+[`root-tilt-platform`](assets/root-tilt-platform/) muestra un solo objeto que cabecea y se recupera desde un pivote inferior con `root_rotation` Euler XYZ local, marker y estado final. Blender 5.2.2 pasó build/validate/render/export; su [hoja de contacto](assets/root-tilt-platform/evidence/root-tilt-contact-sheet.png), [hoja de movimiento](assets/root-tilt-platform/evidence/root-tilt-motion-sheet.png) y [MP4](assets/root-tilt-platform/evidence/root-tilt-tip-recover.mp4) son previews Blender. El [harness Studio](STUDIO_VALIDATION.md#root-motion-euler-3d) está listo; falta playback real.
 
 ## Derrumbe híbrido
 
