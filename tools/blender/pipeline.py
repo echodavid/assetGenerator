@@ -4276,6 +4276,7 @@ elif command == 'export':
             hashlib.sha256((asset / relative).read_bytes()).hexdigest() ==
             expected_review_hashes[relative] for relative in review_images) else 'stale')
     animation_records = []
+    interchange_animation_records = []
     asset_id = metadata.get('id', asset.name)
     animation_names = set()
 
@@ -4319,7 +4320,7 @@ elif command == 'export':
                          isinstance(value[0], (int, float)) and math.isfinite(value[0])]
         glb_time_range = ([min(channel_times), max(channel_times)]
                           if channel_times else [0.0, 0.0])
-        animation_records.append({'logical_id': animation_logical_id('glb', animation_name),
+        interchange_animation_records.append({'logical_id': animation_logical_id('glb', animation_name),
                                   'name': animation_name, 'format': 'glb', 'file': 'model.glb',
                                   'duration_seconds': animation['duration_seconds'],
                                   'time_origin_seconds': glb_time_range[0],
@@ -4428,8 +4429,11 @@ elif command == 'export':
                                 'resource_id': None,
                                 'status': ('pending_upload_or_studio_binding' if digest
                                            else 'source_content_unresolved')})
+    # GLB scene actions are retained as interchange evidence, but Roblox
+    # Animator requires named clip resources (FBX) with independently managed IDs.
+    animation_player_records = animation_records
     animation_manifest_records = []
-    for animation in animation_records:
+    for animation in animation_player_records:
         animation_path = output / animation['file']
         if not animation_path.is_file() or animation_path.stat().st_size <= 0:
             raise RuntimeError('Archivo de animación ausente o vacío para el manifest: ' +
@@ -4469,6 +4473,7 @@ elif command == 'export':
         'player_module': 'animation-player.luau',
         'status': 'pending_studio_upload' if animation_manifest_records else 'no_animations',
         'animations': animation_manifest_records,
+        'interchange_animations': interchange_animation_records,
         'limitations': [
             'resource_id permanece null hasta subir y mapear el clip en Roblox Studio.',
             'La presencia y reimportación del archivo no demuestra playback en Roblox.'
@@ -4477,7 +4482,7 @@ elif command == 'export':
     animation_manifest_path.parent.mkdir(parents=True, exist_ok=True)
     animation_manifest_path.write_text(json.dumps(
         animation_manifest, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
-    generate_animation_player(animation_records,
+    generate_animation_player(animation_player_records,
                               output / 'animations' / 'animation-player.luau')
     package_files = []
     for packaged_file in sorted(path for path in output.rglob('*')
@@ -4560,8 +4565,9 @@ elif command == 'export':
         file_record = packaged_records_by_path[animation['file']]
         animation['file_bytes'] = file_record['bytes']
         animation['file_sha256'] = file_record['sha256']
-    if any(record != {key: animation[key] for key in record}
-           for record, animation in zip(animation_manifest_records, animation_records)):
+    if (len(animation_manifest_records) != len(animation_records) or
+            any(record != {key: animation[key] for key in record}
+                for record, animation in zip(animation_manifest_records, animation_records))):
         raise RuntimeError('El manifest de animaciones cambió respecto a sus registros fuente')
     for image in glb_report.get('image_resources', []):
         if image.get('embedded'):
@@ -4803,7 +4809,8 @@ elif command == 'export':
                 'verified_in_fbx_round_trip' if animation_records and clip_inspection_status == 'pass' else
                 'clips_declared_without_verified_delivery' if animation_records else 'not_present',
             {'glb_animation_count': len(glb_report.get('animations', [])),
-             'clip_count': len(animation_records)},
+             'clip_count': len(animation_player_records),
+             'interchange_animation_count': len(interchange_animation_records)},
             {'glb_animation_channels': glb_animation_channels,
              'glb_transform_channels': glb_transform_channels,
              'fbx_clip_round_trip': clip_inspection_status}),

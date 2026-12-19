@@ -17,8 +17,8 @@
         "properties": {
           "logical_id": {"type": "string", "minLength": 1},
           "name": {"type": "string", "minLength": 1},
-          "format": {"enum": ["glb", "fbx"]},
-          "file": {"type": "string", "minLength": 1},
+          "format": {"const": "fbx"},
+          "file": {"type": "string", "pattern": "^animations/.+\\.fbx$"},
           "file_bytes": {"type": "integer", "minimum": 1},
           "file_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
           "duration_seconds": {"type": "number", "minimum": 0},
@@ -44,7 +44,31 @@
           "resource_id": {"type": "null"},
           "status": {"type": "string", "minLength": 1}
         },
-        "additionalProperties": false
+        "additionalProperties": true
+      }
+    },
+    "interchange_animations": {
+      "type": "array",
+      "description": "Animaciones contenidas en model.glb para intercambio e inspección; no son IDs publicados ni entradas del AnimationPlayer.",
+      "items": {
+        "type": "object",
+        "required": ["logical_id", "name", "format", "file", "duration_seconds", "looped", "channels", "bindings", "resource_id", "status"],
+        "properties": {
+          "logical_id": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1},
+          "format": {"const": "glb"},
+          "file": {"const": "model.glb"},
+          "duration_seconds": {"type": "number", "minimum": 0},
+          "time_origin_seconds": {"type": "number"},
+          "time_range_seconds": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+          "fps_expected": {"type": "number", "exclusiveMinimum": 0},
+          "looped": {"type": "boolean"},
+          "channels": {"type": "integer", "minimum": 0},
+          "bindings": {"type": "array"},
+          "resource_id": {"type": "null"},
+          "status": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": true
       }
     },
     "limitations": {"type": "array", "items": {"type": "string", "minLength": 1}}

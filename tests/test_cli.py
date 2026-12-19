@@ -88,24 +88,24 @@ class AnimationVerificationTest(unittest.TestCase):
                                  'round_trip_status': 'verified_in_glb',
                                  'bindings': [{'round_trip_status': 'verified_in_glb'}]}})
 
-    def test_animation_manifest_schema_accepts_gltf_channel_paths(self):
+    def test_animation_manifest_separates_player_clips_from_glb_interchange(self):
         from jsonschema import Draft202012Validator
         schema = json.loads((path.parents[1] / 'schemas' /
                              'animation-manifest.schema.json').read_text())
         sample = {'schema_version': 1, 'asset_id': 'test',
                   'player_module': 'animation-player.luau',
                   'status': 'pending_studio_upload',
-                  'animations': [{'logical_id': 'anim-test', 'name': 'idle', 'format': 'glb',
-                      'file': 'model.glb', 'file_bytes': 1, 'file_sha256': 'a' * 64,
+                  'animations': [{'logical_id': 'anim-test', 'name': 'idle', 'format': 'fbx',
+                      'file': 'animations/idle.fbx', 'file_bytes': 1, 'file_sha256': 'a' * 64,
                       'duration_seconds': 1, 'looped': False, 'resource_id': None,
-                      'status': 'pending_upload_or_studio_binding', 'channels': 1,
-                      'time_origin_seconds': 0.0, 'time_range_seconds': [0.0, 1.0],
-                      'verification': {'round_trip_status': 'verified_in_glb',
-                          'binding_count': 1, 'verified_binding_count': 1,
-                          'bindings': [{'source_node': 'Node_0', 'source_node_index': 0,
-                                        'path': 'translation',
-                                        'round_trip_status': 'verified_in_glb'}],
-                          'frame_range': None}}],
+                      'status': 'pending_upload', 'priority': 'Movement',
+                      'verification': {'round_trip_status': 'pass',
+                          'binding_count': 0, 'verified_binding_count': 0,
+                          'bindings': [], 'frame_range': None}}],
+                  'interchange_animations': [{'logical_id': 'glb-idle', 'name': 'idle',
+                      'format': 'glb', 'file': 'model.glb', 'duration_seconds': 1,
+                      'looped': False, 'channels': 1, 'bindings': [], 'resource_id': None,
+                      'status': 'pending_upload_or_studio_binding'}],
                   'limitations': ['pending Studio']}
         errors = list(Draft202012Validator(schema).iter_errors(sample))
         self.assertEqual(errors, [])
@@ -705,6 +705,7 @@ class SchemaContractTest(unittest.TestCase):
             'animations': [], 'limitations': ['No runtime playback is implied.']},
             'animation-manifest.schema.json', 'animation manifest')
         self.assertIn('animations', schema['properties'])
+        self.assertIn('interchange_animations', schema['properties'])
         clip_schema = schema['properties']['animations']['items']
         self.assertIn('active_joints', clip_schema['properties'])
         self.assertEqual(clip_schema['properties']['active_joints']['uniqueItems'], True)
@@ -721,6 +722,17 @@ class SchemaContractTest(unittest.TestCase):
                 'verification': {'round_trip_status': 'pass', 'binding_count': 0,
                     'verified_binding_count': 0, 'bindings': [], 'frame_range': None}}],
             'limitations': ['No runtime playback is implied.']},
+            'animation-manifest.schema.json', 'animation manifest')
+        studio.validate_schema({
+            'schema_version': 1, 'asset_id': 'thing',
+            'player_module': 'animation-player.luau', 'status': 'pending_studio_upload',
+            'animations': [], 'interchange_animations': [{
+                'logical_id': 'animation:thing:glb:scene:1234567890abcdef',
+                'name': 'Scene', 'format': 'glb', 'file': 'model.glb',
+                'duration_seconds': 1.0, 'looped': False, 'channels': 1,
+                'bindings': [], 'resource_id': None,
+                'status': 'pending_upload_or_studio_binding'}],
+            'limitations': ['GLB is interchange, not a published clip.']},
             'animation-manifest.schema.json', 'animation manifest')
         with tempfile.TemporaryDirectory() as temp:
             outputs = studio.operation_outputs(Path(temp), 'export')

@@ -2241,7 +2241,10 @@ def execute_operation(directory, operation):
             morph_source = capabilities['morph_target_deformation'].get('source_evidence', {})
             if (morph_source.get('source_shape_key_count', 0) < 0 or
                     capabilities['node_transform_animation'].get('source_evidence', {}).get(
-                        'clip_count') != len(manifest.get('animations', [])) or
+                        'clip_count') != sum(1 for animation in manifest.get('animations', [])
+                                             if animation.get('format') == 'fbx') or
+                    capabilities['node_transform_animation'].get('source_evidence', {}).get(
+                        'interchange_animation_count') != len(glb_inspection.get('animations', [])) or
                     capabilities['roblox_effect_runtime'].get('source_evidence', {}).get(
                         'neon_parts') != len(effects_payload.get('neon_parts', []))):
                 raise RuntimeError('La capability_matrix no conserva conteos fuente del handoff')
@@ -2964,12 +2967,14 @@ def execute_operation(directory, operation):
             expected_animation_status = (
                 'pending_studio_upload' if manifest.get('animations') else 'no_animations')
             animation_sidecar_records = animation_manifest.get('animations')
+            player_animations = [animation for animation in manifest.get('animations', [])
+                                 if animation.get('format') == 'fbx']
             expected_animation_records = [
                 {key: animation[key] for key in (
                     'logical_id', 'name', 'format', 'file', 'file_bytes', 'file_sha256',
                     'duration_seconds', 'looped', 'resource_id', 'status')}
-                for animation in manifest.get('animations', [])]
-            for record, animation in zip(expected_animation_records, manifest.get('animations', [])):
+                for animation in player_animations]
+            for record, animation in zip(expected_animation_records, player_animations):
                 if 'priority' in animation:
                     record['priority'] = animation['priority']
                 if 'active_joints' in animation:
@@ -2997,7 +3002,8 @@ def execute_operation(directory, operation):
                 validate_animation_verification(record)
             if (animation_manifest.get('asset_id') != manifest.get('asset_id') or
                     animation_manifest.get('status') != expected_animation_status or
-                    animation_sidecar_records != expected_animation_records):
+                    animation_sidecar_records != expected_animation_records or
+                    not isinstance(animation_manifest.get('interchange_animations', []), list)):
                 raise RuntimeError('animations/manifest.json no coincide con los clips del handoff')
             texture_bake = metadata.get('texture_bake')
             if texture_bake:
@@ -3072,7 +3078,7 @@ def execute_operation(directory, operation):
                             record, map_record, packaged_map, expected_filename,
                             expected_slots[map_name])
             animation_mismatches = []
-            for animation in manifest.get('animations', []):
+            for animation in player_animations:
                 file_record = inventory_by_path.get(animation.get('file'))
                 if (file_record is None or
                         animation.get('file_sha256') != file_record.get('sha256') or

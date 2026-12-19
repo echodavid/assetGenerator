@@ -13,6 +13,8 @@ Parametric rigid biped demonstrating planted-foot IK gait and reusable FBX clips
 
 The export contract supports optional per-clip `active_joints`; omitted values retain the legacy requirement that every declared Motor6D has verified transform bindings. Each FBX clip declares its Roblox `AnimationTrack.Priority`; the generated player defaults to that priority and still allows a per-play override. This enables `look` (Action, neck-only) to run over `walk` (Movement), where Roblox resolves the higher priority per animated joint. `walk`, `run`, `idle`, `look`, and `look-at` pass FBX inspection and round-trip in the current Blender 5.2.2 package; the complete six-clip package was regenerated at 6 studs. Root yaw uses a dedicated runtime route. The updated sheet and sampled GIF/MP4 cover all six clips, including `turn`. Concurrent playback remains pending Studio verification.
 
+In `exports/animations/manifest.json`, `animations` lists only the five named FBX clips that accept published Roblox Animation IDs. The full-scene GLB action is retained under `interchange_animations` for inspection/exchange and is intentionally excluded from `animation-player.luau`.
+
 ## Regenerate
 
 ```bash
