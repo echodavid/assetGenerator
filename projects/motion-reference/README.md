@@ -49,7 +49,7 @@ La variante de 8 studs tiene [reporte de calidad y contactos](assets/gait-biped/
 python3 tools/studio.py quality collapse-pavilion --project motion-reference --target roblox --force-target
 ```
 
-Doce paneles se mueven por trayectorias y tres piezas de techo se entregan a release físico. Blender 5.2.2 pasó build/validate/render/export. Hay coordinador Play/Reset/Destroy; colisiones y comportamiento físico requieren Studio. El preview no es una simulación física.
+Doce paneles se mueven por trayectorias y tres piezas de techo se entregan a release físico con impulso inicial por fragmento, luego gravedad y colisiones las asientan. El vector se serializa en `physical-release-config.luau`; el smoke Studio comprueba su velocidad inicial, instancias independientes y reset. Blender 5.2.2 valida la ruta cinemática/export, pero no simula el release físico real.
 
 ## Evidencia Blender regenerada
 

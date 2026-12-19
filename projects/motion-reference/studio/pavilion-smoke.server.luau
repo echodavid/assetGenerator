@@ -34,6 +34,18 @@ local function fragmentsAtRest(targetModel, config)
 	return snapshots
 end
 
+local function assertReleaseVelocities(targetModel, config)
+	for _, entry in ipairs(config.fragments) do
+		local current = targetModel
+		for _, name in ipairs(entry.path) do current = current:WaitForChild(name) end
+		local expected = Vector3.new(table.unpack(entry.impulse or {0, 0, 0}))
+		if expected.Magnitude > 0 then
+			assert((current.AssemblyLinearVelocity - expected).Magnitude < 0.15,
+				"fragment launch direction differs from configured impulse: " .. current.Name)
+		end
+	end
+end
+
 local function assertRestored(snapshots)
 	for part, snapshot in pairs(snapshots) do
 		assert(part.Parent and part.Anchored == snapshot.anchored, "fragment anchoring was not restored")
@@ -84,10 +96,12 @@ local ok, failure = xpcall(function()
 	local clonePhysicalSnapshot = fragmentsAtRest(clone, physicalConfig)
 
 	controller:Play()
+	assertReleaseVelocities(model, physicalConfig)
 	task.wait(0.3)
 	assert(controller:GetState() ~= "intact", "first instance did not start")
 	assert(cloneController:GetState() == "intact", "second instance started without Play")
 	cloneController:Play()
+	assertReleaseVelocities(clone, physicalConfig)
 	task.wait(0.3)
 	cloneController:Reset()
 	assert(cloneController:GetState() == "intact", "mid-collapse reset did not restore intact state")

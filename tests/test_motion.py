@@ -22,6 +22,15 @@ destruction = load_module('roblox_destruction_v4', 'library/blender/roblox_destr
 
 
 class MotionSpecTest(unittest.TestCase):
+    def test_physical_release_accepts_bounded_velocity_impulses(self):
+        spec = {'fragments': [{'path': ['roof'], 'impulse': [1.0, -2.0, 0.5]}]}
+        self.assertEqual(destruction.validate_physical_release_spec(spec, ['roof']), spec)
+        for impulse in ([101, 0, 0], [float('nan'), 0, 0], [True, 0, 0], [0, 1]):
+            with self.subTest(impulse=impulse):
+                invalid = {'fragments': [{'path': ['roof'], 'impulse': impulse}]}
+                with self.assertRaisesRegex(ValueError, 'impulse'):
+                    destruction.validate_physical_release_spec(invalid, ['roof'])
+
     def test_retime_rigid_gait_preserves_authored_contact_intent(self):
         spec = {'version': 1, 'period_frames': 24, 'samples_per_cycle': 12,
                 'duty_factor': .62, 'stride': (0, -.22, 0), 'lift_height': .12,

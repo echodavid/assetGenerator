@@ -223,9 +223,16 @@ function Runtime.bind(model, config)
         assert(part.Anchored, "physical fragments must initially be anchored")
         assert(#part:GetConnectedParts(true) == 0, "physical fragments must be independent of joints")
         seen[part] = true
+        local impulse = entry.impulse or {0, 0, 0}
+        assert(type(impulse) == "table" and #impulse == 3, "impulse must contain three components")
+        for i = 1, 3 do
+            assert(type(impulse[i]) == "number" and impulse[i] == impulse[i] and
+                math.abs(impulse[i]) < math.huge and math.abs(impulse[i]) <= 100,
+                "impulse components must be finite and within 100 studs/s")
+        end
         table.insert(parts, {part = part, origin = part.CFrame, collide = part.CanCollide,
             canTouch = part.CanTouch, canQuery = part.CanQuery, massless = part.Massless,
-            collisionGroup = part.CollisionGroup})
+            collisionGroup = part.CollisionGroup, impulse = Vector3.new(table.unpack(impulse))})
     end
     assert(type(config.bursts or {}) == "table" and #(config.bursts or {}) <= 16,
         "particle burst budget is 0..16")
@@ -268,6 +275,11 @@ function Runtime.bind(model, config)
             for _, item in ipairs(parts) do
                 item.part.Anchored = false
                 item.part:SetNetworkOwner(nil)
+            end
+            for _, item in ipairs(parts) do
+                if item.impulse.Magnitude > 0 then
+                    item.part:ApplyImpulse(item.impulse * item.part.AssemblyMass)
+                end
             end
             for _, item in ipairs(burstItems) do item.emitter:Emit(item.count) end
         end)
@@ -365,8 +377,8 @@ def validate_physical_release_spec(spec, exported_mesh_names, kinematic_spec=Non
     used = set()
     kinematic = {entry['path'][-1] for entry in (kinematic_spec or {}).get('fragments', [])}
     for fragment in fragments:
-        if not isinstance(fragment, dict) or set(fragment) != {'path'}:
-            raise ValueError('physical fragment requires only path')
+        if not isinstance(fragment, dict) or set(fragment) - {'path', 'impulse'} or 'path' not in fragment:
+            raise ValueError('physical fragment requires path and optional impulse')
         path = fragment['path']
         if (not isinstance(path, list) or not 1 <= len(path) <= 32 or
                 any(not isinstance(name, str) or not name for name in path)):
@@ -375,6 +387,12 @@ def validate_physical_release_spec(spec, exported_mesh_names, kinematic_spec=Non
         if node in used or node in kinematic or names.count(node) != 1:
             raise ValueError('physical fragment is ambiguous or owned by another controller: ' + node)
         used.add(node)
+        impulse = fragment.get('impulse', [0, 0, 0])
+        import math
+        if (not isinstance(impulse, list) or len(impulse) != 3 or
+                any(isinstance(value, bool) or not isinstance(value, (int, float)) or
+                    not math.isfinite(value) or abs(value) > 100 for value in impulse)):
+            raise ValueError('physical fragment impulse must be a finite velocity vector within 100 studs/s: ' + node)
     bursts = spec.get('bursts', [])
     if not isinstance(bursts, list) or len(bursts) > 16:
         raise ValueError('physical release bursts must be a list of at most 16 records')
