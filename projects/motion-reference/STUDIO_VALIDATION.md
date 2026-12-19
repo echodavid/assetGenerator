@@ -9,12 +9,9 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 3. Ejecuta las comprobaciones por asset y guarda captura/log; marca cada resultado `pass`, `fail` o `not_run`.
 4. En el manifiesto, `preview_export_status` y `fbx_round_trip_status` solo describen el artefacto/export Blender; solo cambia `studio_playback_status` tras importar y reproducir esa ruta concreta en Studio. Un FBX de preview nunca cuenta por sí solo como playback Luau o Animator verificado. Registra `studio_version`, `place_version`, fecha ISO 8601, `studio_notes` por clip y las rutas de capturas/video relativas a la raíz del proyecto en `studio_evidence_files`. Cada clip `pass` o `fail` requiere evidencia propia. El estado agregado `pass` exige todos los clips aprobados; `partial` requiere mezcla de clips ejecutados y pendientes; `fail` requiere al menos un clip fallido. Al marcar el agregado distinto de `pending`, completa la versión, lugar, fecha y evidencia global.
 
-La puerta ya tiene compilado el MotionSpec con los markers `latch-release` y `latch-contact`. Tras el helper de retarget más reciente, puerta, pabellón y medusa están `stale`; bípedo ya pasó `quality` en Blender 5.2.2 y tiene revisión visual `current`. Antes de importar, regenera los tres artefactos stale y confirma `status` en los cuatro assets:
+Los cuatro assets acaban de pasar build/validate/render/export y revisión visual en Blender 5.2.2; sus operaciones figuran `current`. Antes de importar, confirma el estado de los paquetes. Si un cambio posterior los deja `stale`, ejecuta `quality` para ese asset; si cambia el MotionSpec de puerta, ejecuta `animate` antes de su `quality`.
 
 ```bash
-python3 tools/studio.py quality industrial-door --project motion-reference --target roblox --force-target
-python3 tools/studio.py quality collapse-pavilion --project motion-reference --target roblox --force-target
-python3 tools/studio.py quality mechanical-jellyfish --project geometry-v2-demo --target roblox --force-target
 python3 tools/studio.py status industrial-door --project motion-reference
 python3 tools/studio.py status gait-biped --project motion-reference
 python3 tools/studio.py status collapse-pavilion --project motion-reference

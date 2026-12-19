@@ -1493,3 +1493,6 @@
 
 
 - V4 — retarget de marcha rígida: `retarget_rigid_gait` ahora rechaza nombres de root duplicados en las cadenas y resultados espaciales que desborden a infinito; una prueba de contrato comprueba la adaptación de distancias para 3→4 unidades, la conservación de periodo/duty/fases y el pole del destino. `tests/test_motion.py` pasa 10/10. El fixture `gait-biped` pasa build/validate/render/export y revisión visual en Blender 5.2.2; la hoja muestra walk/run/turn. Actualicé la nota de fase 3: `physical_release` y el coordinador híbrido sí están integrados en export, aunque requieren ejecución Studio para validar física. El helper comparte intención y escala espacial, no retargetea poses FBX.
+
+
+- V4 — regeneración final de referencias tras retarget y callbacks: puerta, bípedo, pabellón y medusa tienen build/validate/render/export y revisión visual `current` en Blender 5.2.2. Las cuatro hojas y los 12 MP4 continuos se compararon con las copias de `evidence/` (hashes idénticos); ffprobe confirma todos a 24 fps con cuadros/duración positivos. README y checklist Studio reflejan el estado actual. Import/playback Roblox y física aún requieren Studio.

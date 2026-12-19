@@ -2,7 +2,7 @@
 
 Cuatro rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. La sesión del 18 de diciembre regeneró build, validate, render y export de puerta, bípedo, pabellón y medusa; sus estados CLI quedaron `current`. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
 
-Tras el último cambio del retarget, el bípedo volvió a pasar build/validate/render/export y revisión visual; puerta, pabellón y medusa quedaron `stale` y deben regenerarse antes de importar. La lista de comandos vigente está en `STUDIO_VALIDATION.md`.
+Estado actual: los cuatro assets vuelven a estar `current` en build/validate/render/export y revisión visual tras regenerar puerta, pabellón y medusa; el bípedo verificó el retarget. Roblox Studio playback y física siguen pendientes. La lista de comandos y smoke está en `STUDIO_VALIDATION.md`.
 
 Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). En Luna no había una instancia de Roblox Studio conectada, así que importación y playback siguen pendientes.
 
