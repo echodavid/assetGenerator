@@ -4168,6 +4168,12 @@ def main():
     animate.add_argument('--spec', help='JSON de motion dentro del proyecto (default: assets/<asset>/motion.json)')
     animate.add_argument('--quality', action='store_true',
                          help='Compila el movimiento y ejecuta build/validate/render/export')
+    animate.add_argument('--package-roblox', action='store_true',
+                         help='Empaqueta los ModuleScripts del export vigente en RBXMX; requiere --quality y Rojo 7')
+    animate.add_argument('--rojo', default='rojo',
+                         help='Ejecutable Rojo usado con --package-roblox (default: PATH/rojo)')
+    animate.add_argument('--studio-script', action='append', default=[], metavar='RUTA',
+                         help='Añade un Script .server.luau/.client.luau relativo a projects/<proyecto>; requiere --package-roblox')
     benchmark = sub.add_parser('benchmark', help='Registra ejecuciones del benchmark A/B/C/D')
     benchmark_commands = benchmark.add_subparsers(dest='benchmark_command', required=True)
     bench_start = benchmark_commands.add_parser('start')
@@ -4335,6 +4341,26 @@ def main():
     if args.command == 'animate':
         import importlib.util
         project_dir = (ROOT / 'projects' / name(args.project)).resolve()
+        if args.package_roblox and not args.quality:
+            raise ValueError('--package-roblox requiere --quality para empaquetar exports recién generados')
+        if args.studio_script and not args.package_roblox:
+            raise ValueError('--studio-script requiere --package-roblox')
+        if args.package_roblox:
+            import shutil
+            executable = shutil.which(str(args.rojo))
+            if executable is None and Path(str(args.rojo)).is_file():
+                executable = str(Path(str(args.rojo)).resolve())
+            if executable is None:
+                raise FileNotFoundError('No se encontró Rojo; instala Rojo 7 o pasa --rojo')
+            for relative_script in args.studio_script:
+                candidate = (project_dir / relative_script).resolve()
+                if not candidate.is_relative_to(project_dir) or not candidate.is_file():
+                    raise FileNotFoundError('Script de Studio fuera del proyecto o inexistente: ' +
+                                            str(relative_script))
+                if not (candidate.name.endswith('.server.luau') or
+                        candidate.name.endswith('.client.luau')):
+                    raise ValueError('Los scripts de Studio deben terminar en .server.luau o .client.luau: ' +
+                                     candidate.name)
         spec_path = (Path(args.spec).expanduser().resolve() if args.spec else
                      (directory / 'motion.json').resolve())
         if not spec_path.is_relative_to(project_dir) or not spec_path.is_file():
@@ -4414,6 +4440,15 @@ def main():
         if args.quality:
             result['quality'] = run_quality(directory)
             result['next'] = 'revisión visual y reproducción en Roblox Studio'
+            if args.package_roblox:
+                from roblox_package import build_roblox_script_package
+                package = build_roblox_script_package(
+                    directory, args.asset, rojo=args.rojo,
+                    studio_scripts=args.studio_script)
+                package['package'] = str(Path(package['package']).relative_to(ROOT))
+                package['manifest'] = str(Path(package['manifest']).relative_to(ROOT))
+                result['roblox_package'] = package
+                result['next'] = 'importa exports/model.glb y el RBXMX en Roblox Studio; revisa manifest y ejecuta el smoke'
         else:
             result['next'] = 'build/validate/render/export; o añade --quality para ejecutarlos ahora'
         print(json.dumps(result, ensure_ascii=False))

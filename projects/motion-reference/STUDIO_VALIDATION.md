@@ -20,6 +20,11 @@ python3 tools/studio.py status paired-sliding-door --project motion-reference
 python3 tools/studio.py status mechanical-jellyfish --project geometry-v2-demo
 ```
 
+## Relación de engranes
+
+- Empaqueta con `python3 tools/studio.py animate gear-pair --project motion-reference --quality --package-roblox --studio-script studio/gear-pair-smoke.server.luau`. Importa `exports/model.glb` y el RBXMX; mueve el Script `gear-pair-smoke` desde `StudioSmoke` al paquete junto al modelo y ModuleScripts.
+- En servidor local, el smoke verifica ambos Motor6D, sentido contrario, relación angular −1:2 a 0.8 s y restauración al llamar `Reset()`. Guarda Output y una captura del engrane en movimiento; el runtime usa `replicated_c0` para observar joints server-driven desde cliente en la validación complementaria.
+
 ## Rotor continuo
 
 - Importa `assets/rotor-fan/exports/model.glb` en un Model `rotor-fan`; añade los ModuleScripts exportados `roblox-assembly.luau`, `motion-runtime.luau` y `motion-runtime-config.luau` al mismo paquete. El modelo usa un `Motor6D` `fan-rotor-motor` entre `fan_frame` y `fan_rotor`.

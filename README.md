@@ -24,10 +24,19 @@ El movimiento se declara en un MotionSpec por asset; `animate --quality` lo comp
 ```sh
 python3 tools/studio.py new mi-puerta --project motion-reference --target roblox
 # Edita projects/motion-reference/assets/mi-puerta/source.py, asset.json y motion.json.
-python3 tools/studio.py animate mi-puerta --project motion-reference --quality
-python3 tools/package_roblox_scripts.py mi-puerta --project motion-reference
+python3 tools/studio.py animate mi-puerta --project motion-reference --quality --package-roblox
 python3 tools/studio.py status mi-puerta --project motion-reference
 ```
+
+Para incluir un smoke propio en el mismo RBXMX, repite `--studio-script` una vez por `.server.luau` o `.client.luau` dentro del proyecto:
+
+```sh
+python3 tools/studio.py animate mi-puerta --project motion-reference --quality --package-roblox \
+  --studio-script studio/door-smoke.server.luau \
+  --studio-script studio/door-replication.client.luau
+```
+
+Esta ruta produce el GLB y el paquete de ModuleScripts/harness con una sola ejecución, pero sigue sin verificar sintaxis Luau ni playback. Para volver a empaquetar scripts después sin regenerar el asset, usa `tools/package_roblox_scripts.py`.
 
 `package_roblox_scripts.py` usa Rojo 7 para reunir los ModuleScripts exportados en `exports/roblox-scripts.rbxmx`, listo para abrir/importar como una carpeta de módulos en Studio. El archivo contiene scripts/configuración Luau; importa el modelo 3D por separado desde `exports/model.glb`. Se pueden añadir harnesses concretos de Studio, preservando `Script`/`LocalScript`, con `--studio-script` y rutas relativas a `projects/<proyecto>`; por ejemplo, para la puerta usa `--studio-script studio/door-smoke.server.luau --studio-script studio/door-replication.client.luau`. Esos harnesses se agrupan bajo `StudioSmoke` y deben moverse a `Workspace`/`StarterPlayerScripts` como indique el checklist. La verificación confirma jerarquía, clase y texto de fuente serializado; no valida sintaxis Luau ni ejecución en Studio.
 

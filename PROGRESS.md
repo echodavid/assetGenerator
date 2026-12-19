@@ -1,5 +1,11 @@
 # Avance
 
+## V4 UX — export y bundle Roblox en una ejecución (19 de diciembre de 2026)
+
+- `studio.py animate` ahora acepta `--package-roblox`, `--rojo` y `--studio-script` repetible. `--package-roblox` exige `--quality`; verifica Rojo, rutas bajo el proyecto y extensión `.server.luau`/`.client.luau` antes de compilar MotionSpec. Empaqueta solo después de que quality complete build/validate/render/export y agrega al JSON de salida el estado/hash del RBXMX y el siguiente paso Studio.
+- El quickstart usa `animate --quality --package-roblox` y muestra cómo adjuntar harnesses sin un comando separado. El empaquetador standalone sigue disponible para cambios posteriores de scripts.
+- Verifiqué de punta a punta en `gear-pair`: `animate --quality --package-roblox --studio-script studio/gear-pair-smoke.server.luau` compiló MotionSpec, mantuvo build/validate/render/export current en Blender 5.2.2 y serializó un RBXMX con cinco módulos + un Script de smoke. El manifest declara explícitamente Luau syntax y Studio import `not_performed/pending`; el smoke preparado mide relación −1:2 y Reset, pero no se ejecutó en Roblox.
+
 ## V4 — handoffs para criaturas y deformación skinned (19 de diciembre de 2026)
 
 - Regeneré `mechanical-jellyfish` con Blender 5.2.2: build/validate/render/export pasan, las cuatro cadenas/variantes aparecen en el motion sheet y la revisión visual volvió a `current`. Sincronicé hoja y MP4 y empaqueté sus cinco módulos más `jellyfish-noise-smoke`.
