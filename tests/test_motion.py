@@ -238,6 +238,46 @@ class MotionSpecTest(unittest.TestCase):
         self.assertIn('config.joints[target].type == "joint_angle"', source)
         self.assertIn('2 * math.pi', source)
 
+    def test_constant_velocity_bakes_compact_rotor_and_root_yaw_tracks(self):
+        spec = {
+            'version': 1, 'asset': 'rotor', 'bindings': {'wheel': 'wheel-motor'},
+            'axes': {'wheel': 'z'}, 'preview_bindings': {'wheel': 'wheel-pivot'},
+            'clips': [{'id': 'spin', 'duration_s': 2.0, 'loop': True,
+                'tracks': [{'target': 'wheel', 'type': 'joint_angle',
+                    'generator': {'type': 'constant_velocity', 'speed_rad_s': 3.141592653589793}}]}],
+        }
+        compiled = motion.compile_motion(spec)
+        track = compiled['clips']['spin']['tracks'][0]
+        self.assertEqual(track['interpolation'], 'linear')
+        self.assertEqual(len(track['keys']), 5)
+        self.assertAlmostEqual(track['keys'][-1][1], 2.0 * 3.141592653589793)
+        runtime = motion.compile_mechanism(spec, spec['axes'])
+        self.assertAlmostEqual(
+            runtime['clips']['spin']['targets']['wheel']['keys'][-1][1],
+            2.0 * 3.141592653589793)
+        preview = motion.compile_blender_preview(spec)['clips'][0]
+        self.assertEqual(preview['tracks'][0]['interpolation'], 'linear')
+        root_spec = {
+            'version': 1, 'asset': 'turntable',
+            'bindings': {'root': 'turntable-root'},
+            'preview_bindings': {'root': 'turntable'},
+            'clips': [{'id': 'orbit', 'duration_s': 1.0, 'loop': True,
+                'root_motion': 'runtime', 'tracks': [{
+                    'target': 'root', 'type': 'root_yaw',
+                    'generator': {'type': 'constant_velocity', 'speed_rad_s': -2.0 * 3.141592653589793}}]}],
+        }
+        root_runtime = motion.compile_mechanism(root_spec, {})
+        self.assertEqual(len(root_runtime['clips']['orbit']['roots']['root']['yaw']['keys']), 5)
+        reverse = dict(spec['clips'][0], tracks=[{
+            'target': 'wheel', 'type': 'joint_angle',
+            'generator': {'type': 'constant_velocity', 'speed_rad_s': -3.141592653589793}}])
+        reverse_compiled = motion.compile_motion(dict(spec, clips=[reverse]))
+        self.assertAlmostEqual(reverse_compiled['clips']['spin']['tracks'][0]['keys'][-1][1],
+                               -2.0 * 3.141592653589793)
+        partial_turn = dict(spec['clips'][0], duration_s=1.0)
+        with self.assertRaisesRegex(ValueError, 'integer number of full turns'):
+            motion.compile_motion(dict(spec, clips=[partial_turn]))
+
     def test_evaluation_clamps_interpolates_and_wraps_loops(self):
         compiled = motion.compile_motion({
             'version': 1, 'asset': 'door', 'bindings': {'leaf': 'hinge'},

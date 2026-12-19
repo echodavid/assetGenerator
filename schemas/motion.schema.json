@@ -78,26 +78,29 @@
         {"if": {"required": ["targets"]}, "then": {"required": ["generator"], "properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_yaw"]}}, "not": {"anyOf": [{"required": ["target"]}, {"required": ["keys"]}, {"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["max_keys"]}]}}},
         {"if": {"properties": {"type": {"const": "path_follow"}}, "required": ["type"]}, "then": {"required": ["points"], "not": {"anyOf": [{"required": ["keys"]}, {"required": ["generator"]}, {"required": ["interpolation"]}, {"required": ["blend"]}, {"properties": {"priority": {"not": {"const": 0}}}, "required": ["priority"]}]}}},
         {"if": {"properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "root_yaw"]}}, "required": ["type"]}, "then": {"oneOf": [{"required": ["keys"], "not": {"required": ["generator"]}}, {"required": ["generator"], "not": {"required": ["keys"]}}], "not": {"anyOf": [{"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["max_keys"]}]}}},
+        {"if": {"properties": {"generator": {"properties": {"type": {"const": "constant_velocity"}}, "required": ["type"]}}, "required": ["generator"]}, "then": {"properties": {"type": {"enum": ["joint_angle", "root_yaw"]}, "interpolation": {"const": "linear"}}}},
         {"if": {"properties": {"type": {"const": "effect_state"}}, "required": ["type"]}, "then": {"required": ["keys"], "not": {"anyOf": [{"required": ["generator"]}, {"required": ["points"]}, {"required": ["forward_axis"]}, {"required": ["spatial_tolerance"]}, {"required": ["max_keys"]}]}}},
         {"if": {"properties": {"type": {"const": "root_translation"}, "generator": {"type": "object"}}, "required": ["type", "generator"]}, "then": {"properties": {"generator": {"properties": {"amplitude": {"$ref": "#/$defs/vector3"}, "offset": {"$ref": "#/$defs/vector3"}}}}}},
         {"if": {"properties": {"type": {"enum": ["joint_angle", "joint_displacement", "root_yaw"]}, "generator": {"type": "object"}}, "required": ["type", "generator"]}, "then": {"properties": {"generator": {"properties": {"amplitude": {"type": "number"}, "offset": {"type": "number"}}}}}}
       ]
     },
     "generator": {
-      "type": "object", "required": ["type", "amplitude"],
+      "type": "object", "required": ["type"],
       "properties": {
-        "type": {"enum": ["sine", "damped_oscillator"]},
+        "type": {"enum": ["sine", "damped_oscillator", "constant_velocity"]},
         "amplitude": {"oneOf": [{"type": "number"}, {"$ref": "#/$defs/vector3"}]},
         "cycles": {"type": "number", "exclusiveMinimum": 0, "maximum": 255},
         "frequency_hz": {"type": "number", "exclusiveMinimum": 0, "maximum": 120},
         "damping_ratio": {"type": "number", "minimum": 0, "exclusiveMaximum": 1},
+        "speed_rad_s": {"type": "number", "minimum": -753.9822368615503, "maximum": 753.9822368615503, "not": {"const": 0}},
         "phase_rad": {"type": "number"},
         "offset": {"oneOf": [{"type": "number"}, {"$ref": "#/$defs/vector3"}]},
         "samples": {"type": "integer", "minimum": 2, "maximum": 1024}
       },
       "oneOf": [
-        {"properties": {"type": {"const": "sine"}}, "required": ["cycles"], "not": {"anyOf": [{"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}]}},
-        {"properties": {"type": {"const": "damped_oscillator"}}, "required": ["frequency_hz", "damping_ratio"], "not": {"required": ["cycles"]}}
+        {"properties": {"type": {"const": "sine"}}, "required": ["amplitude", "cycles"], "not": {"anyOf": [{"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}, {"required": ["speed_rad_s"]}]}},
+        {"properties": {"type": {"const": "damped_oscillator"}}, "required": ["amplitude", "frequency_hz", "damping_ratio"], "not": {"anyOf": [{"required": ["cycles"]}, {"required": ["speed_rad_s"]}]}},
+        {"properties": {"type": {"const": "constant_velocity"}}, "required": ["speed_rad_s"], "not": {"anyOf": [{"required": ["amplitude"]}, {"required": ["cycles"]}, {"required": ["frequency_hz"]}, {"required": ["damping_ratio"]}, {"required": ["phase_rad"]}]}}
       ],
       "additionalProperties": false
     },

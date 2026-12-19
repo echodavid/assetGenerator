@@ -1527,4 +1527,6 @@
 
 - El checklist de Studio ahora incluye el import, binding server-side, reproducción continua por más de una vuelta, observación desde cliente, Pause/Resume y cleanup de `rotor-fan`; los manifests conservan `pending_studio_verification` hasta que esos pasos se ejecuten.
 
+- MotionSpec añade `generator.type: constant_velocity` para `joint_angle`/`root_yaw`, con velocidad firmada en rad/s, muestreo lineal acotado y cierre obligatorio de vueltas enteras en loops. Migré `rotor-fan` de cinco keys manuales a `speed_rad_s: π`; `animate --quality` vuelve a pasar y el motion sheet conserva el giro visible. Suite MotionSpec 18/18 y schema Draft 2020-12 válidos. Playback Studio pendiente.
+
 - Revalidé tras el cambio compartido de export: `industrial-door` y `gait-biped` recompilaron MotionSpec con `animate --quality`; pabellón y `mechanical-jellyfish` pasaron `quality`. Las cinco referencias (`industrial-door`, `gait-biped`, `collapse-pavilion`, `rotor-fan`, `mechanical-jellyfish`) reportan build/validate/render/export y revisión visual `current` en Blender 5.2.2. Las hojas de puerta, bípedo, pabellón y medusa coinciden por SHA-256 con su evidencia versionada. Studio playback sigue pendiente.

@@ -108,7 +108,7 @@
             "keys": [
               [
                 0.0,
-                0
+                -0.0
               ],
               [
                 0.5,
@@ -173,7 +173,7 @@
             "keys": [
               [
                 0.0,
-                0
+                0.0
               ],
               [
                 0.5,
@@ -200,7 +200,7 @@
   },
   "motion_source": {
     "path": "assets/rotor-fan/motion.json",
-    "sha256": "fdec8ad3f0d154d53ec0939cac221fd6611f3ce1f889d381f056878907372d1a"
+    "sha256": "20ce1e3de806327cbf1784c2883b9dd89f08d04613c41c9ac7475f22bde88a16"
   },
   "dependencies": [
     "assets/rotor-fan/motion.json"

@@ -8,7 +8,7 @@ Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-c
 
 MotionSpec permite varios targets semánticos para el mismo `Motor6D` en ejes distintos; el runtime los compone en una transformación por junta y rechaza ejes repetidos o mezcla de rotación/desplazamiento. Esta ruta ya genera paquetes en Blender, pero necesita el smoke de Studio del checklist.
 
-Un track cíclico `joint_angle` también puede completar una o varias vueltas (`2π × n`) y cerrar en la misma orientación física; esto permite modelar rotores con velocidad lineal sin saltos visuales en el loop. Se hornea a preview Blender y se empaqueta para Motor6D. Studio aún debe confirmar la rotación real tras importar.
+Un track `constant_velocity` describe un giro por `speed_rad_s`; el compilador genera el muestreo lineal y exige vueltas enteras en loops para `joint_angle`/`root_yaw`. Se hornea a preview Blender y se empaqueta para Motor6D, sin escribir cada pose a mano. Studio aún debe confirmar la rotación real tras importar.
 
 ## Puerta
 

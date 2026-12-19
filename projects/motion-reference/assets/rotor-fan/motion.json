@@ -11,9 +11,8 @@
       "duration_s": 2.0,
       "loop": true,
       "tracks": [
-        {"target": "rotor", "type": "joint_angle", "interpolation": "linear",
-         "keys": [[0, 0], [0.5, 1.5707963267948966], [1, 3.141592653589793],
-                  [1.5, 4.71238898038469], [2, 6.283185307179586]]}
+        {"target": "rotor", "type": "joint_angle",
+         "generator": {"type": "constant_velocity", "speed_rad_s": 3.141592653589793}}
       ]
     }
   ]

@@ -1,6 +1,6 @@
 # Ventilador de rotor continuo
 
-Referencia mecánica del generador: bastidor y rejilla estáticos, con tres aspas unidas a un único `Motor6D`. El clip `spin` completa una vuelta lineal cada dos segundos; las orientaciones inicial y final coinciden y la velocidad no cae a cero en la unión del loop.
+Referencia mecánica del generador: bastidor y rejilla estáticos, con tres aspas unidas a un único `Motor6D`. El clip `spin` declara `constant_velocity` a π rad/s y completa una vuelta cada dos segundos; el compilador hornea las keys, comprueba cierre integral y mantiene velocidad lineal en la unión del loop.
 
 ```bash
 python3 tools/studio.py animate rotor-fan --project motion-reference --spec projects/motion-reference/assets/rotor-fan/motion.json --quality

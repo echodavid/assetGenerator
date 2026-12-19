@@ -15,7 +15,7 @@ def compile_motion(spec):
     """Validate and normalize a motion document without mutating its input.
 
     Supported authoring tracks include scalar joints, root translation/yaw,
-    discrete effects, and adaptive Catmull-Rom path following.
+    discrete effects, adaptive paths, and sampled procedural motion.
     Overlapping writes require distinct priorities and explicit override mode.
     Unsupported track kinds fail explicitly rather than pretending to export.
     """
@@ -155,10 +155,48 @@ def _expand_procedural_tracks(clips):
             elif generator_type == 'damped_oscillator':
                 allowed_generator_fields = {'type', 'amplitude', 'frequency_hz',
                                             'damping_ratio', 'phase_rad', 'offset', 'samples'}
+            elif generator_type == 'constant_velocity':
+                allowed_generator_fields = {'type', 'speed_rad_s', 'offset', 'samples'}
             else:
-                raise ValueError('generator type must be sine or damped_oscillator')
+                raise ValueError('generator type must be sine, damped_oscillator or constant_velocity')
             if set(generator) - allowed_generator_fields:
                 raise ValueError('generator has unsupported parameters')
+            if generator_type == 'constant_velocity':
+                if kind not in ('joint_angle', 'root_yaw'):
+                    raise ValueError('constant_velocity requires joint_angle or root_yaw')
+                if track.get('interpolation', 'linear') != 'linear':
+                    raise ValueError('constant_velocity requires linear interpolation')
+                speed = generator.get('speed_rad_s')
+                if not _number(speed) or speed == 0 or abs(speed) > 120 * 2.0 * math.pi:
+                    raise ValueError('constant_velocity speed_rad_s must be finite, nonzero and at most 120 turns/s')
+                start_angle = generator.get('offset', 0.0)
+                if not _number(start_angle):
+                    raise ValueError('constant_velocity offset must be a finite start angle')
+                turns = float(speed) * float(duration) / (2.0 * math.pi)
+                if loop:
+                    whole_turns = round(turns)
+                    if whole_turns == 0 or abs(turns - whole_turns) > 1e-6:
+                        raise ValueError('looped constant_velocity must complete an integer number of full turns')
+                    # Canonicalize the endpoint to exact closure while preserving
+                    # the authored cycle rate within the accepted tolerance.
+                    speed = whole_turns * 2.0 * math.pi / float(duration)
+                required_samples = max(3, int(math.ceil(abs(float(speed)) * duration / (math.pi / 2.0))) + 1)
+                if required_samples > 1024:
+                    raise ValueError('constant_velocity exceeds the 1024-key sampling budget')
+                samples = generator.get('samples', required_samples)
+                if (isinstance(samples, bool) or not isinstance(samples, int) or
+                        not required_samples <= samples <= 1024):
+                    raise ValueError('constant_velocity samples are below angular sampling bound or exceed 1024')
+                keys = [[float(duration) * index / (samples - 1),
+                         float(start_angle) + float(speed) * float(duration) * index / (samples - 1)]
+                        for index in range(samples)]
+                if loop:
+                    keys[-1][1] = float(start_angle) + whole_turns * 2.0 * math.pi
+                output.append({'target': track.get('target'), 'type': kind,
+                               'interpolation': 'linear',
+                               'priority': track.get('priority', 0),
+                               'blend': track.get('blend', 'override'), 'keys': keys})
+                continue
             amplitude = generator.get('amplitude')
             vector = kind == 'root_translation'
             if vector:
