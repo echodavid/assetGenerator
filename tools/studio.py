@@ -1646,12 +1646,17 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
             raise ValueError('Quaternion de attachment no puede ser cero: ' + identifier)
     joint_ids = set()
     motor_animation_nodes = set()
+    joint_part_pairs = set()
     for joint in roblox_joints:
         if joint['id'] in joint_ids:
             raise ValueError('roblox_joints contiene ids duplicados: ' + joint['id'])
         joint_ids.add(joint['id'])
         if joint['part0'] == joint['part1']:
             raise ValueError('roblox_joints requiere dos partes distintas: ' + joint['id'])
+        part_pair = frozenset((joint['part0'], joint['part1']))
+        if part_pair in joint_part_pairs:
+            raise ValueError('roblox_joints conecta el mismo par de partes más de una vez: ' + joint['id'])
+        joint_part_pairs.add(part_pair)
         animation_node = joint.get('animation_node')
         if animation_node is not None and (
                 not isinstance(animation_node, str) or not animation_node.strip()):

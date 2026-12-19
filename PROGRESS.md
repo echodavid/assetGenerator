@@ -1458,3 +1458,11 @@
 - `collapse-pavilion` pasa calidad: 12 paneles cinemáticos, tres techos de release físico y 16 clips declarados en el paquete.
 - Estado CLI final de puerta, bípedo, pabellón y medusa: build/validate/render/export `current`; las cuatro revisiones visuales refieren renders actuales. Se generaron MP4/GIF de poses discretas a 4 fps y hojas PNG por caso; son evidencia Blender, no reproducción continua ni Roblox.
 - Luna no mostró instancias conectadas de Roblox Studio (`list_roblox_studios` devolvió lista vacía). Importación, playback, replicación, física real, Reset y cleanup siguen pendientes; no se declaran aprobados. Ver checklist único en `projects/motion-reference/STUDIO_VALIDATION.md`.
+
+
+## V4 — fix de jerarquía del bípedo y regeneración Luna (18 dic 2026)
+
+- Añadí un guard genérico en metadata/export para rechazar múltiples joints conectando el mismo par de partes, incluso si `part0`/`part1` vienen invertidos. Una regresión focal confirma el rechazo.
+- Corregí `gait-biped`: pelvis física soldada al torso, cadena de piernas articulada desde pelvis y eliminados los welds duplicados que inmovilizaban los brazos frente a sus Motor6D. Blender 5.2.2 `quality` pasó build/validate/render/export para puerta, bípedo y pabellón; la medusa también se reconstruyó y pasó los cuatro gates (mantiene seis warnings de superficies sin clasificar).
+- Inspeccioné las hojas/contact sheets actuales y renové la revisión visual del bípedo y medusa. Regeneré PNG/GIF/MP4 muestreado del bípedo para los seis clips.
+- La regeneración verifica Blender y el export del paquete, no el playback en Roblox Studio. No hay instancia Studio conectada en esta sesión; import, clips, root-yaw, física y cleanup siguen pendientes del smoke checklist. V4 permanece en curso.

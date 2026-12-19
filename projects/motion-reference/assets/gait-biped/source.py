@@ -26,6 +26,8 @@ def box(name, location, dimensions, parent):
 
 
 torso = box('torso', (0, 0, 4.35), (1.55, .8, 1.7), root)
+pelvis = box('pelvis', (0, 0, 3.36), (1.0, .72, .42), root)
+parent_keep_world(pelvis, torso)
 head = box('head', (0, 0, 5.6), (.82, .72, .8), root)
 neck = bpy.data.objects.new('neck', None)
 bpy.context.collection.objects.link(neck)
@@ -41,7 +43,7 @@ for side, label in ((-1, 'left'), (1, 'right')):
            (side*.43*scale, -.16*scale, 2.35*scale),
            (side*.43*scale, 0, .33*scale)]
     chain, joints, segments = rigid_chain(label + '_leg', pts, radius=.23*scale, vertices=12)
-    parent_keep_world(chain, root)
+    parent_keep_world(chain, pelvis)
     base_pole = (side*.43, -2.0, 1.8)
     limbs.append({'role': label, 'joints': [j.name for j in joints],
                   'segments': [s.name for s in segments], 'phase': 0 if side < 0 else .5,

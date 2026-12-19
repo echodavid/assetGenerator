@@ -507,6 +507,24 @@ class MetadataTest(unittest.TestCase):
                 with self.subTest(data=data), self.assertRaises(ValueError):
                     studio.check_metadata(asset)
 
+    def test_roblox_joints_reject_duplicate_part_pairs(self):
+        with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
+            asset = Path(temp) / 'project' / 'assets' / 'rig'
+            asset.mkdir(parents=True)
+            target = asset / 'asset.json'
+            metadata = self.apply_current_profile({
+                'id': 'rig', 'project': 'project', 'target': 'roblox',
+                'roblox_joints': [
+                    {'id': 'arm-weld', 'class': 'WeldConstraint',
+                     'part0': 'torso', 'part1': 'arm'},
+                    {'id': 'arm-motor', 'class': 'WeldConstraint',
+                     'part0': 'arm', 'part1': 'torso'},
+                ],
+            })
+            target.write_text(json.dumps(metadata))
+            with self.assertRaisesRegex(ValueError, 'par de partes'):
+                studio.check_metadata(asset)
+
     def test_animation_check_rejects_invalid_frames_and_tolerances(self):
         with tempfile.TemporaryDirectory(dir=path.parents[1]) as temp:
             asset = Path(temp) / 'project/assets/thing'

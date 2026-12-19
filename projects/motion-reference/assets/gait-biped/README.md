@@ -1,6 +1,6 @@
 # Biped motion
 
-Parametric rigid biped demonstrating planted-foot IK gait and reusable FBX clips. `height_studs` scales body, pivots, stride, foot clearance, and root-motion delta from one `source.py`; retargeting keeps phase and proportions. Legs, shoulders, and neck expose Roblox `Motor6D` animation channels.
+Parametric rigid biped demonstrating planted-foot IK gait and reusable FBX clips. `height_studs` scales body, pivots, stride, foot clearance, and root-motion delta from one `source.py`; retargeting keeps phase and proportions. The pelvis is a distinct body part welded to the torso; the leg chains start at pelvis `Motor6D`s. Shoulders and neck expose additional animation channels. Arms are not double-connected by welds and motors.
 
 ## Clips
 
@@ -11,7 +11,7 @@ Parametric rigid biped demonstrating planted-foot IK gait and reusable FBX clips
 - `look-at`: 1.17 s one-shot that aims the neck joint toward a declared world-space target and holds the pose.
 - `turn`: 1.17 s root-yaw runtime clip that rotates the complete model 180° around its vertical pivot. Blender preview comes from `motion.json`; Studio playback uses `motion-runtime:Play("turn")`, while Animator remains responsible for the five skeletal FBX clips.
 
-The export contract supports optional per-clip `active_joints`; omitted values retain the legacy requirement that every declared Motor6D has verified transform bindings. `walk`, `run`, `idle` and `look` passed FBX inspection and round-trip in Blender 5.2.2, including 6- and 8-stud variants. `look-at` still needs regeneration/inspection. Root yaw now has a dedicated runtime route; Blender/Studio evidence for `turn` remains pending Luna.
+The export contract supports optional per-clip `active_joints`; omitted values retain the legacy requirement that every declared Motor6D has verified transform bindings. `walk`, `run`, `idle`, `look`, and `look-at` passed FBX inspection and round-trip in Blender 5.2.2; the complete six-clip package was regenerated at 6 studs. Root yaw uses a dedicated runtime route. The updated sheet and sampled GIF/MP4 cover all six clips, including `turn`.
 
 ## Regenerate
 
@@ -20,8 +20,8 @@ python3 tools/studio.py animate gait-biped --project motion-reference --spec pro
 python3 tools/studio.py quality gait-biped --project motion-reference --target roblox --force-target
 ```
 
-The verified 6- and 8-stud quality/export run covered the first four clips; the asset is restored to 6 studs. Existing evidence in [`evidence/`](evidence/) includes [`gait-retarget-comparison.png`](evidence/gait-retarget-comparison.png), pose sheets, and sampled GIF/MP4. These videos cycle sampled renders; they are not continuous Roblox playback and do not show the pending `look-at` or `turn` clips.
+The current 6-stud quality/export run covers all six clips. Existing evidence in [`evidence/`](evidence/) includes [`gait-retarget-comparison.png`](evidence/gait-retarget-comparison.png), pose sheets, and sampled GIF/MP4. These videos cycle sampled Blender renders; they are not continuous Roblox playback.
 
 ## Pending
 
-Regenerate and inspect `look-at`; regenerate the new root-yaw runtime package, then test it in Studio with `motion:Play("turn")` and `motion:Reset()`. Upload/play the five skeletal clips separately. Interaction and naturalistic human motion remain outside this fixture.
+Import the updated assembly and test all five skeletal clips plus `motion-runtime:Play("turn")` and `motion:Reset()` in Studio. Interaction and naturalistic human motion remain outside this fixture.

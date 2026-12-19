@@ -24,6 +24,14 @@
       "root_container": "biped_root"
     },
     {
+      "id": "pelvis",
+      "role": "body_part",
+      "parent": "torso",
+      "topology_validation": {
+        "surface_policy": "solid"
+      }
+    },
+    {
       "id": "head",
       "role": "body_part",
       "topology_validation": {
@@ -166,7 +174,7 @@
   "attachments": [
     {
       "id": "left_leg_joint_0_p0",
-      "node": "torso",
+      "node": "pelvis",
       "kind": "pivot",
       "blender_anchor": "left_leg_joint_0",
       "blender_frame": 1
@@ -194,7 +202,7 @@
     },
     {
       "id": "right_leg_joint_0_p0",
-      "node": "torso",
+      "node": "pelvis",
       "kind": "pivot",
       "blender_anchor": "right_leg_joint_0",
       "blender_frame": 1
@@ -219,70 +227,6 @@
       "kind": "pivot",
       "blender_anchor": "right_leg_joint_1",
       "blender_frame": 1
-    },
-    {
-      "id": "weld_left_arm_p0",
-      "node": "torso",
-      "kind": "pivot",
-      "position_studs": [
-        0,
-        0,
-        0
-      ],
-      "rotation_quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "id": "weld_left_arm_p1",
-      "node": "left_arm",
-      "kind": "pivot",
-      "position_studs": [
-        0,
-        0,
-        0
-      ],
-      "rotation_quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "id": "weld_right_arm_p0",
-      "node": "torso",
-      "kind": "pivot",
-      "position_studs": [
-        0,
-        0,
-        0
-      ],
-      "rotation_quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "id": "weld_right_arm_p1",
-      "node": "right_arm",
-      "kind": "pivot",
-      "position_studs": [
-        0,
-        0,
-        0
-      ],
-      "rotation_quaternion_xyzw": [
-        0,
-        0,
-        0,
-        1
-      ]
     },
     {
       "id": "left_shoulder_p0",
@@ -329,9 +273,15 @@
   ],
   "roblox_joints": [
     {
+      "id": "weld_pelvis",
+      "class": "WeldConstraint",
+      "part0": "torso",
+      "part1": "pelvis"
+    },
+    {
       "id": "motor_left_leg_joint_0",
       "class": "Motor6D",
-      "part0": "torso",
+      "part0": "pelvis",
       "part1": "left_leg_segment_0",
       "attachment0": "left_leg_joint_0_p0",
       "attachment1": "left_leg_joint_0_p1",
@@ -355,7 +305,7 @@
     {
       "id": "motor_right_leg_joint_0",
       "class": "Motor6D",
-      "part0": "torso",
+      "part0": "pelvis",
       "part1": "right_leg_segment_0",
       "attachment0": "right_leg_joint_0_p0",
       "attachment1": "right_leg_joint_0_p1",
@@ -375,18 +325,6 @@
       "class": "WeldConstraint",
       "part0": "right_leg_segment_1",
       "part1": "right_foot"
-    },
-    {
-      "id": "weld_left_arm",
-      "class": "WeldConstraint",
-      "part0": "torso",
-      "part1": "left_arm"
-    },
-    {
-      "id": "weld_right_arm",
-      "class": "WeldConstraint",
-      "part0": "torso",
-      "part1": "right_arm"
     },
     {
       "id": "motor_left_shoulder",

@@ -70,6 +70,7 @@ def generate_roblox_assembly(joints, output_path, root_part=None, colliders=None
             set(noncolliders).intersection(colliders)):
         raise ValueError('noncolliders debe contener nombres únicos y no solaparse con colliders')
     ids = set()
+    part_pairs = set()
     records = []
     owned_attachments = {}
     owned_attachment_frames = {}
@@ -86,6 +87,11 @@ def generate_roblox_assembly(joints, output_path, root_part=None, colliders=None
                 not isinstance(part1, str) or not part1 or part0 == part1):
             raise ValueError('roblox_joints requiere id único, clase válida y partes distintas')
         ids.add(identifier)
+        part_pair = frozenset((part0, part1))
+        if part_pair in part_pairs:
+            raise ValueError('Más de un joint conecta el mismo par de partes: {} ↔ {}'.format(
+                part0, part1))
+        part_pairs.add(part_pair)
         record = {'id': identifier, 'class': joint_class, 'part0': part0, 'part1': part1}
         if joint_class == 'Motor6D':
             attachment0, attachment1 = joint.get('attachment0'), joint.get('attachment1')
