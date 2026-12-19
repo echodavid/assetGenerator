@@ -3984,11 +3984,17 @@ elif command == 'export':
             if isinstance(record, dict) and isinstance(record.get('host_id'), str):
                 effect_ids.add(record['host_id'])
                 effect_kinds[record['host_id']] = 'neon'
+        joint_channels_by_id = {}
         for target, binding in mechanism.get('joints', {}).items():
             if (not isinstance(target, str) or not target or not isinstance(binding, dict) or
                     binding.get('id') not in motor_ids or binding.get('axis') not in ('x', 'y', 'z') or
                     binding.get('type') not in ('joint_angle', 'joint_displacement')):
                 raise ValueError('mechanism_motion contiene binding inválido: ' + str(target))
+            aliases = joint_channels_by_id.setdefault(
+                binding['id'], {'type': binding['type'], 'axes': set()})
+            if aliases['type'] != binding['type'] or binding['axis'] in aliases['axes']:
+                raise ValueError('Los aliases de un Motor6D deben usar tipo y ejes únicos: ' + binding['id'])
+            aliases['axes'].add(binding['axis'])
         root_bindings = mechanism.get('roots', {})
         if len(root_bindings) > 1:
             raise ValueError('mechanism_motion admite un solo binding root por Model')
