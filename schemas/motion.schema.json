@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:asset-generator:schema:motion:1",
   "title": "AssetGenerator MotionSpec v1",
-  "description": "Supported declarative subset for semantic joint tracks, effect state and events.",
+  "description": "Declarative semantic motion tracks for joints, root translation, effect state and events.",
   "type": "object",
   "required": ["version", "asset", "bindings", "clips"],
   "properties": {
@@ -38,7 +38,7 @@
       "type": "object", "required": ["target", "type", "keys"],
       "properties": {
         "target": {"type": "string", "minLength": 1},
-        "type": {"enum": ["joint_angle", "joint_displacement", "effect_state"]},
+        "type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "effect_state"]},
         "interpolation": {"enum": ["linear", "smooth", "step"]},
         "priority": {"type": "integer", "minimum": -1000, "maximum": 1000},
         "blend": {"const": "override"},
@@ -47,7 +47,7 @@
           "items": {
             "type": "array", "prefixItems": [
               {"type": "number", "minimum": 0},
-              {"type": ["number", "boolean"]}
+              {"type": ["number", "boolean", "array"], "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
             ], "minItems": 2, "maxItems": 2
           }
         }

@@ -3945,8 +3945,10 @@ elif command == 'export':
             stale_assembly_script.unlink()
     mechanism = metadata.get('mechanism_motion')
     if mechanism is not None:
-        if not isinstance(mechanism, dict) or not isinstance(mechanism.get('joints'), dict) or not isinstance(mechanism.get('clips'), dict):
-            raise ValueError('mechanism_motion requiere joints y clips como objetos')
+        if (not isinstance(mechanism, dict) or not isinstance(mechanism.get('joints'), dict) or
+                not isinstance(mechanism.get('roots', {}), dict) or
+                not isinstance(mechanism.get('clips'), dict)):
+            raise ValueError('mechanism_motion requiere joints, roots y clips como objetos')
         motor_ids = {item['id'] for item in assembly_specs if item['class'] == 'Motor6D'}
         effects_payload = json.loads((output / 'roblox-effects.json').read_text())
         effect_ids = {record['id'] for record in effects_payload.get('effects', []) if isinstance(record, dict)}
@@ -3961,13 +3963,20 @@ elif command == 'export':
                     binding.get('id') not in motor_ids or binding.get('axis') not in ('x', 'y', 'z') or
                     binding.get('type') not in ('joint_angle', 'joint_displacement')):
                 raise ValueError('mechanism_motion contiene binding inválido: ' + str(target))
+        root_bindings = mechanism.get('roots', {})
+        if len(root_bindings) > 1:
+            raise ValueError('mechanism_motion admite un solo binding root por Model')
+        for target, binding in root_bindings.items():
+            if (not isinstance(target, str) or not target or not isinstance(binding, dict) or
+                    binding.get('id') != root_part or root_part is None):
+                raise ValueError('mechanism_motion contiene binding root inválido: ' + str(target))
         for target, binding in mechanism.get('effects', {}).items():
             if (not isinstance(target, str) or not target or not isinstance(binding, dict) or
                     binding.get('id') not in effect_ids or
                     binding.get('kind') not in ('light', 'neon', 'particles', 'beam', 'trail') or
                     effect_kinds.get(binding.get('id')) != binding.get('kind')):
                 raise ValueError('mechanism_motion contiene binding de efecto inválido: ' + str(target))
-        if not (mechanism.get('joints') or mechanism.get('effects')) or not mechanism.get('clips'):
+        if not (mechanism.get('joints') or mechanism.get('roots') or mechanism.get('effects')) or not mechanism.get('clips'):
             raise ValueError('mechanism_motion requiere bindings y clips no vacíos')
         for clip_name, clip in mechanism['clips'].items():
             if (not isinstance(clip_name, str) or not clip_name or not isinstance(clip, dict) or
@@ -3976,10 +3985,14 @@ elif command == 'export':
                     not math.isfinite(clip['duration_s']) or clip['duration_s'] <= 0 or
                     ('loop' in clip and not isinstance(clip['loop'], bool)) or
                     not isinstance(clip.get('targets'), dict) or
+                    not isinstance(clip.get('roots', {}), dict) or
                     not isinstance(clip.get('effects', {}), dict) or
                     not isinstance(clip.get('events', []), list) or
-                    not (clip.get('targets') or clip.get('effects') or clip.get('events'))):
+                    not (clip.get('targets') or clip.get('roots') or clip.get('effects') or clip.get('events')) or
+                    clip.get('root_motion', 'none') not in ('none', 'runtime')):
                 raise ValueError('mechanism_motion contiene clip inválido: ' + str(clip_name))
+            if bool(clip.get('roots')) != (clip.get('root_motion', 'none') == 'runtime'):
+                raise ValueError('root_motion runtime requiere tracks roots y viceversa: ' + str(clip_name))
             for target, value in clip['targets'].items():
                 if clip.get('loop', False):
                     keys = value.get('keys') if isinstance(value, dict) else None
@@ -4001,6 +4014,28 @@ elif command == 'export':
                         not isinstance(value, (int, float)) or not math.isfinite(value))
                 if target not in mechanism['joints'] or invalid_value:
                     raise ValueError('mechanism_motion contiene target inválido: ' + str(target))
+            for target, value in clip.get('roots', {}).items():
+                keys = value.get('keys') if isinstance(value, dict) else None
+                invalid_value = (target not in root_bindings or not isinstance(value, dict) or
+                    set(value) != {'keys', 'interpolation'} or
+                    value.get('interpolation') not in ('linear', 'smooth') or
+                    not isinstance(keys, list) or len(keys) < 2 or
+                    any(not isinstance(key, (list, tuple)) or len(key) != 2 or
+                        isinstance(key[0], bool) or not isinstance(key[0], (int, float)) or
+                        not math.isfinite(key[0]) or not isinstance(key[1], (list, tuple)) or
+                        len(key[1]) != 3 or any(isinstance(component, bool) or
+                            not isinstance(component, (int, float)) or not math.isfinite(component)
+                            for component in key[1]) for key in keys) or
+                    (isinstance(keys, list) and len(keys) >= 2 and (
+                        keys[0][0] != 0 or keys[-1][0] != clip['duration_s'] or
+                        any(right[0] <= left[0] or right[0] > clip['duration_s']
+                            for left, right in zip(keys, keys[1:])))))
+                if invalid_value:
+                    raise ValueError('mechanism_motion contiene root track inválido: ' + str(target))
+                if clip.get('loop', False) and (
+                        len(keys) < 3 or any(abs(first - last) > 1e-6
+                            for first, last in zip(keys[0][1], keys[-1][1]))):
+                    raise ValueError('root loop debe cerrar en la pose inicial: ' + str(target))
             for target, change in clip.get('effects', {}).items():
                 if clip.get('loop', False):
                     keys = change.get('keys') if isinstance(change, dict) else None

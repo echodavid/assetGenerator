@@ -14,7 +14,7 @@ def _number(value):
 def compile_motion(spec):
     """Validate and normalize a motion document without mutating its input.
 
-    Supported tracks are scalar mechanism channels and discrete effect states.
+    Supported tracks are scalar joint channels, root translation, and discrete effects.
     Overlapping writes require distinct priorities and explicit override mode.
     Unsupported track kinds fail explicitly rather than pretending to export.
     """
@@ -53,7 +53,7 @@ def compile_motion(spec):
             target, kind = track.get('target'), track.get('type')
             if target not in bindings:
                 raise ValueError('unbound target: ' + str(target))
-            if kind not in ('joint_angle', 'joint_displacement', 'effect_state'):
+            if kind not in ('joint_angle', 'joint_displacement', 'root_translation', 'effect_state'):
                 raise ValueError('unsupported track type: ' + str(kind))
             interpolation = track.get('interpolation', 'step' if kind == 'effect_state' else 'smooth')
             if interpolation not in ('linear', 'smooth', 'step') or (kind == 'effect_state' and interpolation != 'step'):
@@ -71,7 +71,13 @@ def compile_motion(spec):
                 t, value = key
                 if not _number(t) or not 0 <= t <= duration or (clean_keys and t <= clean_keys[-1][0]):
                     raise ValueError('key times must increase within the clip')
-                if (kind == 'effect_state' and not isinstance(value, bool)) or (kind != 'effect_state' and not _number(value)):
+                if kind == 'root_translation':
+                    if (not isinstance(value, (list, tuple)) or len(value) != 3 or
+                            any(not _number(component) for component in value)):
+                        raise ValueError('root_translation keys require three finite numbers')
+                    value = tuple(float(component) for component in value)
+                elif ((kind == 'effect_state' and not isinstance(value, bool)) or
+                      (kind != 'effect_state' and not _number(value))):
                     raise ValueError('invalid key value')
                 clean_keys.append((float(t), value))
             channel = (target, kind)
@@ -119,6 +125,11 @@ def evaluate_clip(compiled, clip_id, time_s):
             if t < right_t:
                 if track['interpolation'] == 'step':
                     value = left_v
+                elif track['type'] == 'root_translation':
+                    alpha = max(0.0, (t - left_t) / (right_t - left_t))
+                    if track['interpolation'] == 'smooth':
+                        alpha = alpha * alpha * (3 - 2 * alpha)
+                    value = tuple(a + (b - a) * alpha for a, b in zip(left_v, right_v))
                 else:
                     alpha = max(0.0, (t - left_t) / (right_t - left_t))
                     if track['interpolation'] == 'smooth':
@@ -147,11 +158,11 @@ def events_between(compiled, clip_id, start_s, end_s):
 
 
 def compile_mechanism(spec, axes):
-    """Compile supported two-key transitions to the Motor6D runtime contract.
+    """Compile scalar joints, root translation, and effects for local Roblox playback.
 
-    This backend starts each transition from its current value. It therefore
-    accepts a smooth two-key transition only; richer timelines must not be
-    silently reduced to their final key. Angles are radians and distances studs.
+    One-shot joint transitions start from the current value. Root paths and loop
+    tracks retain their full declared key curves. Angles are radians, distances
+    and root offsets are studs.
     """
     compiled = compile_motion(spec)
     if not isinstance(axes, dict) or set(axes) - set(compiled['bindings']):
@@ -160,7 +171,7 @@ def compile_mechanism(spec, axes):
     if (not isinstance(effect_kinds, dict) or set(effect_kinds) - set(compiled['bindings']) or
             any(kind not in ('light', 'neon', 'particles', 'beam', 'trail') for kind in effect_kinds.values())):
         raise ValueError('effect_kinds must map declared bindings to a supported Roblox effect kind')
-    result = {'joints': {}, 'effects': {}, 'clips': {}}
+    result = {'joints': {}, 'roots': {}, 'effects': {}, 'clips': {}}
     for target, identifier in compiled['bindings'].items():
         kinds = {track['type'] for clip in compiled['clips'].values() for track in clip['tracks']
                  if track['target'] == target}
@@ -171,7 +182,11 @@ def compile_mechanism(spec, axes):
             kinds.add('effect_state')
         if not kinds:
             raise ValueError('binding has no tracks: ' + target)
-        if kinds.issubset({'joint_angle', 'joint_displacement'}):
+        if kinds == {'root_translation'}:
+            if target in axes:
+                raise ValueError('root translation bindings do not use a scalar axis: ' + target)
+            result['roots'][target] = {'id': identifier}
+        elif kinds.issubset({'joint_angle', 'joint_displacement'}):
             axis = axes.get(target)
             if axis not in ('x', 'y', 'z') or len(kinds) != 1:
                 raise ValueError('joint binding requires one consistent type and axis: ' + target)
@@ -184,13 +199,22 @@ def compile_mechanism(spec, axes):
         else:
             raise ValueError('mixed or unsupported target channel: ' + target)
     for name, clip in compiled['clips'].items():
-        if clip['root_motion'] != 'none':
-            raise ValueError('mechanism backend does not support root motion')
-        targets, effects = {}, {}
+        targets, roots, effects = {}, {}, {}
         for track in clip['tracks']:
             target, kind, keys = track['target'], track['type'], track['keys']
-            if target in targets or target in effects:
+            if target in targets or target in roots or target in effects:
                 raise ValueError('runtime permits one track per target in a clip')
+            if kind == 'root_translation':
+                if (target not in result['roots'] or track['priority'] != 0 or
+                        track['interpolation'] not in ('linear', 'smooth') or
+                        len(keys) < 2 or keys[0][0] != 0 or
+                        keys[-1][0] != clip['duration_s']):
+                    raise ValueError('root translation requires a full-duration vector track: ' + target)
+                if clip['loop'] and (len(keys) < 3 or any(
+                        abs(first - last) > 1e-6 for first, last in zip(keys[0][1], keys[-1][1]))):
+                    raise ValueError('loop root translation must close continuously: ' + target)
+                roots[target] = {'keys': keys, 'interpolation': track['interpolation']}
+                continue
             if kind == 'effect_state':
                 if clip['loop']:
                     if (track['interpolation'] != 'step' or track['priority'] != 0 or
@@ -233,13 +257,20 @@ def compile_mechanism(spec, axes):
             else:
                 raise ValueError('runtime event backend supports effect_state and state events only')
             event_ids.add(event['id'])
-        if not targets and not effects and not clip['events']:
+        if clip['root_motion'] == 'runtime' and not roots:
+            raise ValueError('root_motion runtime requires a root_translation track: ' + name)
+        if roots and clip['root_motion'] != 'runtime':
+            raise ValueError('root_translation tracks require root_motion runtime: ' + name)
+        if clip['root_motion'] not in ('none', 'runtime'):
+            raise ValueError('mechanism backend supports only none or runtime root motion: ' + name)
+        if not targets and not roots and not effects and not clip['events']:
             raise ValueError('mechanism clip has no runtime tracks: ' + name)
         final_state = next((event['value'] for event in reversed(clip['events'])
                             if event['type'] == 'state' and
                             event['time_s'] == clip['duration_s']), name)
         result['clips'][name] = {'duration_s': clip['duration_s'], 'loop': clip['loop'],
-                                 'targets': targets,
+                                 'root_motion': clip['root_motion'],
+                                 'targets': targets, 'roots': roots,
                                  'effects': effects, 'events': clip['events'], 'state': final_state}
     return result
 

@@ -46,8 +46,11 @@ function Runtime.bind(model, config, options)
     options = options or {}
     assert(type(options) == "table", "options must be a table")
     assert(type(config) == "table" and type(config.joints) == "table" and
-        type(config.effects) == "table" and type(config.clips) == "table", "config requires joints, effects and clips")
-    local joints, initial, values, effects, effectInitial, effectRequested = {}, {}, {}, {}, {}, {}
+        type(config.effects) == "table" and type(config.clips) == "table" and
+        (config.roots == nil or type(config.roots) == "table"),
+        "config requires joints, effects, clips and optional roots")
+    local joints, initial, values, roots, rootPart, rootInitial = {}, {}, {}, {}, nil, nil
+    local effects, effectInitial, effectRequested = {}, {}, {}
     for target, spec in pairs(config.joints) do
         assert(type(target) == "string" and type(spec) == "table" and
             type(spec.id) == "string" and (spec.axis == "x" or spec.axis == "y" or spec.axis == "z") and
@@ -64,6 +67,19 @@ function Runtime.bind(model, config, options)
         assert(not owners[found], "joint already controlled: " .. spec.id)
         for _, joint in pairs(joints) do assert(joint ~= found, "duplicate joint binding") end
         joints[target], initial[target], values[target] = found, found.Transform, 0
+    end
+    for target, spec in pairs(config.roots or {}) do
+        assert(type(target) == "string" and type(spec) == "table" and type(spec.id) == "string",
+            "invalid root binding")
+        assert(not rootPart, "runtime supports one model root binding")
+        rootPart = model.PrimaryPart
+        assert(rootPart and rootPart:IsA("BasePart") and rootPart.Name == spec.id and
+            rootPart:IsDescendantOf(model), "root binding must match the model PrimaryPart")
+        roots[target] = rootPart
+    end
+    if rootPart then
+        assert(not owners[model], "model root already controlled")
+        rootInitial = model:GetPivot()
     end
     local masterEnabled = options.masterEnabled ~= false and
         model:GetAttribute("AssetGeneratorMasterEnabled") ~= false
@@ -103,6 +119,7 @@ function Runtime.bind(model, config, options)
     end
     -- Resolve and validate every binding before claiming any instance or
     -- changing a property. A failed bind must leave the model reusable.
+    if rootPart then owners[model] = true end
     for _, joint in pairs(joints) do owners[joint] = true end
     for target, effect in pairs(effects) do
         owners[effect] = true
@@ -123,6 +140,11 @@ function Runtime.bind(model, config, options)
         local delta = spec.type == "joint_angle" and CFrame.Angles(x, y, z) or CFrame.new(x, y, z)
         joint.Transform = initial[target] * delta
         values[target] = value
+    end
+    local rootOffset = Vector3.zero
+    local function applyRoot(base, value)
+        rootOffset = Vector3.new(value[1], value[2], value[3])
+        model:PivotTo(base * CFrame.new(value[1], value[2], value[3]))
     end
     local function stop()
         active = nil
@@ -176,7 +198,8 @@ function Runtime.bind(model, config, options)
         assert(not destroyed, "controller destroyed")
         local clip = config.clips[name]
         assert(type(clip) == "table" and finite(clip.duration_s) and clip.duration_s > 0 and
-            type(clip.targets) == "table", "invalid clip")
+            type(clip.targets) == "table" and
+            (clip.roots == nil or type(clip.roots) == "table"), "invalid clip")
         options = options or {}
         assert(type(options) == "table", "options must be a table")
         local speed = options.speed or 1
@@ -210,6 +233,35 @@ function Runtime.bind(model, config, options)
                 starts[target], ends[target] = values[target], value
             end
         end
+        local rootTracks, rootBase = {}, nil
+        for target, track in pairs(clip.roots or {}) do
+            assert(roots[target] and type(track) == "table" and type(track.keys) == "table" and
+                #track.keys >= 2 and (track.interpolation == "linear" or track.interpolation == "smooth"),
+                "invalid root translation target")
+            local previousTime = -1
+            for _, key in ipairs(track.keys) do
+                assert(type(key) == "table" and #key == 2 and finite(key[1]) and
+                    type(key[2]) == "table" and #key[2] == 3 and key[1] > previousTime and
+                    key[1] <= clip.duration_s and finite(key[2][1]) and finite(key[2][2]) and
+                    finite(key[2][3]), "invalid root translation keys")
+                previousTime = key[1]
+            end
+            assert(track.keys[1][1] == 0 and track.keys[#track.keys][1] == clip.duration_s,
+                "root translation keys must span the clip")
+            if clip.loop then
+                assert(#track.keys >= 3 and
+                    math.abs(track.keys[1][2][1] - track.keys[#track.keys][2][1]) <= 1e-6 and
+                    math.abs(track.keys[1][2][2] - track.keys[#track.keys][2][2]) <= 1e-6 and
+                    math.abs(track.keys[1][2][3] - track.keys[#track.keys][2][3]) <= 1e-6,
+                    "loop root translation must close continuously")
+            end
+            rootTracks[target] = track
+        end
+        local hasRootTracks = next(rootTracks) ~= nil
+        assert(hasRootTracks == (clip.root_motion == "runtime"),
+            "runtime root_motion requires root tracks and vice versa")
+        assert(not (hasRootTracks and next(rootTracks, next(rootTracks)) ~= nil),
+            "runtime supports one root translation track per clip")
         local effectEnds, effectStarts = {}, {}
         for target, change in pairs(clip.effects or {}) do
             assert(effects[target], "invalid effect target")
@@ -234,12 +286,17 @@ function Runtime.bind(model, config, options)
             end
         end
         stop()
+        if hasRootTracks then
+            rootBase = model:GetPivot() * CFrame.new(-rootOffset)
+            rootOffset = Vector3.zero
+        end
         eventFired = {}
         state = nil
         if clip.loop then
             for target, initialValue in pairs(starts) do apply(target, initialValue) end
         end
         for target, initialValue in pairs(effectStarts) do setEffect(target, initialValue) end
+        for target, track in pairs(rootTracks) do applyRoot(rootBase, track.keys[1][2]) end
         local elapsed, previousElapsed = 0, 0
         active = name
         connection = RunService.Heartbeat:Connect(function(dt)
@@ -278,6 +335,24 @@ function Runtime.bind(model, config, options)
                 else
                     apply(target, starts[target] + (finish - starts[target]) * eased)
                 end
+            end
+            for target, track in pairs(rootTracks) do
+                local keys = track.keys
+                local value = keys[#keys][2]
+                for keyIndex = 2, #keys do
+                    local left, right = keys[keyIndex - 1], keys[keyIndex]
+                    if localElapsed <= right[1] then
+                        local alpha = math.max(0, (localElapsed - left[1]) / (right[1] - left[1]))
+                        if track.interpolation == "smooth" then alpha = alpha * alpha * (3 - 2 * alpha) end
+                        value = {
+                            left[2][1] + (right[2][1] - left[2][1]) * alpha,
+                            left[2][2] + (right[2][2] - left[2][2]) * alpha,
+                            left[2][3] + (right[2][3] - left[2][3]) * alpha,
+                        }
+                        break
+                    end
+                end
+                applyRoot(rootBase, value)
             end
             if clip.loop then
                 for target, track in pairs(clip.effects or {}) do
@@ -319,6 +394,7 @@ function Runtime.bind(model, config, options)
     function controller:Reset()
         assert(not destroyed, "controller destroyed")
         stop()
+        if rootInitial then model:PivotTo(rootInitial); rootOffset = Vector3.zero end
         for target in pairs(joints) do apply(target, 0) end
         for target, initialValue in pairs(effectInitial) do
             local effect = effects[target]
@@ -356,6 +432,11 @@ function Runtime.bind(model, config, options)
                 effect.Transparency = original.transparency
             end
             owners[effect] = nil
+        end
+        if rootPart then
+            model:PivotTo(rootInitial)
+            rootOffset = Vector3.zero
+            owners[model] = nil
         end
         destroyed = true
     end
