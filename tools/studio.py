@@ -4140,6 +4140,12 @@ def main():
                      if joint.get('class') == 'Motor6D'}
         if any(binding['id'] not in joint_ids for binding in mechanism['joints'].values()):
             raise ValueError('MotionSpec refiere Motor6D no declarado en asset.json')
+        if mechanism['roots']:
+            root_ids = [part.get('id') for part in metadata.get('parts', [])
+                        if isinstance(part, dict) and part.get('role') == 'root']
+            if (len(root_ids) != 1 or
+                    any(binding['id'] != root_ids[0] for binding in mechanism['roots'].values())):
+                raise ValueError('MotionSpec root debe enlazar el único parts[].role=root de asset.json')
         metadata['mechanism_motion'] = mechanism
         previous_preview = metadata.get('motion_preview', {})
         previous_generated = {clip.get('id') for clip in previous_preview.get('clips', [])
