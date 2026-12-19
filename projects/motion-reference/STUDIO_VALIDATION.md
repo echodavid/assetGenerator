@@ -9,6 +9,17 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 3. Ejecuta las comprobaciones por asset y guarda captura/log; marca cada resultado `pass`, `fail` o `not_run`.
 4. En el manifiesto, `preview_export_status` y `fbx_round_trip_status` solo describen el artefacto/export Blender; solo cambia `studio_playback_status` tras importar y reproducir esa ruta concreta en Studio. Un FBX de preview nunca cuenta por sí solo como playback Luau o Animator verificado. Registra `studio_version`, `place_version`, fecha ISO 8601, `studio_notes` por clip y las rutas de capturas/video relativas a la raíz del proyecto en `studio_evidence_files`. Cada clip `pass` o `fail` requiere evidencia propia. El estado agregado `pass` exige todos los clips aprobados; `partial` requiere mezcla de clips ejecutados y pendientes; `fail` requiere al menos un clip fallido. Al marcar el agregado distinto de `pending`, completa la versión, lugar, fecha y evidencia global.
 
+Antes de importar, regenera y confirma `status` para cada ejemplo. En el estado actual, la última lectura de CLI devolvió build/validate/render/export `stale` para los tres. Repite `quality` hasta que las operaciones requeridas estén `current`; los exports anteriores no contienen los últimos cambios de runtime:
+
+```bash
+python3 tools/studio.py quality industrial-door --project motion-reference --target roblox --force-target
+python3 tools/studio.py quality gait-biped --project motion-reference --target roblox --force-target
+python3 tools/studio.py quality collapse-pavilion --project motion-reference --target roblox --force-target
+python3 tools/studio.py status industrial-door --project motion-reference
+python3 tools/studio.py status gait-biped --project motion-reference
+python3 tools/studio.py status collapse-pavilion --project motion-reference
+```
+
 ## Puerta industrial
 
 - Antes de importar, sincroniza preview y paquete Roblox con el árbol actual:

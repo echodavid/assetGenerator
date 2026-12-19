@@ -6,6 +6,8 @@ Vista comparativa de las seis muestras visuales disponibles: [`evidence/motion-c
 
 Procedimiento único para la siguiente sesión de Studio/Luna: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). Ninguna ejecución Roblox se declara aprobada todavía.
 
+**Estado de artefactos (18 dic 2026):** la CLI reporta build, validate, render y export como `stale` para `industrial-door`, `gait-biped` y `collapse-pavilion`. Los cambios recientes al pipeline/runtime no están en sus paquetes exportados; vuelve a ejecutar los comandos de regeneración indicados abajo antes de abrir/importar cualquier export.
+
 ## Puerta
 
 ```bash
