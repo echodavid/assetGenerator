@@ -2012,10 +2012,10 @@ def execute_operation(directory, operation):
                                     if isinstance(clip, dict)}
                 preview_clips_by_id = {clip.get('id'): clip for clip in metadata.get('motion_preview', {}).get('clips', [])
                                        if isinstance(clip, dict)}
-                fbx_files_by_name = {record.get('name'): record.get('file')
-                                     for record in manifest.get('animations', [])
-                                     if record.get('format') == 'fbx'}
-                if any(name in preview_clip_ids and name not in fbx_files_by_name
+                fbx_records_by_name = {record.get('name'): record
+                                       for record in manifest.get('animations', [])
+                                       if record.get('format') == 'fbx'}
+                if any(name in preview_clip_ids and name not in fbx_records_by_name
                        for name in runtime_config['clips']):
                     raise RuntimeError('Un clip MotionSpec con preview no tiene FBX en el handoff')
                 expected_motion_record = {
@@ -2043,8 +2043,14 @@ def execute_operation(directory, operation):
                             'axis': track.get('axis')}
                             for track in preview_clips_by_id[name].get('tracks', [])]
                             if name in preview_clip_ids else []),
-                        'preview_file': (fbx_files_by_name.get(name)
-                                         if name in preview_clip_ids else None)}
+                        'preview_file': (fbx_records_by_name[name]['file']
+                                         if name in preview_clip_ids and name in fbx_records_by_name else None),
+                        'preview_export_status': ('generated' if name in preview_clip_ids and
+                                                  name in fbx_records_by_name else 'not_requested'),
+                        'fbx_round_trip_status': (
+                            fbx_records_by_name[name].get('round_trip_status', 'not_checked')
+                            if name in preview_clip_ids and name in fbx_records_by_name else 'not_present'),
+                        'studio_playback_status': 'pending_studio_verification'}
                         for name, clip in runtime_config['clips'].items()],
                     'status': 'generated_pending_studio_verification'}
                 if mechanism_record != expected_motion_record:

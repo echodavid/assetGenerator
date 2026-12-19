@@ -1425,7 +1425,10 @@
                   "additionalProperties": false
                 }
               },
-              "preview_file": {"type": ["string", "null"]}
+              "preview_file": {"type": ["string", "null"]},
+              "preview_export_status": {"enum": ["generated", "not_requested"]},
+              "fbx_round_trip_status": {"enum": ["pass", "partial", "not_checked", "not_present"]},
+              "studio_playback_status": {"const": "pending_studio_verification"}
             },
             "additionalProperties": false
           }

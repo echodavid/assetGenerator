@@ -4715,8 +4715,8 @@ elif command == 'export':
                             if isinstance(clip, dict)}
         preview_clips_by_id = {clip.get('id'): clip for clip in metadata.get('motion_preview', {}).get('clips', [])
                                if isinstance(clip, dict)}
-        fbx_files_by_name = {record['name']: record['file'] for record in animation_records
-                             if record.get('format') == 'fbx'}
+        fbx_records_by_name = {record['name']: record for record in animation_records
+                               if record.get('format') == 'fbx'}
         mechanism_motion_manifest = {
             'module': 'motion-runtime.luau',
             'configuration': 'motion-runtime.json',
@@ -4747,8 +4747,14 @@ elif command == 'export':
                     'axis': track.get('axis')}
                     for track in preview_clips_by_id[name].get('tracks', [])]
                     if name in preview_clip_ids else []),
-                'preview_file': (fbx_files_by_name.get(name)
-                                 if name in preview_clip_ids else None)}
+                'preview_file': (fbx_records_by_name[name]['file']
+                                 if name in preview_clip_ids and name in fbx_records_by_name else None),
+                'preview_export_status': ('generated' if name in preview_clip_ids and
+                                          name in fbx_records_by_name else 'not_requested'),
+                'fbx_round_trip_status': (fbx_records_by_name[name].get('round_trip_status', 'not_checked')
+                                          if name in preview_clip_ids and name in fbx_records_by_name
+                                          else 'not_present'),
+                'studio_playback_status': 'pending_studio_verification'}
                 for name, clip in mechanism['clips'].items()],
             'status': 'generated_pending_studio_verification'}
     import_manifest = {
