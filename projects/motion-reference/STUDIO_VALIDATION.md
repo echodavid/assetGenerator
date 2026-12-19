@@ -5,7 +5,7 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 ## Orden común
 
 1. Importa el modelo usando `roblox-import-manifest.json` y conserva nombres/atributos `AssetGeneratorJointId`, `AssetGeneratorEffectId` y `AssetGeneratorHostId`. Añade los `.luau` como ModuleScripts conservando sus nombres.
-2. Reproduce los controladores desde el servidor cuando cambien estado, joints o colisiones de gameplay. Comprueba que el runtime y `Animator` no escriban el mismo joint.
+2. Reproduce los controladores desde el servidor cuando cambien estado, joints o colisiones de gameplay. `Motor6D.Transform` no replica: para mecanismos mecánicos server-driven usa `jointWriteMode = "replicated_c0"`; reserva `transform` para ejecución local o controlada por Animator. El modo C0 rechaza modelos que contengan `Animator` para evitar dos escritores.
 3. Ejecuta las comprobaciones por asset y guarda captura/log; marca cada resultado `pass`, `fail` o `not_run`.
 4. En el manifiesto, `preview_export_status` y `fbx_round_trip_status` solo describen el artefacto/export Blender; solo cambia `studio_playback_status` tras importar y reproducir esa ruta concreta en Studio. Un FBX de preview nunca cuenta por sí solo como playback Luau o Animator verificado. Registra `studio_version`, `place_version`, fecha ISO 8601, `studio_notes` por clip y las rutas de capturas/video relativas a la raíz del proyecto en `studio_evidence_files`. Cada clip `pass` o `fail` requiere evidencia propia. El estado agregado `pass` exige todos los clips aprobados; `partial` requiere mezcla de clips ejecutados y pendientes; `fail` requiere al menos un clip fallido. Al marcar el agregado distinto de `pending`, completa la versión, lugar, fecha y evidencia global.
 
@@ -29,7 +29,7 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
   require(package["roblox-assembly"]).apply(model)
   require(package["roblox-effects"]).apply(model)
   local config = require(package["motion-runtime-config"])
-  local motion = require(package["motion-runtime"]).bind(model, config)
+  local motion = require(package["motion-runtime"]).bind(model, config, {jointWriteMode = "replicated_c0"})
   motion:Play("open")
   ```
 
@@ -41,12 +41,13 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 - Con la hoja cerrada, reproduce `warning-cycle` durante cinco ciclos y confirma la oscilación simétrica de ±0.02 rad y los cuatro pulsos de luz por ciclo; detén y reinicia para comprobar una ejecución por ocurrencia.
 - Alterna `SetMasterEnabled(false/true)` mientras la luz está solicitada ON y mientras está OFF. Al restaurar el master, conserva la solicitud lógica previa.
 - Comprueba alineación del pivote, no intersección con el marco, estados finales, `Reset()` y `Destroy()` sin conexiones/propiedades residuales.
+- Inicia el controlador desde servidor con `jointWriteMode = "replicated_c0"`; observa la apertura desde al menos un cliente. Confirma que el cambio de `C0` llega a clientes y que `Reset()`/`Destroy()` restauran el C0 original. No añadas `Animator` a este modelo mientras el modo esté activo.
 
 ## Bípedo
 
 - Sube y mapea los FBX `walk`, `run`, `idle`, `look`, `look-at` y `turn` usando los `logical_id` de `exports/animations/manifest.json`.
 - Reproduce los seis con `Animator`; para transicionar entre locomoción, llama `Player.play(model, "run", {fadeTime = 0.2, stopOthers = true})` (y lo mismo al volver a `walk`) y confirma que solo se desvanecen los tracks gestionados por ese módulo. Comprueba locomoción/contactos, cambio sin salto inesperado, `idle` con piernas quietas, `look` con giro lateral y retorno, `look-at` al objetivo y `turn` rotando el cuerpo completo 180° sobre el root.
-- Los seis clips y sus round-trips FBX ya pasaron Blender 5.2.2; en Studio confirma dirección, contactos, continuidad e importación real.
+- `walk`, `run`, `idle` y `look` pasaron FBX round-trip en Blender 5.2.2. `look-at` y `turn` se añadieron después y están pendientes de regeneración/inspección; luego confirma importación y reproducción de los seis en Studio.
 - Si el clip publicado incluye `KeyframeMarker`, conecta `Player.onMarker(model, logicalId, markerName, callback)` antes de reproducirlo. Confirma que la señal llega una vez por marker y que `Player.release(model)` desconecta listeners; reserva markers para sincronía/VFX y valida la lógica de gameplay en servidor.
 - Repite el import con la variante visual de 8 studs si el flujo de retarget está disponible; confirma proporciones y root delta.
 

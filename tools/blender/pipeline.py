@@ -4621,7 +4621,7 @@ elif command == 'export':
                         'Verify rig playback, material appearance, physics and target device budget.']
     if mechanism is not None:
         studio_checklist.append(
-            'Apply roblox-assembly.luau and roblox-effects.luau, require motion-runtime-config.luau, then bind motion-runtime.luau; play, interrupt, reset and destroy each clip.')
+            'Apply roblox-assembly.luau and roblox-effects.luau, require motion-runtime-config.luau, then bind motion-runtime.luau (server mechanisms default to replicated_c0; Animator models must use transform locally); play, interrupt, reset and destroy each clip.')
     glb_morph_targets = sum(mesh.get('morph_targets', 0) for mesh in glb_report['meshes'])
     glb_animation_channels = sum(animation.get('channel_count', 0)
                                  for animation in glb_report.get('animations', []))

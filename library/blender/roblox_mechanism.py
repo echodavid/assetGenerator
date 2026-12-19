@@ -80,7 +80,16 @@ function Runtime.bind(model, config, options)
         type(config.effects) == "table" and type(config.clips) == "table" and
         (config.roots == nil or type(config.roots) == "table"),
         "config requires joints, effects, clips and optional roots")
-    local joints, initial, values, roots, rootPart, rootInitial = {}, {}, {}, {}, nil, nil
+    local jointWriteMode = options.jointWriteMode or "replicated_c0"
+    assert(jointWriteMode == "transform" or jointWriteMode == "replicated_c0",
+        "jointWriteMode must be transform or replicated_c0")
+    if jointWriteMode == "replicated_c0" then
+        for _, item in ipairs(model:GetDescendants()) do
+            assert(not item:IsA("Animator"),
+                "replicated_c0 cannot share joints with an Animator")
+        end
+    end
+    local joints, initial, initialC0, values, roots, rootPart, rootInitial = {}, {}, {}, {}, {}, nil, nil
     local effects, effectInitial, effectRequested = {}, {}, {}
     for target, spec in pairs(config.joints) do
         assert(type(target) == "string" and type(spec) == "table" and
@@ -102,7 +111,8 @@ function Runtime.bind(model, config, options)
         assert(found and found:IsA("Motor6D"), "missing Motor6D: " .. spec.id)
         assert(not owners[found], "joint already controlled: " .. spec.id)
         for _, joint in pairs(joints) do assert(joint ~= found, "duplicate joint binding") end
-        joints[target], initial[target], values[target] = found, found.Transform, 0
+        joints[target], initial[target], initialC0[target], values[target] =
+            found, found.Transform, found.C0, 0
     end
     for target, spec in pairs(config.roots or {}) do
         assert(type(target) == "string" and type(spec) == "table" and type(spec.id) == "string",
@@ -177,7 +187,14 @@ function Runtime.bind(model, config, options)
         local y = spec.axis == "y" and value or 0
         local z = spec.axis == "z" and value or 0
         local delta = spec.type == "joint_angle" and CFrame.Angles(x, y, z) or CFrame.new(x, y, z)
-        joint.Transform = initial[target] * delta
+        if jointWriteMode == "replicated_c0" then
+            -- Transform is not replicated. Move the same rest-relative delta
+            -- into C0 for server-driven mechanical rigs without an Animator.
+            joint.Transform = CFrame.identity
+            joint.C0 = initialC0[target] * initial[target] * delta
+        else
+            joint.Transform = initial[target] * delta
+        end
         values[target] = value
     end
     local rootOffset = Vector3.zero
@@ -473,6 +490,7 @@ function Runtime.bind(model, config, options)
         stop()
         if masterConnection then masterConnection:Disconnect(); masterConnection = nil end
         for target, joint in pairs(joints) do
+            joint.C0 = initialC0[target]
             joint.Transform = initial[target]
             owners[joint] = nil
         end
