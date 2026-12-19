@@ -36,7 +36,8 @@ from front_view import build_view_directions
 from roblox_effects import export_roblox_effects
 from roblox_assembly import generate_roblox_assembly
 from roblox_animation import generate_animation_player
-from roblox_mechanism import generate_mechanism_config, generate_mechanism_runtime
+from roblox_mechanism import (generate_mechanism_config, generate_mechanism_runtime,
+                              mechanism_clip_bindings)
 from roblox_destruction import (generate_destruction_runtime, validate_destruction_spec,
                                 generate_physical_release_runtime, validate_physical_release_spec,
                                 generate_hybrid_destruction_runtime)
@@ -4712,6 +4713,8 @@ elif command == 'export':
         has_root_tracks = any(clip.get('roots') for clip in mechanism['clips'].values())
         preview_clip_ids = {clip.get('id') for clip in metadata.get('motion_preview', {}).get('clips', [])
                             if isinstance(clip, dict)}
+        preview_clips_by_id = {clip.get('id'): clip for clip in metadata.get('motion_preview', {}).get('clips', [])
+                               if isinstance(clip, dict)}
         fbx_files_by_name = {record['name']: record['file'] for record in animation_records
                              if record.get('format') == 'fbx'}
         mechanism_motion_manifest = {
@@ -4734,7 +4737,16 @@ elif command == 'export':
                 'joint_targets': sorted(clip.get('targets', {})),
                 'root_targets': sorted(clip.get('roots', {})),
                 'effect_targets': sorted(clip.get('effects', {})),
+                'bindings': mechanism_clip_bindings(mechanism, clip),
+                'events': clip.get('events', []),
                 'event_count': len(clip.get('events', [])),
+                'preview_bindings': ([{
+                    'target': track['target'],
+                    'source_object': track['object'],
+                    'track_type': track['type'],
+                    'axis': track.get('axis')}
+                    for track in preview_clips_by_id[name].get('tracks', [])]
+                    if name in preview_clip_ids else []),
                 'preview_file': (fbx_files_by_name.get(name)
                                  if name in preview_clip_ids else None)}
                 for name, clip in mechanism['clips'].items()],

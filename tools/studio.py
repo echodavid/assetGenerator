@@ -1982,6 +1982,7 @@ def execute_operation(directory, operation):
                 expected_config_module = config_module.mechanism_config_source(runtime_config)
                 if (stage / config_module_name).read_text(encoding='utf-8') != expected_config_module:
                     raise RuntimeError('motion-runtime-config.luau no corresponde al JSON canónico')
+                expected_clip_bindings = config_module.mechanism_clip_bindings
                 expected_runtime = copy.deepcopy(declared_mechanism)
                 export_scale = manifest.get('profile', {}).get('export_scale')
                 if isinstance(export_scale, bool) or not isinstance(export_scale, (int, float)) or export_scale <= 0:
@@ -2009,6 +2010,8 @@ def execute_operation(directory, operation):
                     'status': 'converted_in_motion_runtime_json'} if has_root_tracks else None)
                 preview_clip_ids = {clip.get('id') for clip in metadata.get('motion_preview', {}).get('clips', [])
                                     if isinstance(clip, dict)}
+                preview_clips_by_id = {clip.get('id'): clip for clip in metadata.get('motion_preview', {}).get('clips', [])
+                                       if isinstance(clip, dict)}
                 fbx_files_by_name = {record.get('name'): record.get('file')
                                      for record in manifest.get('animations', [])
                                      if record.get('format') == 'fbx'}
@@ -2030,7 +2033,16 @@ def execute_operation(directory, operation):
                         'joint_targets': sorted(clip.get('targets', {})),
                         'root_targets': sorted(clip.get('roots', {})),
                         'effect_targets': sorted(clip.get('effects', {})),
+                        'bindings': expected_clip_bindings(runtime_config, clip),
+                        'events': clip.get('events', []),
                         'event_count': len(clip.get('events', [])),
+                        'preview_bindings': ([{
+                            'target': track['target'],
+                            'source_object': track['object'],
+                            'track_type': track['type'],
+                            'axis': track.get('axis')}
+                            for track in preview_clips_by_id[name].get('tracks', [])]
+                            if name in preview_clip_ids else []),
                         'preview_file': (fbx_files_by_name.get(name)
                                          if name in preview_clip_ids else None)}
                         for name, clip in runtime_config['clips'].items()],

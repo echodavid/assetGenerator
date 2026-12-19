@@ -3,6 +3,32 @@ import json
 from pathlib import Path
 
 
+def mechanism_clip_bindings(config, clip):
+    """Summarize the concrete runtime identities used by one compiled clip."""
+    if not isinstance(config, dict) or not isinstance(clip, dict):
+        raise ValueError('compiled mechanism config and clip must be objects')
+    joints, roots, effects = (config.get('joints', {}), config.get('roots', {}),
+                              config.get('effects', {}))
+    targets = set(clip.get('targets', {})) | set(clip.get('roots', {})) | set(clip.get('effects', {}))
+    targets.update(event['target'] for event in clip.get('events', [])
+                   if event.get('type') == 'effect_state' and 'target' in event)
+    result = []
+    for target in sorted(targets):
+        if target in joints:
+            binding = joints[target]
+            result.append({'target': target, 'channel': 'joint', 'id': binding['id'],
+                           'type': binding['type'], 'axis': binding['axis']})
+        elif target in roots:
+            result.append({'target': target, 'channel': 'root', 'id': roots[target]['id'],
+                           'type': 'root_translation'})
+        elif target in effects:
+            result.append({'target': target, 'channel': 'effect', 'id': effects[target]['id'],
+                           'type': 'effect_state', 'effect_kind': effects[target]['kind']})
+        else:
+            raise ValueError('compiled mechanism target has no binding: ' + str(target))
+    return result
+
+
 def generate_mechanism_runtime(output_path):
     """Write a standalone ModuleScript; caller supplies semantic joint configuration."""
     source = r'''-- Generated mechanism and effect state controller.

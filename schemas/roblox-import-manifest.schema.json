@@ -1343,7 +1343,7 @@
     },
     "mechanism_motion": {
       "type": ["object", "null"],
-      "required": ["module", "configuration", "configuration_module", "backend", "root_part",
+      "required": ["module", "configuration", "backend", "root_part",
                    "coordinate_conversion", "clips", "status"],
       "properties": {
         "module": {"const": "motion-runtime.luau"},
@@ -1368,8 +1368,7 @@
           "items": {
             "type": "object",
             "required": ["name", "duration_seconds", "looped", "root_motion",
-                         "joint_targets", "root_targets", "effect_targets", "event_count",
-                         "preview_file"],
+                         "joint_targets", "root_targets", "effect_targets", "event_count"],
             "properties": {
               "name": {"type": "string", "minLength": 1},
               "duration_seconds": {"type": "number", "exclusiveMinimum": 0},
@@ -1382,6 +1381,50 @@
               "effect_targets": {"type": "array", "uniqueItems": true,
                                  "items": {"type": "string", "minLength": 1}},
               "event_count": {"type": "integer", "minimum": 0},
+              "bindings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["target", "channel", "id", "type"],
+                  "properties": {
+                    "target": {"type": "string", "minLength": 1},
+                    "channel": {"enum": ["joint", "root", "effect"]},
+                    "id": {"type": "string", "minLength": 1},
+                    "type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "effect_state"]},
+                    "axis": {"enum": ["x", "y", "z"]},
+                    "effect_kind": {"enum": ["light", "neon", "particles", "beam", "trail"]}
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "time_s", "type"],
+                  "properties": {
+                    "id": {"type": "string", "minLength": 1},
+                    "time_s": {"type": "number", "minimum": 0},
+                    "type": {"type": "string", "minLength": 1},
+                    "target": {"type": "string", "minLength": 1}
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "preview_bindings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["target", "source_object", "track_type", "axis"],
+                  "properties": {
+                    "target": {"type": "string", "minLength": 1},
+                    "source_object": {"type": "string", "minLength": 1},
+                    "track_type": {"enum": ["joint_angle", "joint_displacement", "root_translation"]},
+                    "axis": {"type": ["string", "null"], "enum": ["x", "y", "z", null]}
+                  },
+                  "additionalProperties": false
+                }
+              },
               "preview_file": {"type": ["string", "null"]}
             },
             "additionalProperties": false
