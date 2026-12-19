@@ -2020,9 +2020,12 @@ def execute_operation(directory, operation):
                 fbx_records_by_name = {record.get('name'): record
                                        for record in manifest.get('animations', [])
                                        if record.get('format') == 'fbx'}
-                if any(name in preview_clip_ids and name not in fbx_records_by_name
+                preview_fbx_clip_ids = {clip.get('id') for clip in
+                    metadata.get('motion_preview', {}).get('clips', [])
+                    if isinstance(clip, dict) and clip.get('export_fbx', True)}
+                if any(name in preview_fbx_clip_ids and name not in fbx_records_by_name
                        for name in runtime_config['clips']):
-                    raise RuntimeError('Un clip MotionSpec con preview no tiene FBX en el handoff')
+                    raise RuntimeError('Un clip MotionSpec skeletal con export FBX solicitado no está en el handoff')
                 expected_motion_record = {
                     'module': module_name,
                     'configuration': config_name,
@@ -4268,6 +4271,8 @@ def main():
                      if clip.get('name') not in previous_generated]
         existing_names = {clip.get('name') for clip in fbx_clips}
         for clip in preview['clips']:
+            if not clip.get('export_fbx', True):
+                continue
             if clip['id'] in existing_names:
                 raise ValueError('MotionSpec clip ya existe en fbx_clips: ' + clip['id'])
             fbx_clips.append({'name': clip['id'], 'start': clip['start'], 'end': clip['end'],

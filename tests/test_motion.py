@@ -45,6 +45,7 @@ class MotionSpecTest(unittest.TestCase):
                                      'type': 'root_transform',
                                      'channels': ['translation', 'yaw']}])
         preview = motion.compile_blender_preview(spec)
+        self.assertFalse(preview['clips'][0]['export_fbx'])
         yaw_track = next(track for track in preview['clips'][0]['tracks']
                          if track['type'] == 'root_yaw')
         self.assertEqual(yaw_track['axis'], 'z')
@@ -96,6 +97,7 @@ class MotionSpecTest(unittest.TestCase):
             }]}],
         })
         self.assertEqual(preview['clips'][0]['actions'], {'door_pivot': 'AGMotion_open_0'})
+        self.assertTrue(preview['clips'][0]['export_fbx'])
         self.assertEqual((preview['clips'][0]['start'], preview['clips'][0]['end']), (1, 31))
         self.assertEqual(preview['fps'], 30)
 

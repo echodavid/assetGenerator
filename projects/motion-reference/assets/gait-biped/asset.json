@@ -589,25 +589,6 @@
       "action": {
         "neck": "biped_lookAtAction"
       }
-    },
-    {
-      "name": "turn",
-      "start": 129,
-      "end": 157,
-      "root_motion": "preserve",
-      "loop": false,
-      "active_joints": [
-        "left_leg_joint_0",
-        "left_leg_joint_1",
-        "left_shoulder",
-        "neck",
-        "right_leg_joint_0",
-        "right_leg_joint_1",
-        "right_shoulder"
-      ],
-      "action": {
-        "biped_root": "biped_turnAction"
-      }
     }
   ],
   "unit_scale_m": 0.28,
@@ -627,5 +608,85 @@
   "fbx_path_mode": "COPY",
   "fbx_embed_textures": true,
   "fbx_axis_forward": "Z",
-  "fbx_axis_up": "Y"
+  "fbx_axis_up": "Y",
+  "mechanism_motion": {
+    "joints": {},
+    "roots": {
+      "root": {
+        "id": "torso"
+      }
+    },
+    "effects": {},
+    "clips": {
+      "turn": {
+        "duration_s": 1.1666666667,
+        "loop": false,
+        "root_motion": "runtime",
+        "targets": {},
+        "roots": {
+          "root": {
+            "yaw": {
+              "keys": [
+                [
+                  0.0,
+                  0
+                ],
+                [
+                  1.1666666667,
+                  3.141592653589793
+                ]
+              ],
+              "interpolation": "smooth"
+            }
+          }
+        },
+        "effects": {},
+        "events": [],
+        "initial_state": null,
+        "state": "turn"
+      }
+    }
+  },
+  "motion_preview": {
+    "fps": 24,
+    "clips": [
+      {
+        "id": "turn",
+        "duration_s": 1.1666666667,
+        "export_fbx": false,
+        "start": 1,
+        "end": 29,
+        "loop": false,
+        "actions": {
+          "biped_root": "AGMotion_turn_0"
+        },
+        "tracks": [
+          {
+            "object": "biped_root",
+            "target": "root",
+            "type": "root_yaw",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0
+              ],
+              [
+                1.1666666667,
+                3.141592653589793
+              ]
+            ],
+            "axis": "z"
+          }
+        ]
+      }
+    ]
+  },
+  "motion_source": {
+    "path": "assets/gait-biped/motion.json",
+    "sha256": "7b1cb904cb5248e2c89bb262db782a68d8d627de37c3dc04fb1b4365cda8deea"
+  },
+  "dependencies": [
+    "assets/gait-biped/motion.json"
+  ]
 }

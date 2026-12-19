@@ -118,14 +118,8 @@ for frame, angle in ((73, 0.0), (79, .34), (85, .68), (91, .34), (97, 0.0)):
 # A separate one-shot aims the head at a world-space point and holds the pose.
 create_look_at_action(neck, (1.6*scale, -8.0*scale, 5.45*scale),
                       99, 127, 'biped_lookAtAction')
-# Turn the complete rigid assembly around its root without extending gait actions.
-bpy.context.scene.frame_set(129)
-bpy.context.view_layer.update()
-turn_origin = root.matrix_world.translation.copy()
-turn_target = turn_origin + Vector((0, 10.0*scale, 0))
-create_look_at_action(root, turn_target, 129, 157, 'biped_turnAction')
 root['gait_max_ik_error'] = max(report['max_ik_error'], run_report['max_ik_error'])
 bpy.context.scene.frame_start = 1
-bpy.context.scene.frame_end = 157
+bpy.context.scene.frame_end = 127
 bpy.context.scene.render.fps = 24
 bpy.context.scene.frame_set(1)

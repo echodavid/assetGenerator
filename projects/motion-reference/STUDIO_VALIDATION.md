@@ -53,9 +53,9 @@ python3 tools/studio.py status collapse-pavilion --project motion-reference
 
 ## Bípedo
 
-- Sube y mapea los FBX `walk`, `run`, `idle`, `look`, `look-at` y `turn` usando los `logical_id` de `exports/animations/manifest.json`.
-- Reproduce los seis con `Animator`; para transicionar entre locomoción, llama `Player.play(model, "run", {fadeTime = 0.2, stopOthers = true})` (y lo mismo al volver a `walk`) y confirma que solo se desvanecen los tracks gestionados por ese módulo. Comprueba locomoción/contactos, cambio sin salto inesperado, `idle` con piernas quietas, `look` con giro lateral y retorno, `look-at` al objetivo y `turn` rotando el cuerpo completo 180° sobre el root.
-- `walk`, `run`, `idle` y `look` pasaron FBX round-trip en Blender 5.2.2. `look-at` y `turn` se añadieron después y están pendientes de regeneración/inspección; luego confirma importación y reproducción de los seis en Studio.
+- Sube y mapea los cinco FBX `walk`, `run`, `idle`, `look` y `look-at` usando los `logical_id` de `exports/animations/manifest.json`. `turn` es un clip de root yaw Luau, no un clip Animator.
+- Reproduce los cinco FBX con `Animator`; para transicionar entre locomoción, llama `Player.play(model, "run", {fadeTime = 0.2, stopOthers = true})` (y lo mismo al volver a `walk`) y confirma que solo se desvanecen los tracks gestionados por ese módulo. Comprueba locomoción/contactos, cambio sin salto inesperado, `idle` con piernas quietas, `look` con giro lateral y retorno y `look-at` al objetivo. Prueba `turn` por separado mediante `motion-runtime`.
+- `walk`, `run`, `idle` y `look` pasaron FBX round-trip en Blender 5.2.2. `look-at` requiere regeneración/inspección. Para `turn`, compila el MotionSpec, aplica `roblox-assembly`, añade un `AnimationController`/`Animator` para los clips skeletal y vincula `motion-runtime` en el servidor; root-only yaw puede convivir con Animator. Reproduce `motion:Play("turn")`, confirma giro 180° del modelo y `Reset()`; no publiques el preview `turn` como AnimationId.
 - Si el clip publicado incluye `KeyframeMarker`, conecta `Player.onMarker(model, logicalId, markerName, callback)` antes de reproducirlo. Confirma que la señal llega una vez por marker y que `Player.release(model)` desconecta listeners; reserva markers para sincronía/VFX y valida la lógica de gameplay en servidor.
 - Repite el import con la variante visual de 8 studs si el flujo de retarget está disponible; confirma proporciones y root delta.
 

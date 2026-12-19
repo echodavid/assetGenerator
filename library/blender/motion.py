@@ -371,6 +371,8 @@ def compile_blender_preview(spec, frame_start=1):
         action_map = {object_name: 'AGMotion_{}_{}'.format(clip_id, index)
                       for index, object_name in enumerate(sorted(by_object))}
         clips.append({'id': clip_id, 'duration_s': clip['duration_s'],
+                      'export_fbx': any(track['type'] in ('joint_angle', 'joint_displacement')
+                                        for track in preview_tracks),
                       'start': cursor, 'end': end, 'loop': clip['loop'],
                       'actions': action_map,
                       'tracks': [{'object': object_name, **track}
