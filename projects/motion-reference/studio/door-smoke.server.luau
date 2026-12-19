@@ -1,12 +1,12 @@
--- Place this Script beside the imported `Asset` model and generated ModuleScripts.
--- Run in Studio's server session after refreshing exports from the current source.
+-- Place this Script in Workspace.AssetGeneratorDoorSmoke beside the imported
+-- model and generated ModuleScripts. Run a local server with one client.
 local package = script.Parent
 local model = package:WaitForChild("industrial-door")
 local function module(name)
 	return package:WaitForChild(name)
 end
 
-local controller
+local controller, remote, remoteConnection
 local ok, failure = xpcall(function()
 	require(module("roblox-assembly")).apply(model)
 	require(module("roblox-effects")).apply(model)
@@ -14,6 +14,28 @@ local ok, failure = xpcall(function()
 	controller = require(module("motion-runtime")).bind(model, config, {
 		jointWriteMode = "replicated_c0",
 	})
+	local Players = game:GetService("Players")
+	remote = package:FindFirstChild("DoorSmokeReplication")
+	if not remote then
+		remote = Instance.new("RemoteEvent")
+		remote.Name = "DoorSmokeReplication"
+		remote.Parent = package
+	end
+	local player = Players:GetPlayers()[1] or Players.PlayerAdded:Wait()
+	local listening, ready, replicated = false, false, false
+	remoteConnection = remote.OnServerEvent:Connect(function(sender, message)
+		if sender ~= player then return end
+		if message == "listening" then listening = true end
+		if message == "ready" then ready = true end
+		if message == "c0_changed" then replicated = true end
+	end)
+	local handshakeDeadline = os.clock() + 15
+	while not listening and os.clock() < handshakeDeadline do task.wait() end
+	assert(listening, "client replication observer did not connect")
+	remote:FireClient(player, "observe")
+	handshakeDeadline = os.clock() + 15
+	while not ready and os.clock() < handshakeDeadline do task.wait() end
+	assert(ready, "client observer did not become ready; add the LocalScript to StarterPlayerScripts")
 
 	local function expectState(expected)
 		local state = controller:GetState()
@@ -25,7 +47,13 @@ local ok, failure = xpcall(function()
 		expectState(expected)
 	end
 
-	playToEnd("open", 1.2, "open")
+	controller:Play("open")
+	local replicationDeadline = os.clock() + 2
+	while not replicated and os.clock() < replicationDeadline do task.wait() end
+	assert(replicated, "client did not observe replicated Motor6D.C0 change")
+	task.wait(1.4)
+	expectState("open")
+	print("[AssetGenerator] Motor6D.C0 replication observed by client")
 	playToEnd("close", 1.2, "closed")
 	playToEnd("open", 1.2, "open")
 	controller:Play("close")
@@ -48,8 +76,10 @@ local ok, failure = xpcall(function()
 	print("[AssetGenerator] industrial-door server smoke PASS")
 end, debug.traceback)
 
+if remoteConnection then remoteConnection:Disconnect() end
 if controller then
 	local cleanupOk, cleanupError = pcall(function() controller:Destroy() end)
 	if not cleanupOk then warn("[AssetGenerator] controller cleanup failed: " .. tostring(cleanupError)) end
 end
+if remote and remote.Parent then remote:Destroy() end
 if not ok then error("[AssetGenerator] industrial-door server smoke FAIL\n" .. tostring(failure)) end

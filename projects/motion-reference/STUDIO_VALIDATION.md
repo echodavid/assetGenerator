@@ -23,7 +23,7 @@ python3 tools/studio.py status collapse-pavilion --project motion-reference
 
 ## Puerta industrial
 
-- Smoke ejecutable: copia `studio/door-smoke.server.luau` dentro de una carpeta en `Workspace`, junto al modelo `industrial-door` y los ModuleScripts exportados (`roblox-assembly`, `roblox-effects`, `motion-runtime-config`, `motion-runtime`). Ejecútalo desde el servidor tras regenerar exports actuales. Comprueba open/close repetidos, reversión, pausa/reanudación, stop, reset y cleanup; imprime `PASS` al finalizar. Si falla, conserva el traceback de Output. La replicación C0 se confirma aparte desde un cliente con el paso manual de abajo.
+- Smoke ejecutable: copia `studio/door-smoke.server.luau` a `Workspace.AssetGeneratorDoorSmoke`, junto al modelo `industrial-door` y los ModuleScripts exportados (`roblox-assembly`, `roblox-effects`, `motion-runtime-config`, `motion-runtime`). Copia `studio/door-replication.client.luau` a `StarterPlayerScripts` y ejecuta un servidor local con un cliente, tras regenerar exports actuales. Comprueba open/close repetidos, reversión, pausa/reanudación, stop, reset, cleanup y que el cliente observe un cambio de `Motor6D.C0`; imprime `PASS` en Output del servidor. Si falla, conserva el traceback de Output.
 
 - El preflight común ya compila MotionSpec antes de reconstruir puerta, bípedo y pabellón. No pruebes `exports/` históricos si la operación `export` de la puerta aún figura `stale`.
 
