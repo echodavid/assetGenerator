@@ -2,6 +2,7 @@
 """CLI local: crea proyectos de asset y ejecuta Blender sin depender de un LLM."""
 import argparse
 import ast
+import copy
 from datetime import datetime, timezone
 from functools import lru_cache
 import hashlib
@@ -1954,6 +1955,64 @@ def execute_operation(directory, operation):
         if operation == 'export':
             manifest_path = output_paths['exports/roblox-import-manifest.json']
             manifest = json.loads(manifest_path.read_text())
+            declared_mechanism = metadata.get('mechanism_motion')
+            mechanism_record = manifest.get('mechanism_motion')
+            if declared_mechanism is None:
+                if mechanism_record is not None:
+                    raise RuntimeError('El manifest declara runtime de mecanismos ausente en asset.json')
+            else:
+                if not isinstance(mechanism_record, dict):
+                    raise RuntimeError('El manifest omite el runtime de mecanismos declarado')
+                module_name = mechanism_record.get('module')
+                config_name = mechanism_record.get('configuration')
+                if (module_name != 'motion-runtime.luau' or config_name != 'motion-runtime.json' or
+                        not (stage / module_name).is_file() or not (stage / config_name).is_file()):
+                    raise RuntimeError('El runtime de mecanismos del manifest no existe en el paquete staged')
+                runtime_config = json.loads((stage / config_name).read_text())
+                expected_runtime = copy.deepcopy(declared_mechanism)
+                export_scale = manifest.get('profile', {}).get('export_scale')
+                if isinstance(export_scale, bool) or not isinstance(export_scale, (int, float)) or export_scale <= 0:
+                    raise RuntimeError('El perfil del manifest carece de export_scale válido')
+                for clip in expected_runtime.get('clips', {}).values():
+                    for track in clip.get('roots', {}).values():
+                        for key in track['keys']:
+                            x, y, z = key[1]
+                            key[1] = [float(x) * export_scale, float(z) * export_scale,
+                                      -float(y) * export_scale]
+                if runtime_config != expected_runtime:
+                    raise RuntimeError('motion-runtime.json no coincide con MotionSpec y la conversión declarada')
+                runtime_root_ids = [binding.get('id') for binding in runtime_config.get('roots', {}).values()
+                                    if isinstance(binding, dict)]
+                assembly_root = manifest.get('rigid_assembly', {}).get('root_part')
+                if runtime_root_ids and (len(runtime_root_ids) != 1 or
+                                         runtime_root_ids[0] != assembly_root):
+                    raise RuntimeError('motion-runtime.json root no coincide con rigid_assembly.root_part')
+                has_root_tracks = any(clip.get('roots') for clip in runtime_config['clips'].values())
+                expected_conversion = ({
+                    'source_space': 'blender_local_z_up',
+                    'runtime_space': 'roblox_local_y_up_studs',
+                    'axis_mapping': 'Blender (x,y,z) -> Roblox (x,z,-y)',
+                    'export_scale': export_scale,
+                    'status': 'converted_in_motion_runtime_json'} if has_root_tracks else None)
+                expected_motion_record = {
+                    'module': module_name,
+                    'configuration': config_name,
+                    'backend': 'luau_mechanism_runtime',
+                    'root_part': assembly_root if runtime_config.get('roots') else None,
+                    'coordinate_conversion': expected_conversion,
+                    'clips': [{
+                        'name': name,
+                        'duration_seconds': clip['duration_s'],
+                        'looped': clip.get('loop', False),
+                        'root_motion': clip.get('root_motion', 'none'),
+                        'joint_targets': sorted(clip.get('targets', {})),
+                        'root_targets': sorted(clip.get('roots', {})),
+                        'effect_targets': sorted(clip.get('effects', {})),
+                        'event_count': len(clip.get('events', []))}
+                        for name, clip in runtime_config['clips'].items()],
+                    'status': 'generated_pending_studio_verification'}
+                if mechanism_record != expected_motion_record:
+                    raise RuntimeError('El resumen mechanism_motion no coincide con motion-runtime.json')
             glb_inspection_path = stage / 'glb-inspection.json'
             glb_inspection = json.loads(glb_inspection_path.read_text())
             static_fbx_inspection = json.loads((stage / 'fbx-inspection.json').read_text())
