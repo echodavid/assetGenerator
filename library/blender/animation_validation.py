@@ -324,7 +324,7 @@ def inspect_motion_clearance(clips, pairs, samples=17, allowed_triangle_pairs=0)
                     obj.animation_data_clear()
                 else:
                     obj.animation_data.action = action
-                    if hasattr(obj.animation_data, 'action_slot'):
+                    if action is not None and slot is not None and hasattr(obj.animation_data, 'action_slot'):
                         obj.animation_data.action_slot = slot
             for object_name, action_name in clip['actions'].items():
                 obj = bpy.data.objects.get(object_name)
@@ -394,7 +394,7 @@ def inspect_motion_clearance(clips, pairs, samples=17, allowed_triangle_pairs=0)
             else:
                 animation_data = obj.animation_data
                 animation_data.action = action
-                if hasattr(animation_data, 'action_slot'):
+                if action is not None and slot is not None and hasattr(animation_data, 'action_slot'):
                     animation_data.action_slot = slot
         scene.frame_set(previous_frame[0], subframe=previous_frame[1])
     return {'status': 'pass' if not failures else 'fail', 'method': 'sampled_world_space_BVH',

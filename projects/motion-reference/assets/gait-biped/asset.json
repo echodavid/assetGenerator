@@ -591,24 +591,6 @@
       }
     }
   ],
-  "unit_scale_m": 0.28,
-  "export_scale": 1.0,
-  "max_triangles": 20000,
-  "max_vertices": 15000,
-  "max_texture_decoded_bytes": 33554432,
-  "max_objects": 48,
-  "max_mesh_parts": 48,
-  "max_bones": 128,
-  "max_roblox_lights": 8,
-  "max_roblox_effects": 16,
-  "max_neon_parts": 16,
-  "max_triangles_per_mesh": 20000,
-  "fbx_apply_scale": "FBX_SCALE_UNITS",
-  "fbx_bake_animation": false,
-  "fbx_path_mode": "COPY",
-  "fbx_embed_textures": true,
-  "fbx_axis_forward": "Z",
-  "fbx_axis_up": "Y",
   "mechanism_motion": {
     "joints": {},
     "roots": {
@@ -688,5 +670,23 @@
   },
   "dependencies": [
     "assets/gait-biped/motion.json"
-  ]
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 20000,
+  "max_vertices": 15000,
+  "max_texture_decoded_bytes": 33554432,
+  "max_objects": 48,
+  "max_mesh_parts": 48,
+  "max_bones": 128,
+  "max_roblox_lights": 8,
+  "max_roblox_effects": 16,
+  "max_neon_parts": 16,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
 }

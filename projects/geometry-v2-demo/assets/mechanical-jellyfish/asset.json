@@ -13,7 +13,7 @@
       "role": "root",
       "root_container": "jellyfish_root",
       "topology_validation": {
-        "surface_policy": "solid"
+        "surface_policy": "open"
       }
     },
     {
@@ -200,24 +200,6 @@
     }
   ],
   "lighting_preview": true,
-  "unit_scale_m": 0.28,
-  "export_scale": 1.0,
-  "max_triangles": 20000,
-  "max_vertices": 15000,
-  "max_texture_decoded_bytes": 33554432,
-  "max_objects": 48,
-  "max_mesh_parts": 48,
-  "max_bones": 128,
-  "max_roblox_lights": 8,
-  "max_roblox_effects": 16,
-  "max_neon_parts": 16,
-  "max_triangles_per_mesh": 20000,
-  "fbx_apply_scale": "FBX_SCALE_UNITS",
-  "fbx_bake_animation": false,
-  "fbx_path_mode": "COPY",
-  "fbx_embed_textures": true,
-  "fbx_axis_forward": "Z",
-  "fbx_axis_up": "Y",
   "target_profile_key": "creature",
   "target_profile_history": [
     {
@@ -559,6 +541,28 @@
       "loop_angle_tolerance": 0.02,
       "loop_scale_tolerance": 0.01,
       "root_motion_tolerance": 0.02
+    },
+    {
+      "name": "float-runtime",
+      "start": 1,
+      "end": 49,
+      "root_motion": "preserve",
+      "action": {
+        "jellyfish_root": "AGMotion_float-runtime_0",
+        "tentacle_0_joint_0": "AGMotion_float-runtime_1",
+        "tentacle_0_joint_1": "AGMotion_float-runtime_2",
+        "tentacle_0_joint_2": "AGMotion_float-runtime_3",
+        "tentacle_2_joint_0": "AGMotion_float-runtime_4",
+        "tentacle_2_joint_1": "AGMotion_float-runtime_5",
+        "tentacle_2_joint_2": "AGMotion_float-runtime_6",
+        "tentacle_4_joint_0": "AGMotion_float-runtime_7",
+        "tentacle_4_joint_1": "AGMotion_float-runtime_8",
+        "tentacle_4_joint_2": "AGMotion_float-runtime_9",
+        "tentacle_6_joint_0": "AGMotion_float-runtime_10",
+        "tentacle_6_joint_1": "AGMotion_float-runtime_11",
+        "tentacle_6_joint_2": "AGMotion_float-runtime_12"
+      },
+      "loop": true
     }
   ],
   "glb_motion_requirements": [
@@ -660,5 +664,1273 @@
     "expected_rotation": 0.02,
     "require_all_joints_move": true,
     "joint_space": "local"
-  }
+  },
+  "mechanism_motion": {
+    "joints": {
+      "tentacle_0_joint_0": {
+        "id": "motor_tentacle_0_joint_0",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_0_joint_1": {
+        "id": "motor_tentacle_0_joint_1",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_0_joint_2": {
+        "id": "motor_tentacle_0_joint_2",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_2_joint_0": {
+        "id": "motor_tentacle_2_joint_0",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_2_joint_1": {
+        "id": "motor_tentacle_2_joint_1",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_2_joint_2": {
+        "id": "motor_tentacle_2_joint_2",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_4_joint_0": {
+        "id": "motor_tentacle_4_joint_0",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_4_joint_1": {
+        "id": "motor_tentacle_4_joint_1",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_4_joint_2": {
+        "id": "motor_tentacle_4_joint_2",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_6_joint_0": {
+        "id": "motor_tentacle_6_joint_0",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_6_joint_1": {
+        "id": "motor_tentacle_6_joint_1",
+        "axis": "y",
+        "type": "joint_angle"
+      },
+      "tentacle_6_joint_2": {
+        "id": "motor_tentacle_6_joint_2",
+        "axis": "y",
+        "type": "joint_angle"
+      }
+    },
+    "roots": {
+      "root": {
+        "id": "shell"
+      }
+    },
+    "effects": {},
+    "clips": {
+      "float-runtime": {
+        "duration_s": 2.0,
+        "loop": true,
+        "root_motion": "runtime",
+        "targets": {
+          "tentacle_0_joint_0": {
+            "keys": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.25,
+                0.09
+              ],
+              [
+                0.5,
+                0.0
+              ],
+              [
+                0.75,
+                -0.09
+              ],
+              [
+                1.0,
+                -0.0
+              ],
+              [
+                1.25,
+                0.09
+              ],
+              [
+                1.5,
+                0.0
+              ],
+              [
+                1.75,
+                -0.09
+              ],
+              [
+                2.0,
+                -0.0
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_0_joint_1": {
+            "keys": [
+              [
+                0.0,
+                0.067445514
+              ],
+              [
+                0.25,
+                0.122682935
+              ],
+              [
+                0.5,
+                -0.067445514
+              ],
+              [
+                0.75,
+                -0.122682935
+              ],
+              [
+                1.0,
+                0.067445514
+              ],
+              [
+                1.25,
+                0.122682935
+              ],
+              [
+                1.5,
+                -0.067445514
+              ],
+              [
+                1.75,
+                -0.122682935
+              ],
+              [
+                2.0,
+                0.067445514
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_0_joint_2": {
+            "keys": [
+              [
+                0.0,
+                0.151979027
+              ],
+              [
+                0.25,
+                0.096448823
+              ],
+              [
+                0.5,
+                -0.151979027
+              ],
+              [
+                0.75,
+                -0.096448823
+              ],
+              [
+                1.0,
+                0.151979027
+              ],
+              [
+                1.25,
+                0.096448823
+              ],
+              [
+                1.5,
+                -0.151979027
+              ],
+              [
+                1.75,
+                -0.096448823
+              ],
+              [
+                2.0,
+                0.151979027
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_2_joint_0": {
+            "keys": [
+              [
+                0.0,
+                0.09
+              ],
+              [
+                0.25,
+                0.0
+              ],
+              [
+                0.5,
+                -0.09
+              ],
+              [
+                0.75,
+                -0.0
+              ],
+              [
+                1.0,
+                0.09
+              ],
+              [
+                1.25,
+                0.0
+              ],
+              [
+                1.5,
+                -0.09
+              ],
+              [
+                1.75,
+                -0.0
+              ],
+              [
+                2.0,
+                0.09
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_2_joint_1": {
+            "keys": [
+              [
+                0.0,
+                0.122682935
+              ],
+              [
+                0.25,
+                -0.067445514
+              ],
+              [
+                0.5,
+                -0.122682935
+              ],
+              [
+                0.75,
+                0.067445514
+              ],
+              [
+                1.0,
+                0.122682935
+              ],
+              [
+                1.25,
+                -0.067445514
+              ],
+              [
+                1.5,
+                -0.122682935
+              ],
+              [
+                1.75,
+                0.067445514
+              ],
+              [
+                2.0,
+                0.122682935
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_2_joint_2": {
+            "keys": [
+              [
+                0.0,
+                0.096448823
+              ],
+              [
+                0.25,
+                -0.151979027
+              ],
+              [
+                0.5,
+                -0.096448823
+              ],
+              [
+                0.75,
+                0.151979027
+              ],
+              [
+                1.0,
+                0.096448823
+              ],
+              [
+                1.25,
+                -0.151979027
+              ],
+              [
+                1.5,
+                -0.096448823
+              ],
+              [
+                1.75,
+                0.151979027
+              ],
+              [
+                2.0,
+                0.096448823
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_4_joint_0": {
+            "keys": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.25,
+                -0.09
+              ],
+              [
+                0.5,
+                -0.0
+              ],
+              [
+                0.75,
+                0.09
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                1.25,
+                -0.09
+              ],
+              [
+                1.5,
+                -0.0
+              ],
+              [
+                1.75,
+                0.09
+              ],
+              [
+                2.0,
+                0.0
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_4_joint_1": {
+            "keys": [
+              [
+                0.0,
+                -0.067445514
+              ],
+              [
+                0.25,
+                -0.122682935
+              ],
+              [
+                0.5,
+                0.067445514
+              ],
+              [
+                0.75,
+                0.122682935
+              ],
+              [
+                1.0,
+                -0.067445514
+              ],
+              [
+                1.25,
+                -0.122682935
+              ],
+              [
+                1.5,
+                0.067445514
+              ],
+              [
+                1.75,
+                0.122682935
+              ],
+              [
+                2.0,
+                -0.067445514
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_4_joint_2": {
+            "keys": [
+              [
+                0.0,
+                -0.151979027
+              ],
+              [
+                0.25,
+                -0.096448823
+              ],
+              [
+                0.5,
+                0.151979027
+              ],
+              [
+                0.75,
+                0.096448823
+              ],
+              [
+                1.0,
+                -0.151979027
+              ],
+              [
+                1.25,
+                -0.096448823
+              ],
+              [
+                1.5,
+                0.151979027
+              ],
+              [
+                1.75,
+                0.096448823
+              ],
+              [
+                2.0,
+                -0.151979027
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_6_joint_0": {
+            "keys": [
+              [
+                0.0,
+                -0.09
+              ],
+              [
+                0.25,
+                -0.0
+              ],
+              [
+                0.5,
+                0.09
+              ],
+              [
+                0.75,
+                0.0
+              ],
+              [
+                1.0,
+                -0.09
+              ],
+              [
+                1.25,
+                -0.0
+              ],
+              [
+                1.5,
+                0.09
+              ],
+              [
+                1.75,
+                0.0
+              ],
+              [
+                2.0,
+                -0.09
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_6_joint_1": {
+            "keys": [
+              [
+                0.0,
+                -0.122682935
+              ],
+              [
+                0.25,
+                0.067445514
+              ],
+              [
+                0.5,
+                0.122682935
+              ],
+              [
+                0.75,
+                -0.067445514
+              ],
+              [
+                1.0,
+                -0.122682935
+              ],
+              [
+                1.25,
+                0.067445514
+              ],
+              [
+                1.5,
+                0.122682935
+              ],
+              [
+                1.75,
+                -0.067445514
+              ],
+              [
+                2.0,
+                -0.122682935
+              ]
+            ],
+            "interpolation": "smooth"
+          },
+          "tentacle_6_joint_2": {
+            "keys": [
+              [
+                0.0,
+                -0.096448823
+              ],
+              [
+                0.25,
+                0.151979027
+              ],
+              [
+                0.5,
+                0.096448823
+              ],
+              [
+                0.75,
+                -0.151979027
+              ],
+              [
+                1.0,
+                -0.096448823
+              ],
+              [
+                1.25,
+                0.151979027
+              ],
+              [
+                1.5,
+                0.096448823
+              ],
+              [
+                1.75,
+                -0.151979027
+              ],
+              [
+                2.0,
+                -0.096448823
+              ]
+            ],
+            "interpolation": "smooth"
+          }
+        },
+        "roots": {
+          "root": {
+            "translation": {
+              "keys": [
+                [
+                  0.0,
+                  [
+                    0.0,
+                    0.0,
+                    0.0
+                  ]
+                ],
+                [
+                  0.5,
+                  [
+                    0.0,
+                    0.0,
+                    0.22
+                  ]
+                ],
+                [
+                  1.0,
+                  [
+                    0.0,
+                    0.0,
+                    0.0
+                  ]
+                ],
+                [
+                  1.5,
+                  [
+                    0.0,
+                    0.0,
+                    -0.22
+                  ]
+                ],
+                [
+                  2.0,
+                  [
+                    0.0,
+                    0.0,
+                    0.0
+                  ]
+                ]
+              ],
+              "interpolation": "smooth"
+            }
+          }
+        },
+        "effects": {},
+        "events": [],
+        "initial_state": null,
+        "state": "float-runtime"
+      }
+    }
+  },
+  "motion_preview": {
+    "fps": 24,
+    "clips": [
+      {
+        "id": "float-runtime",
+        "duration_s": 2.0,
+        "export_fbx": true,
+        "start": 1,
+        "end": 49,
+        "loop": true,
+        "actions": {
+          "jellyfish_root": "AGMotion_float-runtime_0",
+          "tentacle_0_joint_0": "AGMotion_float-runtime_1",
+          "tentacle_0_joint_1": "AGMotion_float-runtime_2",
+          "tentacle_0_joint_2": "AGMotion_float-runtime_3",
+          "tentacle_2_joint_0": "AGMotion_float-runtime_4",
+          "tentacle_2_joint_1": "AGMotion_float-runtime_5",
+          "tentacle_2_joint_2": "AGMotion_float-runtime_6",
+          "tentacle_4_joint_0": "AGMotion_float-runtime_7",
+          "tentacle_4_joint_1": "AGMotion_float-runtime_8",
+          "tentacle_4_joint_2": "AGMotion_float-runtime_9",
+          "tentacle_6_joint_0": "AGMotion_float-runtime_10",
+          "tentacle_6_joint_1": "AGMotion_float-runtime_11",
+          "tentacle_6_joint_2": "AGMotion_float-runtime_12"
+        },
+        "tracks": [
+          {
+            "object": "jellyfish_root",
+            "target": "root",
+            "type": "root_translation",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              ],
+              [
+                0.5,
+                [
+                  0.0,
+                  0.0,
+                  0.22
+                ]
+              ],
+              [
+                1.0,
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              ],
+              [
+                1.5,
+                [
+                  0.0,
+                  0.0,
+                  -0.22
+                ]
+              ],
+              [
+                2.0,
+                [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              ]
+            ],
+            "space": "blender_local"
+          },
+          {
+            "object": "tentacle_0_joint_0",
+            "target": "tentacle_0_joint_0",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.25,
+                0.09
+              ],
+              [
+                0.5,
+                0.0
+              ],
+              [
+                0.75,
+                -0.09
+              ],
+              [
+                1.0,
+                -0.0
+              ],
+              [
+                1.25,
+                0.09
+              ],
+              [
+                1.5,
+                0.0
+              ],
+              [
+                1.75,
+                -0.09
+              ],
+              [
+                2.0,
+                -0.0
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_0_joint_1",
+            "target": "tentacle_0_joint_1",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0.067445514
+              ],
+              [
+                0.25,
+                0.122682935
+              ],
+              [
+                0.5,
+                -0.067445514
+              ],
+              [
+                0.75,
+                -0.122682935
+              ],
+              [
+                1.0,
+                0.067445514
+              ],
+              [
+                1.25,
+                0.122682935
+              ],
+              [
+                1.5,
+                -0.067445514
+              ],
+              [
+                1.75,
+                -0.122682935
+              ],
+              [
+                2.0,
+                0.067445514
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_0_joint_2",
+            "target": "tentacle_0_joint_2",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0.151979027
+              ],
+              [
+                0.25,
+                0.096448823
+              ],
+              [
+                0.5,
+                -0.151979027
+              ],
+              [
+                0.75,
+                -0.096448823
+              ],
+              [
+                1.0,
+                0.151979027
+              ],
+              [
+                1.25,
+                0.096448823
+              ],
+              [
+                1.5,
+                -0.151979027
+              ],
+              [
+                1.75,
+                -0.096448823
+              ],
+              [
+                2.0,
+                0.151979027
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_2_joint_0",
+            "target": "tentacle_2_joint_0",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0.09
+              ],
+              [
+                0.25,
+                0.0
+              ],
+              [
+                0.5,
+                -0.09
+              ],
+              [
+                0.75,
+                -0.0
+              ],
+              [
+                1.0,
+                0.09
+              ],
+              [
+                1.25,
+                0.0
+              ],
+              [
+                1.5,
+                -0.09
+              ],
+              [
+                1.75,
+                -0.0
+              ],
+              [
+                2.0,
+                0.09
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_2_joint_1",
+            "target": "tentacle_2_joint_1",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0.122682935
+              ],
+              [
+                0.25,
+                -0.067445514
+              ],
+              [
+                0.5,
+                -0.122682935
+              ],
+              [
+                0.75,
+                0.067445514
+              ],
+              [
+                1.0,
+                0.122682935
+              ],
+              [
+                1.25,
+                -0.067445514
+              ],
+              [
+                1.5,
+                -0.122682935
+              ],
+              [
+                1.75,
+                0.067445514
+              ],
+              [
+                2.0,
+                0.122682935
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_2_joint_2",
+            "target": "tentacle_2_joint_2",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0.096448823
+              ],
+              [
+                0.25,
+                -0.151979027
+              ],
+              [
+                0.5,
+                -0.096448823
+              ],
+              [
+                0.75,
+                0.151979027
+              ],
+              [
+                1.0,
+                0.096448823
+              ],
+              [
+                1.25,
+                -0.151979027
+              ],
+              [
+                1.5,
+                -0.096448823
+              ],
+              [
+                1.75,
+                0.151979027
+              ],
+              [
+                2.0,
+                0.096448823
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_4_joint_0",
+            "target": "tentacle_4_joint_0",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.25,
+                -0.09
+              ],
+              [
+                0.5,
+                -0.0
+              ],
+              [
+                0.75,
+                0.09
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                1.25,
+                -0.09
+              ],
+              [
+                1.5,
+                -0.0
+              ],
+              [
+                1.75,
+                0.09
+              ],
+              [
+                2.0,
+                0.0
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_4_joint_1",
+            "target": "tentacle_4_joint_1",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                -0.067445514
+              ],
+              [
+                0.25,
+                -0.122682935
+              ],
+              [
+                0.5,
+                0.067445514
+              ],
+              [
+                0.75,
+                0.122682935
+              ],
+              [
+                1.0,
+                -0.067445514
+              ],
+              [
+                1.25,
+                -0.122682935
+              ],
+              [
+                1.5,
+                0.067445514
+              ],
+              [
+                1.75,
+                0.122682935
+              ],
+              [
+                2.0,
+                -0.067445514
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_4_joint_2",
+            "target": "tentacle_4_joint_2",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                -0.151979027
+              ],
+              [
+                0.25,
+                -0.096448823
+              ],
+              [
+                0.5,
+                0.151979027
+              ],
+              [
+                0.75,
+                0.096448823
+              ],
+              [
+                1.0,
+                -0.151979027
+              ],
+              [
+                1.25,
+                -0.096448823
+              ],
+              [
+                1.5,
+                0.151979027
+              ],
+              [
+                1.75,
+                0.096448823
+              ],
+              [
+                2.0,
+                -0.151979027
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_6_joint_0",
+            "target": "tentacle_6_joint_0",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                -0.09
+              ],
+              [
+                0.25,
+                -0.0
+              ],
+              [
+                0.5,
+                0.09
+              ],
+              [
+                0.75,
+                0.0
+              ],
+              [
+                1.0,
+                -0.09
+              ],
+              [
+                1.25,
+                -0.0
+              ],
+              [
+                1.5,
+                0.09
+              ],
+              [
+                1.75,
+                0.0
+              ],
+              [
+                2.0,
+                -0.09
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_6_joint_1",
+            "target": "tentacle_6_joint_1",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                -0.122682935
+              ],
+              [
+                0.25,
+                0.067445514
+              ],
+              [
+                0.5,
+                0.122682935
+              ],
+              [
+                0.75,
+                -0.067445514
+              ],
+              [
+                1.0,
+                -0.122682935
+              ],
+              [
+                1.25,
+                0.067445514
+              ],
+              [
+                1.5,
+                0.122682935
+              ],
+              [
+                1.75,
+                -0.067445514
+              ],
+              [
+                2.0,
+                -0.122682935
+              ]
+            ],
+            "axis": "z"
+          },
+          {
+            "object": "tentacle_6_joint_2",
+            "target": "tentacle_6_joint_2",
+            "type": "joint_angle",
+            "interpolation": "smooth",
+            "keys": [
+              [
+                0.0,
+                -0.096448823
+              ],
+              [
+                0.25,
+                0.151979027
+              ],
+              [
+                0.5,
+                0.096448823
+              ],
+              [
+                0.75,
+                -0.151979027
+              ],
+              [
+                1.0,
+                -0.096448823
+              ],
+              [
+                1.25,
+                0.151979027
+              ],
+              [
+                1.5,
+                0.096448823
+              ],
+              [
+                1.75,
+                -0.151979027
+              ],
+              [
+                2.0,
+                -0.096448823
+              ]
+            ],
+            "axis": "z"
+          }
+        ]
+      }
+    ]
+  },
+  "motion_source": {
+    "path": "assets/mechanical-jellyfish/motion.json",
+    "sha256": "1c3c4317de5b33833be1298d94a33179c48c2378c629dffbeb1cd001e33a580a"
+  },
+  "dependencies": [
+    "assets/mechanical-jellyfish/motion.json"
+  ],
+  "unit_scale_m": 0.28,
+  "export_scale": 1.0,
+  "max_triangles": 20000,
+  "max_vertices": 15000,
+  "max_texture_decoded_bytes": 33554432,
+  "max_objects": 48,
+  "max_mesh_parts": 48,
+  "max_bones": 128,
+  "max_roblox_lights": 8,
+  "max_roblox_effects": 16,
+  "max_neon_parts": 16,
+  "max_triangles_per_mesh": 20000,
+  "fbx_apply_scale": "FBX_SCALE_UNITS",
+  "fbx_bake_animation": false,
+  "fbx_path_mode": "COPY",
+  "fbx_embed_textures": true,
+  "fbx_axis_forward": "Z",
+  "fbx_axis_up": "Y"
 }

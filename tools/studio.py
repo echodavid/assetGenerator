@@ -1288,9 +1288,16 @@ def check_metadata(directory, allow_unjustified_budget_override=False,
         module_spec = importlib.util.spec_from_file_location('assetgenerator_motion', ROOT / 'library/blender/motion.py')
         module = importlib.util.module_from_spec(module_spec)
         module_spec.loader.exec_module(module)
+        # Motion compilers use tuples internally for vectors and key pairs,
+        # while asset.json necessarily contains JSON arrays. Compare the
+        # serialized contract shape so a valid round-trip does not appear stale.
+        compiled_mechanism = json.loads(json.dumps(
+            module.compile_mechanism(spec, spec.get('axes')), allow_nan=False))
+        compiled_preview = json.loads(json.dumps(
+            module.compile_blender_preview(spec), allow_nan=False))
         if (spec.get('asset') != data.get('id') or
-                module.compile_mechanism(spec, spec.get('axes')) != data.get('mechanism_motion') or
-                module.compile_blender_preview(spec) != data.get('motion_preview')):
+                compiled_mechanism != data.get('mechanism_motion') or
+                compiled_preview != data.get('motion_preview')):
             raise ValueError('MotionSpec y mechanism_motion no coinciden; vuelve a ejecutar animate')
     gltf_animation_mode = data.get('gltf_animation_mode', 'ACTIONS')
     if gltf_animation_mode not in ('ACTIONS', 'NLA_TRACKS', 'SCENE'):

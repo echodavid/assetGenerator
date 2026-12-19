@@ -52,6 +52,9 @@ if motion_source is not None:
     motion_module_spec.loader.exec_module(motion_module)
     compiled = motion_module.compile_motion(motion_spec)
     preview = motion_module.compile_blender_preview(motion_spec)
+    # JSON stores vectors and key pairs as arrays; the compiler uses tuples
+    # internally. Compare the public, serialized shape of the preview contract.
+    preview = json.loads(json.dumps(preview, allow_nan=False))
     if preview != metadata.get('motion_preview'):
         raise ValueError('motion_preview no coincide con MotionSpec; vuelve a ejecutar animate')
     scene = bpy.context.scene

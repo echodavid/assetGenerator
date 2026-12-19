@@ -116,7 +116,7 @@ def create_look_at_action(joint, target_world, start_frame, end_frame,
         animation = joint.animation_data
         if animation:
             animation.action = original_action
-            if hasattr(animation, 'action_slot'):
+            if original_action is not None and original_slot is not None and hasattr(animation, 'action_slot'):
                 animation.action_slot = original_slot
             animation.use_nla = original_use_nla
         joint.rotation_mode = original_mode
@@ -125,7 +125,7 @@ def create_look_at_action(joint, target_world, start_frame, end_frame,
         joint.rotation_axis_angle = original_axis_angle
         joint.location = original_location
         joint.scale = original_scale
-        scene.frame_set(*original_frame)
+        scene.frame_set(original_frame[0], subframe=original_frame[1])
         bpy.context.view_layer.update()
 
 

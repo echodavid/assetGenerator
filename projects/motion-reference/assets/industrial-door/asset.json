@@ -118,8 +118,8 @@
         "axis": "y",
         "type": "joint_angle",
         "limits": {
-          "min": -0.02,
-          "max": 1.5707963267948966
+          "min": -1.5707963267948966,
+          "max": 0.02
         }
       }
     },
@@ -136,7 +136,7 @@
         "loop": false,
         "root_motion": "none",
         "targets": {
-          "leaf": 1.5707963267948966
+          "leaf": -1.5707963267948966
         },
         "roots": {},
         "effects": {},
@@ -278,7 +278,7 @@
   },
   "motion_source": {
     "path": "assets/industrial-door/motion.json",
-    "sha256": "793431446a60dfcec2de885bd721638eb7f9ada54dc48e7d5ae2fc4116abc988"
+    "sha256": "77542e6061fa87a993d887083174d4022952e21b0ac269ea6c90f4ed06ab9186"
   },
   "dependencies": [
     "assets/industrial-door/motion.json"
@@ -341,7 +341,7 @@
               ],
               [
                 1.2,
-                1.5707963267948966
+                -1.5707963267948966
               ]
             ],
             "axis": "z"
@@ -367,7 +367,7 @@
             "keys": [
               [
                 0.0,
-                1.5707963267948966
+                -1.5707963267948966
               ],
               [
                 1.2,

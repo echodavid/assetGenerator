@@ -1,14 +1,10 @@
 # Motion reference
 
-Tres rutas reproducibles de animación V4. Usa Blender 5.2.2 y el perfil Roblox vigente.
+Cuatro rutas V4 reproducibles con Blender 5.2.2 y el perfil Roblox vigente. La sesión del 18 de diciembre regeneró build, validate, render y export de puerta, bípedo, pabellón y medusa; sus estados CLI quedaron `current`. Las revisiones visuales corresponden a imágenes Blender, no a playback en Roblox.
 
-Vista comparativa de las seis muestras visuales disponibles: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png).
+Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-cases-contact-sheet.png). Procedimiento Studio: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). En Luna no había una instancia de Roblox Studio conectada, así que importación y playback siguen pendientes.
 
-Procedimiento único para la siguiente sesión de Studio/Luna: [`STUDIO_VALIDATION.md`](STUDIO_VALIDATION.md). Ninguna ejecución Roblox se declara aprobada todavía.
-
-MotionSpec puede declarar varios targets semánticos para el mismo `Motor6D` en ejes distintos; el runtime compone esos canales como una sola transformación y rechaza ejes repetidos o mezcla de rotación/desplazamiento. La reproducción de esas combinaciones aún requiere Studio.
-
-**Estado de artefactos (18 dic 2026):** la CLI reporta build, validate, render y export como `stale` para `industrial-door`, `gait-biped` y `collapse-pavilion`. Los cambios recientes al pipeline/runtime no están en sus paquetes exportados; vuelve a ejecutar los comandos de regeneración indicados abajo antes de abrir/importar cualquier export.
+MotionSpec permite varios targets semánticos para el mismo `Motor6D` en ejes distintos; el runtime los compone en una transformación por junta y rechaza ejes repetidos o mezcla de rotación/desplazamiento. Esta ruta ya genera paquetes en Blender, pero necesita el smoke de Studio del checklist.
 
 ## Puerta
 
@@ -17,7 +13,7 @@ python3 tools/studio.py animate industrial-door --project motion-reference --spe
 python3 tools/studio.py quality industrial-door --project motion-reference --target roblox --force-target
 ```
 
-Produce `open`/`close`, preview Blender, FBX con round-trip y controlador Motor6D con estado de luz. Studio playback pendiente.
+Produce `open`/`close` y `warning-cycle`, preview Blender, FBX con round-trip y controlador Motor6D con estado de luz. Las 25 muestras BVH por clip no detectaron cruces con el marco; tamaño validado: 1.76 × 0.24 × 2.2 m. Playback Studio pendiente.
 
 ## Bípedo
 
@@ -26,7 +22,7 @@ python3 tools/studio.py animate gait-biped --project motion-reference --spec pro
 python3 tools/studio.py quality gait-biped --project motion-reference --target roblox --force-target
 ```
 
-Gait IK con brazos, cuello `Motor6D` y retarget de 6 a 8 studs usando el mismo source. `walk`, `run`, `idle` y `look` tienen evidencia histórica de export/round-trip; `look-at` sigue pendiente de regeneración. `turn` usa el nuevo canal Luau `root_yaw`, y queda pendiente regenerar y probarlo en Studio. Es un blockout: reproducción en Studio sigue pendiente. Consulta el [README del asset](assets/gait-biped/README.md) para el estado y los artefactos por clip.
+Gait IK con brazos, cuello `Motor6D`, retarget de 6 a 8 studs y seis clips (`walk`, `run`, `idle`, `look`, `look-at`, `turn`). Blender 5.2.2 pasó validación y round-trip de los clips; el `turn` usa `root_yaw` runtime. Es un blockout rígido, no un rig R15 de producción. Studio playback y retarget importado pendientes. Consulta el [README del asset](assets/gait-biped/README.md).
 
 ## Derrumbe híbrido
 
@@ -34,9 +30,19 @@ Gait IK con brazos, cuello `Motor6D` y retarget de 6 a 8 studs usando el mismo s
 python3 tools/studio.py quality collapse-pavilion --project motion-reference --target roblox --force-target
 ```
 
-Doce paneles se mueven por trayectorias y tres piezas de techo se entregan a release físico. Hay coordinador Play/Reset/Destroy; colisiones y comportamiento físico requieren Studio. Preview no es una simulación física.
+Doce paneles se mueven por trayectorias y tres piezas de techo se entregan a release físico. Blender 5.2.2 pasó build/validate/render/export. Hay coordinador Play/Reset/Destroy; colisiones y comportamiento físico requieren Studio. El preview no es una simulación física.
 
-Las hojas y GIF/MP4 de poses están en `evidence/` por asset. Los GIF son muestras discretas del render Blender, no capturas de Roblox. El caso multipodal `giant-spider` se mantiene en `projects/geometry-v2-demo/assets/giant-spider/`.
+## Evidencia Blender regenerada
+
+Cada video recorre las poses muestreadas de la hoja del clip a 4 fps; GIF y MP4 son secuencias discretas, no una captura continua del playback de Studio.
+
+| Caso | MP4 | GIF | Hoja PNG |
+| --- | --- | --- | --- |
+| Puerta | [`door-v4-sampled-poses.mp4`](assets/industrial-door/evidence/door-v4-sampled-poses.mp4) | [`door-v4-sampled-poses.gif`](assets/industrial-door/evidence/door-v4-sampled-poses.gif) | [`door-v4-motion-sheet.png`](assets/industrial-door/evidence/door-v4-motion-sheet.png) |
+| Bípedo | [`biped-v4-sampled-poses.mp4`](assets/gait-biped/evidence/biped-v4-sampled-poses.mp4) | [`biped-v4-sampled-poses.gif`](assets/gait-biped/evidence/biped-v4-sampled-poses.gif) | [`biped-v4-motion-sheet.png`](assets/gait-biped/evidence/biped-v4-motion-sheet.png) |
+| Pabellón | [`pavilion-v4-sampled-poses.mp4`](assets/collapse-pavilion/evidence/pavilion-v4-sampled-poses.mp4) | [`pavilion-v4-sampled-poses.gif`](assets/collapse-pavilion/evidence/pavilion-v4-sampled-poses.gif) | [`pavilion-v4-motion-sheet.png`](assets/collapse-pavilion/evidence/pavilion-v4-motion-sheet.png) |
+
+El caso multipodal `giant-spider` se mantiene en `projects/geometry-v2-demo/assets/giant-spider/`.
 
 ## Composición reutilizada
 
@@ -45,4 +51,4 @@ Las hojas y GIF/MP4 de poses están en `evidence/` por asset. Los GIF son muestr
 - `projects/geometry-v2-demo/assets/serpent/evidence/`: onda de rig skinned en el clip idle.
 
 Estos ejemplos existentes pasan build/validate/render/export en Blender 5.2.2. Las vistas son previews Blender. Roblox Studio y el runtime importado siguen pendientes.
-- `projects/geometry-v2-demo/assets/mechanical-jellyfish/evidence/`: previews históricos del root flotante. La nueva cadena articulada está pendiente de rebuild y no aparece aún en esos videos.
+- [`jellyfish-v4-sampled-poses.mp4`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-sampled-poses.mp4), [`GIF`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-sampled-poses.gif) y [`PNG`](../../geometry-v2-demo/assets/mechanical-jellyfish/evidence/jellyfish-v4-motion-sheet.png): cuatro cadenas rígidas articuladas y root flotante; Blender 5.2.2 pasó build/validate/render/export. Studio pendiente.

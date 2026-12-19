@@ -2,10 +2,34 @@
   "version": 1,
   "asset": "mechanical-jellyfish",
   "bindings": {
-    "root": "shell"
+    "root": "shell",
+    "tentacle_0_joint_0": "motor_tentacle_0_joint_0",
+    "tentacle_0_joint_1": "motor_tentacle_0_joint_1",
+    "tentacle_0_joint_2": "motor_tentacle_0_joint_2",
+    "tentacle_2_joint_0": "motor_tentacle_2_joint_0",
+    "tentacle_2_joint_1": "motor_tentacle_2_joint_1",
+    "tentacle_2_joint_2": "motor_tentacle_2_joint_2",
+    "tentacle_4_joint_0": "motor_tentacle_4_joint_0",
+    "tentacle_4_joint_1": "motor_tentacle_4_joint_1",
+    "tentacle_4_joint_2": "motor_tentacle_4_joint_2",
+    "tentacle_6_joint_0": "motor_tentacle_6_joint_0",
+    "tentacle_6_joint_1": "motor_tentacle_6_joint_1",
+    "tentacle_6_joint_2": "motor_tentacle_6_joint_2"
   },
   "preview_bindings": {
-    "root": "jellyfish_root"
+    "root": "jellyfish_root",
+    "tentacle_0_joint_0": "tentacle_0_joint_0",
+    "tentacle_0_joint_1": "tentacle_0_joint_1",
+    "tentacle_0_joint_2": "tentacle_0_joint_2",
+    "tentacle_2_joint_0": "tentacle_2_joint_0",
+    "tentacle_2_joint_1": "tentacle_2_joint_1",
+    "tentacle_2_joint_2": "tentacle_2_joint_2",
+    "tentacle_4_joint_0": "tentacle_4_joint_0",
+    "tentacle_4_joint_1": "tentacle_4_joint_1",
+    "tentacle_4_joint_2": "tentacle_4_joint_2",
+    "tentacle_6_joint_0": "tentacle_6_joint_0",
+    "tentacle_6_joint_1": "tentacle_6_joint_1",
+    "tentacle_6_joint_2": "tentacle_6_joint_2"
   },
   "fps": 24,
   "clips": [
@@ -20,14 +44,579 @@
           "type": "root_translation",
           "interpolation": "smooth",
           "keys": [
-            [0.0, [0.0, 0.0, 0.0]],
-            [0.5, [0.0, 0.0, 0.22]],
-            [1.0, [0.0, 0.0, 0.0]],
-            [1.5, [0.0, 0.0, -0.22]],
-            [2.0, [0.0, 0.0, 0.0]]
+            [
+              0.0,
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            [
+              0.5,
+              [
+                0.0,
+                0.0,
+                0.22
+              ]
+            ],
+            [
+              1.0,
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            [
+              1.5,
+              [
+                0.0,
+                0.0,
+                -0.22
+              ]
+            ],
+            [
+              2.0,
+              [
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_0_joint_0",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.25,
+              0.09
+            ],
+            [
+              0.5,
+              0.0
+            ],
+            [
+              0.75,
+              -0.09
+            ],
+            [
+              1.0,
+              -0.0
+            ],
+            [
+              1.25,
+              0.09
+            ],
+            [
+              1.5,
+              0.0
+            ],
+            [
+              1.75,
+              -0.09
+            ],
+            [
+              2.0,
+              -0.0
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_0_joint_1",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              0.067445514
+            ],
+            [
+              0.25,
+              0.122682935
+            ],
+            [
+              0.5,
+              -0.067445514
+            ],
+            [
+              0.75,
+              -0.122682935
+            ],
+            [
+              1.0,
+              0.067445514
+            ],
+            [
+              1.25,
+              0.122682935
+            ],
+            [
+              1.5,
+              -0.067445514
+            ],
+            [
+              1.75,
+              -0.122682935
+            ],
+            [
+              2.0,
+              0.067445514
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_0_joint_2",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              0.151979027
+            ],
+            [
+              0.25,
+              0.096448823
+            ],
+            [
+              0.5,
+              -0.151979027
+            ],
+            [
+              0.75,
+              -0.096448823
+            ],
+            [
+              1.0,
+              0.151979027
+            ],
+            [
+              1.25,
+              0.096448823
+            ],
+            [
+              1.5,
+              -0.151979027
+            ],
+            [
+              1.75,
+              -0.096448823
+            ],
+            [
+              2.0,
+              0.151979027
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_2_joint_0",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              0.09
+            ],
+            [
+              0.25,
+              0.0
+            ],
+            [
+              0.5,
+              -0.09
+            ],
+            [
+              0.75,
+              -0.0
+            ],
+            [
+              1.0,
+              0.09
+            ],
+            [
+              1.25,
+              0.0
+            ],
+            [
+              1.5,
+              -0.09
+            ],
+            [
+              1.75,
+              -0.0
+            ],
+            [
+              2.0,
+              0.09
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_2_joint_1",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              0.122682935
+            ],
+            [
+              0.25,
+              -0.067445514
+            ],
+            [
+              0.5,
+              -0.122682935
+            ],
+            [
+              0.75,
+              0.067445514
+            ],
+            [
+              1.0,
+              0.122682935
+            ],
+            [
+              1.25,
+              -0.067445514
+            ],
+            [
+              1.5,
+              -0.122682935
+            ],
+            [
+              1.75,
+              0.067445514
+            ],
+            [
+              2.0,
+              0.122682935
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_2_joint_2",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              0.096448823
+            ],
+            [
+              0.25,
+              -0.151979027
+            ],
+            [
+              0.5,
+              -0.096448823
+            ],
+            [
+              0.75,
+              0.151979027
+            ],
+            [
+              1.0,
+              0.096448823
+            ],
+            [
+              1.25,
+              -0.151979027
+            ],
+            [
+              1.5,
+              -0.096448823
+            ],
+            [
+              1.75,
+              0.151979027
+            ],
+            [
+              2.0,
+              0.096448823
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_4_joint_0",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.25,
+              -0.09
+            ],
+            [
+              0.5,
+              -0.0
+            ],
+            [
+              0.75,
+              0.09
+            ],
+            [
+              1.0,
+              0.0
+            ],
+            [
+              1.25,
+              -0.09
+            ],
+            [
+              1.5,
+              -0.0
+            ],
+            [
+              1.75,
+              0.09
+            ],
+            [
+              2.0,
+              0.0
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_4_joint_1",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              -0.067445514
+            ],
+            [
+              0.25,
+              -0.122682935
+            ],
+            [
+              0.5,
+              0.067445514
+            ],
+            [
+              0.75,
+              0.122682935
+            ],
+            [
+              1.0,
+              -0.067445514
+            ],
+            [
+              1.25,
+              -0.122682935
+            ],
+            [
+              1.5,
+              0.067445514
+            ],
+            [
+              1.75,
+              0.122682935
+            ],
+            [
+              2.0,
+              -0.067445514
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_4_joint_2",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              -0.151979027
+            ],
+            [
+              0.25,
+              -0.096448823
+            ],
+            [
+              0.5,
+              0.151979027
+            ],
+            [
+              0.75,
+              0.096448823
+            ],
+            [
+              1.0,
+              -0.151979027
+            ],
+            [
+              1.25,
+              -0.096448823
+            ],
+            [
+              1.5,
+              0.151979027
+            ],
+            [
+              1.75,
+              0.096448823
+            ],
+            [
+              2.0,
+              -0.151979027
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_6_joint_0",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              -0.09
+            ],
+            [
+              0.25,
+              -0.0
+            ],
+            [
+              0.5,
+              0.09
+            ],
+            [
+              0.75,
+              0.0
+            ],
+            [
+              1.0,
+              -0.09
+            ],
+            [
+              1.25,
+              -0.0
+            ],
+            [
+              1.5,
+              0.09
+            ],
+            [
+              1.75,
+              0.0
+            ],
+            [
+              2.0,
+              -0.09
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_6_joint_1",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              -0.122682935
+            ],
+            [
+              0.25,
+              0.067445514
+            ],
+            [
+              0.5,
+              0.122682935
+            ],
+            [
+              0.75,
+              -0.067445514
+            ],
+            [
+              1.0,
+              -0.122682935
+            ],
+            [
+              1.25,
+              0.067445514
+            ],
+            [
+              1.5,
+              0.122682935
+            ],
+            [
+              1.75,
+              -0.067445514
+            ],
+            [
+              2.0,
+              -0.122682935
+            ]
+          ]
+        },
+        {
+          "target": "tentacle_6_joint_2",
+          "type": "joint_angle",
+          "interpolation": "smooth",
+          "keys": [
+            [
+              0.0,
+              -0.096448823
+            ],
+            [
+              0.25,
+              0.151979027
+            ],
+            [
+              0.5,
+              0.096448823
+            ],
+            [
+              0.75,
+              -0.151979027
+            ],
+            [
+              1.0,
+              -0.096448823
+            ],
+            [
+              1.25,
+              0.151979027
+            ],
+            [
+              1.5,
+              0.096448823
+            ],
+            [
+              1.75,
+              -0.151979027
+            ],
+            [
+              2.0,
+              -0.096448823
+            ]
           ]
         }
       ]
     }
-  ]
+  ],
+  "axes": {
+    "tentacle_0_joint_0": "z",
+    "tentacle_0_joint_1": "z",
+    "tentacle_0_joint_2": "z",
+    "tentacle_2_joint_0": "z",
+    "tentacle_2_joint_1": "z",
+    "tentacle_2_joint_2": "z",
+    "tentacle_4_joint_0": "z",
+    "tentacle_4_joint_1": "z",
+    "tentacle_4_joint_2": "z",
+    "tentacle_6_joint_0": "z",
+    "tentacle_6_joint_1": "z",
+    "tentacle_6_joint_2": "z"
+  }
 }
