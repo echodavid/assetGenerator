@@ -83,10 +83,10 @@ function Runtime.bind(model, config, options)
     local jointWriteMode = options.jointWriteMode or "replicated_c0"
     assert(jointWriteMode == "transform" or jointWriteMode == "replicated_c0",
         "jointWriteMode must be transform or replicated_c0")
-    if jointWriteMode == "replicated_c0" then
+    if next(config.joints) ~= nil or next(config.roots or {}) ~= nil then
         for _, item in ipairs(model:GetDescendants()) do
             assert(not item:IsA("Animator"),
-                "replicated_c0 cannot share joints with an Animator")
+                "mechanism runtime cannot share model joints or root with an Animator")
         end
     end
     local joints, initial, initialC0, values, roots, rootPart, rootInitial = {}, {}, {}, {}, {}, nil, nil
