@@ -35,6 +35,7 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 - Sube y mapea los FBX `walk`, `run`, `idle`, `look`, `look-at` y `turn` usando los `logical_id` de `exports/animations/manifest.json`.
 - Reproduce los seis con `Animator`; para transicionar entre locomoción, llama `Player.play(model, "run", {fadeTime = 0.2, stopOthers = true})` (y lo mismo al volver a `walk`) y confirma que solo se desvanecen los tracks gestionados por ese módulo. Comprueba locomoción/contactos, cambio sin salto inesperado, `idle` con piernas quietas, `look` con giro lateral y retorno, `look-at` al objetivo y `turn` rotando el cuerpo completo 180° sobre el root.
 - Los seis clips y sus round-trips FBX ya pasaron Blender 5.2.2; en Studio confirma dirección, contactos, continuidad e importación real.
+- Si el clip publicado incluye `KeyframeMarker`, conecta `Player.onMarker(model, logicalId, markerName, callback)` antes de reproducirlo. Confirma que la señal llega una vez por marker y que `Player.release(model)` desconecta listeners; reserva markers para sincronía/VFX y valida la lógica de gameplay en servidor.
 - Repite el import con la variante visual de 8 studs si el flujo de retarget está disponible; confirma proporciones y root delta.
 
 ## Pabellón híbrido

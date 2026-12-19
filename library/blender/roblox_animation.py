@@ -108,6 +108,10 @@ cleanupEntry = function(entry, stopTrack)
         if stopTrack then pcall(function() entry.track:Stop(0) end) end
     end
     if entry.endedConnection then pcall(function() entry.endedConnection:Disconnect() end) end
+    for connection in pairs(entry.markerConnections or {}) do
+        pcall(function() connection:Disconnect() end)
+    end
+    entry.markerConnections = {}
     if entry.animation then pcall(function() entry.animation:Destroy() end) end
 end
 
@@ -116,8 +120,7 @@ local function watchEntry(model, logicalId, entry)
     entry.endedConnection = entry.track.Ended:Connect(function()
         local current = tracks[model]
         if current and current[logicalId] == entry then
-            if entry.endedConnection then entry.endedConnection:Disconnect() end
-            if entry.animation then entry.animation:Destroy() end
+            cleanupEntry(entry, false)
             current[logicalId] = nil
         end
     end)
@@ -158,7 +161,8 @@ function Player.load(model, logicalId, options)
         return nil, tostring(trackOrError)
     end
     local track = trackOrError
-    local entry = {track = track, animation = animation, animator = animator}
+    local entry = {track = track, animation = animation, animator = animator,
+                   markerConnections = {}}
     modelTracks[logicalId] = entry
     local configured, configureError = configureTrack(track, config, options)
     if not configured then
@@ -167,6 +171,22 @@ function Player.load(model, logicalId, options)
         return nil, tostring(configureError)
     end
     return track
+end
+
+function Player.onMarker(model, logicalId, markerName, callback)
+    assert(type(markerName) == "string" and #markerName > 0,
+           "markerName must be a non-empty string")
+    assert(type(callback) == "function", "callback must be a function")
+    local track, loadError = Player.load(model, logicalId)
+    if not track then return nil, loadError end
+    local entry = tracks[model] and tracks[model][logicalId]
+    if not entry then return nil, "AnimationTrack entry expired while connecting marker" end
+    local ok, connection = pcall(function()
+        return track:GetMarkerReachedSignal(markerName):Connect(callback)
+    end)
+    if not ok then return nil, tostring(connection) end
+    entry.markerConnections[connection] = true
+    return connection
 end
 
 function Player.play(model, logicalId, options)
