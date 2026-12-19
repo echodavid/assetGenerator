@@ -10,6 +10,6 @@ python3 tools/studio.py quality industrial-door --project motion-reference --tar
 python3 tools/studio.py status industrial-door --project motion-reference
 ```
 
-Blender 5.2.2 build/validate/render/export y el round-trip FBX para los dos clips pasan. `renders/motion-sheet.png` muestra nueve poses de apertura/cierre. La puerta no se ha importado ni reproducido en Roblox Studio: quedan pendientes validar el eje/dirección, la articulación Motor6D, el orden `roblox-effects.apply` antes de `motion-runtime.bind`, y el comportamiento repetido/reset dentro del motor.
+Evidencia histórica: Blender 5.2.2 build/validate/render/export y el round-trip FBX pasaron para `open`/`close` antes de agregar `warning-cycle` y hacer explícita la conversión de ejes. El GIF anterior también sirve como referencia visual del giro (el conversor previo mapeaba el eje Roblox Y a Blender Z), pero esos outputs no incluyen el tercer clip ni prueban el código actual; vuelve a ejecutar los comandos anteriores para los tres clips. Todavía no se ha reproducido en Roblox Studio: quedan por validar la conversión explícita, la articulación Motor6D, el orden `roblox-effects.apply` antes de `motion-runtime.bind`, y el comportamiento repetido/reset dentro del motor.
 
-`evidence/industrial-door-open-close.gif` anima las diez poses muestreadas de apertura y cierre; la hoja completa acompaña al GIF. Es evidencia de Blender, no playback Roblox.
+`evidence/industrial-door-open-close.gif` es una referencia de las diez poses muestreadas de apertura/cierre con la versión anterior del spec. No muestra `warning-cycle` ni acredita la ruta explícita actual; es evidencia Blender, no playback Roblox.
