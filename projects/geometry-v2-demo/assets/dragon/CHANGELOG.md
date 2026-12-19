@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-19
+- Regenerado el handoff con Blender 5.2.2 tras el contrato de manifest actualizado: los clips `idle`/`flight` FBX quedan separados de `Scene` GLB. `quality`, schema del manifest y `studio check` pasan. Rojo serializó el harness de vuelo; no hubo instancia Studio disponible para playback.
+
+## 2026-12-19
 - Añadí un clip `flight` de alas y cola, independiente del `idle`, con prioridad `Movement`; `idle` declara `Idle`. Ambas acciones se exportan por el pipeline FBX usual con seis bindings verificables. Quality Blender 5.2.2 y round-trip pasaron; revisé la hoja/contact sheet, guardé PNG/MP4 versionados y preparé smoke Studio, pendiente de AnimationId real.
 
 ## 2026-12-18
