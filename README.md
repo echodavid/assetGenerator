@@ -25,8 +25,11 @@ El movimiento se declara en un MotionSpec por asset; `animate --quality` lo comp
 python3 tools/studio.py new mi-puerta --project motion-reference --target roblox
 # Edita projects/motion-reference/assets/mi-puerta/source.py, asset.json y motion.json.
 python3 tools/studio.py animate mi-puerta --project motion-reference --quality
+python3 tools/package_roblox_scripts.py mi-puerta --project motion-reference
 python3 tools/studio.py status mi-puerta --project motion-reference
 ```
+
+`package_roblox_scripts.py` usa Rojo 7 para reunir los ModuleScripts exportados en `exports/roblox-scripts.rbxmx`, listo para abrir/importar como una carpeta de módulos en Studio. El archivo contiene scripts/configuración Luau; importa el modelo 3D por separado desde `exports/model.glb`. La verificación confirma jerarquía y texto de fuente serializado, no sintaxis Luau ni ejecución en Studio.
 
 `animate` toma por defecto `projects/<proyecto>/assets/<asset>/motion.json`; pasa `--spec` solo cuando el MotionSpec vive en otra ruta dentro del proyecto. Consulta [`motion-reference`](projects/motion-reference/README.md) y la referencia [`gear-pair`](projects/motion-reference/assets/gear-pair/README.md) para clips, relaciones de velocidad y evidencia. El manifest indica por separado el round-trip Blender y la verificación pendiente en Roblox Studio; usa el [checklist Studio](projects/motion-reference/STUDIO_VALIDATION.md) para registrar una importación y reproducción reales.
 
