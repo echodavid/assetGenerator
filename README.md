@@ -17,7 +17,20 @@ python3 tools/studio.py export mi-asset --project stone-tycoon
 
 `project init` crea un proyecto con `style.json`, `STYLE.md` y carpetas de assets, referencias y escenas. Usa el perfil neutral `config/styles/generic.json` o pasa un perfil propio mediante `--style-file`. Rechaza proyectos existentes para proteger sus archivos. El proyecto nuevo puede usarse con los mismos generadores, materiales y pipeline sin depender de Stone Tycoon.
 
-La matriz de compatibilidad de Blender vive en `config/blender-compatibility.json`; `doctor` informa si la versión instalada está verificada para el árbol actual. Ahora Blender 5.2.2 figura como entorno principal pendiente del smoke tras los cambios recientes y 4.3.2 como referencia histórica de auditoría, sin declararlas soportadas por inferencia.
+## Animar un asset
+
+El movimiento se declara en un MotionSpec por asset; `animate --quality` lo compila y ejecuta build, validate, render y export en una sola llamada.
+
+```sh
+python3 tools/studio.py new mi-puerta --project motion-reference --target roblox
+# Edita projects/motion-reference/assets/mi-puerta/source.py, asset.json y motion.json.
+python3 tools/studio.py animate mi-puerta --project motion-reference --spec projects/motion-reference/assets/mi-puerta/motion.json --quality
+python3 tools/studio.py status mi-puerta --project motion-reference
+```
+
+Consulta [`motion-reference`](projects/motion-reference/README.md) y la referencia [`gear-pair`](projects/motion-reference/assets/gear-pair/README.md) para clips, relaciones de velocidad y evidencia. El manifest indica por separado el round-trip Blender y la verificación pendiente en Roblox Studio; usa el [checklist Studio](projects/motion-reference/STUDIO_VALIDATION.md) para registrar una importación y reproducción reales.
+
+La matriz de compatibilidad de Blender vive en `config/blender-compatibility.json`; `doctor` informa si la versión instalada está verificada para el árbol actual. Blender 5.2.2 es la versión principal y aparece verificada para las operaciones requeridas en el árbol vigente; 4.3.2 se conserva como referencia histórica, no como soporte inferido.
 Los assets Roblox guardan el hash, la categoría/subperfil y los valores del preset aplicado. Si cambia el archivo de perfil o falta una huella legacy, `check`, build y operaciones relacionadas fallan hasta reaplicar con `quality --target roblox`; la migración queda en `target_profile_history`. Overrides con `budget_override_reason` válido se conservan; overrides sin justificación requieren `--force-target` para restablecerse al preset nuevo. También se detectan cambios manuales de otros campos del perfil comparando contra el snapshot histórico, aunque el JSON del perfil haya evolucionado.
 `quality` conserva el resultado de los gates técnicos y reporta `pass_unverified_compatibility` mientras falte algún smoke de la versión instalada; el detalle enumera las operaciones pendientes. Esto permite usar el pipeline local sin confundirlo con soporte verificado.
 `python3 tools/studio.py smoke` ejecuta `doctor` y genera un structural-frame temporal por build/validate/render/export. Escribe un reporte JSON con comandos, versión, entorno, estados, hashes de logs, HEAD Git, estado/rutas del worktree y SHA-256 de la matriz consultada bajo `blender-smoke-reports/`; exige que `doctor`, cada proceso y `render-report.json` coincidan en la versión Blender observada. Un resultado aprobado requiere revisar manualmente el reporte antes de cambiar la matriz; nunca marca soporte por sí solo. Si falla, conserva el proyecto temporal para inspección; `--keep-project` lo conserva aunque pase, `--report` selecciona una ruta nueva y `--timeout` ajusta el límite del flujo.
