@@ -92,14 +92,22 @@
     }
   ],
   "motion_clearance_check": {
-    "clips": ["open", "close", "warning-cycle"],
+    "clips": [
+      "open",
+      "close",
+      "warning-cycle"
+    ],
     "samples": 25,
     "allowed_triangle_pairs": 0,
     "pairs": [
       {
         "id": "door-leaf-frame-sweep",
-        "moving_objects": ["door_leaf"],
-        "obstacle_objects": ["door_frame"]
+        "moving_objects": [
+          "door_leaf"
+        ],
+        "obstacle_objects": [
+          "door_frame"
+        ]
       }
     ]
   },
@@ -313,6 +321,7 @@
       {
         "id": "open",
         "duration_s": 1.2,
+        "export_fbx": true,
         "start": 1,
         "end": 30,
         "loop": false,
@@ -342,6 +351,7 @@
       {
         "id": "close",
         "duration_s": 1.2,
+        "export_fbx": true,
         "start": 32,
         "end": 61,
         "loop": false,
@@ -371,6 +381,7 @@
       {
         "id": "warning-cycle",
         "duration_s": 1.2,
+        "export_fbx": true,
         "start": 63,
         "end": 92,
         "loop": true,
