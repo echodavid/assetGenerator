@@ -105,7 +105,7 @@ end
 
 cleanupEntry = function(entry, stopTrack)
     if entry.track then
-        if stopTrack then pcall(function() entry.track:Stop(0) end) end
+        if stopTrack then pcall(function() entry.track:Stop(0.1) end) end
     end
     if entry.endedConnection then pcall(function() entry.endedConnection:Disconnect() end) end
     for connection in pairs(entry.markerConnections or {}) do
@@ -224,7 +224,10 @@ function Player.play(model, logicalId, options)
         local fadeTime = options.fadeTime or 0.1
         for otherId, otherEntry in pairs(modelTracks) do
             if otherId ~= logicalId and otherEntry.track then
-                pcall(function() otherEntry.track:Stop(fadeTime) end)
+                local playingOk, isPlaying = pcall(function() return otherEntry.track.IsPlaying end)
+                if playingOk and isPlaying then
+                    pcall(function() otherEntry.track:Stop(fadeTime) end)
+                end
             end
         end
     end
@@ -269,7 +272,7 @@ function Player.playPreview(model, sequence, options)
     local config = {looped = false, priority = "Action"}
     local configured, configureError = configureTrack(track, config, options)
     if not configured then
-        pcall(function() track:Stop(0) end)
+        pcall(function() track:Stop(0.1) end)
         animation:Destroy()
         return nil, tostring(configureError)
     end
@@ -277,7 +280,7 @@ function Player.playPreview(model, sequence, options)
         track:Play(options.fadeTime or 0.1, options.weight or 1, options.speed or 1)
     end)
     if not played then
-        pcall(function() track:Stop(0) end)
+        pcall(function() track:Stop(0.1) end)
         animation:Destroy()
         return nil, tostring(playError)
     end
@@ -285,7 +288,7 @@ function Player.playPreview(model, sequence, options)
     local function release()
         if released then return false end
         released = true
-        pcall(function() track:Stop(0) end)
+        pcall(function() track:Stop(0.1) end)
         animation:Destroy()
         return true
     end
