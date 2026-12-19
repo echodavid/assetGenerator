@@ -30,6 +30,12 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 - Consulta `GetState()` durante el colapso: verifica `kinematic_settled`/`physical_settled` transitorios, `settled` final y `interrupted` si se saca el modelo de Workspace; confirma que `Reset()` recupera el estado.
 - Revisa suelo/colisiones, no duplicación al repetir, `Reset()` (incluida limpieza inmediata de partículas) y `Destroy()` idempotentes; comprueba que no queden Heartbeat/conexiones activos.
 
+## Medusa mecánica articulada
+
+- Rebuild/exporta el fixture actualizado y confirma los doce Motor6D del clip `wave` antes de importarlo.
+- Reproduce `wave` con `Animator`; confirma que cuatro tentáculos ondulan con retraso progresivo, los cuatro restantes mantienen la curva fija y el root conserva su flotación cíclica.
+- Comprueba que las luces/partículas siguen su estado independiente y que ningún joint queda escrito a la vez por `Animator` y `motion-runtime`.
+
 ## Registro
 
 Por cada asset registra `pass/fail/not_run`, build de Studio, evidencia PNG/video y defectos. La evidencia Blender existente está en `assets/<asset>/evidence/`; no la etiquetes como captura Roblox. No declares el runtime aceptado hasta completar estos pasos dentro de Studio.

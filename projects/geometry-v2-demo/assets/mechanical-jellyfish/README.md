@@ -1,5 +1,5 @@
 # Medusa mecánica
 
-Caso de movimiento flotante y efectos. Blender 5.2.2 build/validate/render/export pasó; se actualizó el target profile al vigente. El clip `Scene` verifica una traslación cíclica del root en GLB. Los tentáculos son geometría curva estática, no se animan individualmente. Hay advertencias topológicas no bloqueantes para superficies sin política explícita.
+El fixture combina flotación del cuerpo con ocho tentáculos: cuatro tubos curvos estáticos y cuatro cadenas de tres segmentos con oscilación progresiva. Las cadenas declaran doce canales Motor6D y un clip FBX `wave`; las luces, neón y partículas conservan su ruta de efectos. El nuevo rig y clip son fuente preparada, aún sin rebuild/validate/export en Blender 5.2.2.
 
-`evidence/jellyfish-float.mp4` y `jellyfish-float.gif` muestran el preview. No implican movimiento procedural de tentáculos ni playback en Roblox. Para cadenas dinámicas, ver la araña, el dragón y la serpiente del proyecto de movimiento.
+Los archivos `jellyfish-float.mp4` y `jellyfish-float.gif` son evidencia histórica del root flotando antes del cambio. No muestran los nuevos tentáculos articulados. Round-trip del clip, contactos/jerarquía, presupuesto final, importación y playback de `wave` en Studio quedan pendientes de la sesión con Luna.

@@ -5,7 +5,7 @@ from surfaces import revolve
 from curves import tube_mesh
 from geometry import sphere, torus
 from assembly import parent_keep_world
-from articulated import float_cycle
+from articulated import float_cycle, rigid_chain, oscillate_joints
 from roblox_effects import mark_roblox_neon, add_roblox_light, add_roblox_particles
 
 metal=bpy.data.materials.new('metal')
@@ -40,11 +40,25 @@ for i in range(8):
     angle=2*math.pi*i/8
     x,y=math.cos(angle),math.sin(angle)
     points=[(.6*x,.6*y,1.45),(.72*x,.72*y,1.05),(.85*x,.85*y,.55),(.72*x,.72*y,.12)]
-    obj=tube_mesh('tentacle_{}'.format(i),points,[.07,.06,.045,.02],resolution=6,sides=8)
-    obj.data.materials.append(metal)
-    parent_keep_world(obj,root)
-    for face in obj.data.polygons: face.use_smooth=True
+    if i % 2 == 0:
+        chain,joints,segments=rigid_chain('tentacle_{}'.format(i),points,radius=.048,vertices=8)
+        parent_keep_world(chain,root)
+        for segment in segments:
+            segment.data.materials.append(metal)
+            for face in segment.data.polygons: face.use_smooth=True
+        oscillate_joints(joints,[.09,.14,.18],phases=[i/8]*3,period=24,axis='Z')
+        for joint in joints:
+            action_name='jellyfish_wave_'+joint.name
+            joint.animation_data.action.name=action_name
+    else:
+        obj=tube_mesh('tentacle_{}'.format(i),points,[.07,.06,.045,.02],resolution=6,sides=8)
+        obj.data.materials.append(metal)
+        parent_keep_world(obj,root)
+        for face in obj.data.polygons: face.use_smooth=True
 float_cycle(root,amplitude=.16,period=24)
+root.animation_data.action.name='jellyfish_float_idle'
+bpy.context.scene.render.fps=24
+bpy.context.scene.render.fps_base=1
 bpy.context.scene.frame_start=1
 bpy.context.scene.frame_end=25
 bpy.context.scene.frame_set(1)

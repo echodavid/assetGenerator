@@ -40,4 +40,4 @@ Las hojas y GIF/MP4 de poses están en `evidence/` por asset. Los GIF son muestr
 - `projects/geometry-v2-demo/assets/serpent/evidence/`: onda de rig skinned en el clip idle.
 
 Estos ejemplos existentes pasan build/validate/render/export en Blender 5.2.2. Las vistas son previews Blender. Roblox Studio y el runtime importado siguen pendientes.
-- `projects/geometry-v2-demo/assets/mechanical-jellyfish/evidence/`: float del root verificado; los tentáculos permanecen estáticos.
+- `projects/geometry-v2-demo/assets/mechanical-jellyfish/evidence/`: previews históricos del root flotante. La nueva cadena articulada está pendiente de rebuild y no aparece aún en esos videos.

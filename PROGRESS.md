@@ -1400,3 +1400,5 @@
 
 - V4 MotionSpec: el backend de mecanismos ahora compila clips cíclicos sin root motion, interpola curvas numéricas multi-clave con extremos coincidentes, repite pistas escalonadas de efectos y eventos por ciclo, y limita saltos extremos de ciclo. El root motion sigue reservado para otro backend. No ejecuté pruebas ni Luau, reservados para Luna.
 - V4 MotionSpec: añadí `warning-cycle` al ejemplo de puerta para ejercitar curva cíclica de joint, pulsos de luz y eventos repetibles sobre bindings reales; actualicé el checklist Studio. El rebuild/preview/export de este nuevo clip y la reproducción quedan pendientes de Luna.
+
+- V4 Fase 4 flexible: el caso `mechanical-jellyfish` ahora define cuatro tentáculos como cadenas rígidas de tres segmentos con oscilación progresiva, doce bindings Motor6D, acciones y clip FBX `wave`; conserva cuatro tentáculos curvos estáticos y el float del root. Manifest, canales GLB, validación de movimiento y checklist Studio añadidos. Los videos existentes son previos al cambio; build, round-trip y playback siguen pendientes de Luna.
