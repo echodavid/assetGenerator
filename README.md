@@ -24,11 +24,11 @@ El movimiento se declara en un MotionSpec por asset; `animate --quality` lo comp
 ```sh
 python3 tools/studio.py new mi-puerta --project motion-reference --target roblox
 # Edita projects/motion-reference/assets/mi-puerta/source.py, asset.json y motion.json.
-python3 tools/studio.py animate mi-puerta --project motion-reference --spec projects/motion-reference/assets/mi-puerta/motion.json --quality
+python3 tools/studio.py animate mi-puerta --project motion-reference --quality
 python3 tools/studio.py status mi-puerta --project motion-reference
 ```
 
-Consulta [`motion-reference`](projects/motion-reference/README.md) y la referencia [`gear-pair`](projects/motion-reference/assets/gear-pair/README.md) para clips, relaciones de velocidad y evidencia. El manifest indica por separado el round-trip Blender y la verificación pendiente en Roblox Studio; usa el [checklist Studio](projects/motion-reference/STUDIO_VALIDATION.md) para registrar una importación y reproducción reales.
+`animate` toma por defecto `projects/<proyecto>/assets/<asset>/motion.json`; pasa `--spec` solo cuando el MotionSpec vive en otra ruta dentro del proyecto. Consulta [`motion-reference`](projects/motion-reference/README.md) y la referencia [`gear-pair`](projects/motion-reference/assets/gear-pair/README.md) para clips, relaciones de velocidad y evidencia. El manifest indica por separado el round-trip Blender y la verificación pendiente en Roblox Studio; usa el [checklist Studio](projects/motion-reference/STUDIO_VALIDATION.md) para registrar una importación y reproducción reales.
 
 La matriz de compatibilidad de Blender vive en `config/blender-compatibility.json`; `doctor` informa si la versión instalada está verificada para el árbol actual. Blender 5.2.2 es la versión principal y aparece verificada para las operaciones requeridas en el árbol vigente; 4.3.2 se conserva como referencia histórica, no como soporte inferido.
 Los assets Roblox guardan el hash, la categoría/subperfil y los valores del preset aplicado. Si cambia el archivo de perfil o falta una huella legacy, `check`, build y operaciones relacionadas fallan hasta reaplicar con `quality --target roblox`; la migración queda en `target_profile_history`. Overrides con `budget_override_reason` válido se conservan; overrides sin justificación requieren `--force-target` para restablecerse al preset nuevo. También se detectan cambios manuales de otros campos del perfil comparando contra el snapshot histórico, aunque el JSON del perfil haya evolucionado.

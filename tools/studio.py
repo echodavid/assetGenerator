@@ -4138,7 +4138,7 @@ def main():
         help='Compila MotionSpec para preview Blender, clips FBX y runtime Roblox compatible')
     animate.add_argument('asset')
     animate.add_argument('--project', default='stone-tycoon')
-    animate.add_argument('--spec', required=True, help='JSON de motion dentro del proyecto')
+    animate.add_argument('--spec', help='JSON de motion dentro del proyecto (default: assets/<asset>/motion.json)')
     animate.add_argument('--quality', action='store_true',
                          help='Compila el movimiento y ejecuta build/validate/render/export')
     benchmark = sub.add_parser('benchmark', help='Registra ejecuciones del benchmark A/B/C/D')
@@ -4308,7 +4308,8 @@ def main():
     if args.command == 'animate':
         import importlib.util
         project_dir = (ROOT / 'projects' / name(args.project)).resolve()
-        spec_path = Path(args.spec).expanduser().resolve()
+        spec_path = (Path(args.spec).expanduser().resolve() if args.spec else
+                     (directory / 'motion.json').resolve())
         if not spec_path.is_relative_to(project_dir) or not spec_path.is_file():
             raise ValueError('MotionSpec debe ser un archivo dentro del proyecto')
         metadata_path = directory / 'asset.json'

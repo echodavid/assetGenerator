@@ -13,7 +13,7 @@ Un track `constant_velocity` describe un giro por `speed_rad_s`; el compilador g
 ## Puerta
 
 ```bash
-python3 tools/studio.py animate industrial-door --project motion-reference --spec projects/motion-reference/assets/industrial-door/motion.json --quality
+python3 tools/studio.py animate industrial-door --project motion-reference --quality
 ```
 
 Este es el flujo recomendado: compila MotionSpec y ejecuta build/validate/render/export en una llamada. Produce `open`/`close` y `warning-cycle`, preview Blender, FBX con round-trip y controlador Motor6D con estado de luz. La hoja y el MP4 de `warning-cycle` muestran el emisor y el estado por muestra; es una visualización Blender del estado runtime, no un test de Luau. Las 25 muestras BVH por clip no detectaron cruces con el marco; tamaño validado: 1.76 × 0.24 × 2.2 m. Playback Studio pendiente.
