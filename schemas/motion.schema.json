@@ -9,6 +9,7 @@
     "version": {"const": 1},
     "asset": {"type": "string", "minLength": 1},
     "bindings": {
+      "description": "Semantic targets to stable backend identities. Joint targets may intentionally share one Motor6D identity when their axes are distinct.",
       "type": "object",
       "propertyNames": {"type": "string", "minLength": 1},
       "additionalProperties": {"type": "string", "minLength": 1}

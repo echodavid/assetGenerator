@@ -163,7 +163,8 @@ def compile_mechanism(spec, axes):
     One-shot joint transitions start from the current value. Root paths and loop
     tracks retain their full declared key curves. ``axes`` are Blender local
     axes; Roblox uses the equivalent Y-up axis and sign. Angles are radians,
-    distances and root offsets are studs.
+    distances and root offsets are studs. Multiple semantic bindings may share
+    one Motor6D identity when they use distinct axes and the same channel type.
     """
     compiled = compile_motion(spec)
     if not isinstance(axes, dict) or set(axes) - set(compiled['bindings']):
@@ -213,6 +214,14 @@ def compile_mechanism(spec, axes):
             result['effects'][target] = {'id': identifier, 'kind': kind}
         else:
             raise ValueError('mixed or unsupported target channel: ' + target)
+    joint_channels_by_id = {}
+    for target, binding in result['joints'].items():
+        channels = joint_channels_by_id.setdefault(binding['id'], {'type': binding['type'], 'axes': {}})
+        if channels['type'] != binding['type']:
+            raise ValueError('joint aliases must use one channel type: ' + binding['id'])
+        if binding['axis'] in channels['axes']:
+            raise ValueError('joint aliases cannot bind the same axis twice: ' + binding['id'])
+        channels['axes'][binding['axis']] = target
     if set(joint_limits) - set(result['joints']):
         raise ValueError('joint_limits may only name joint bindings')
     for name, clip in compiled['clips'].items():

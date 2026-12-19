@@ -93,7 +93,8 @@ function Runtime.bind(model, config, options)
                 "mechanism runtime cannot write Motor6D joints controlled by an Animator")
         end
     end
-    local joints, initial, initialC0, values, roots, rootPart, rootInitial = {}, {}, {}, {}, {}, nil, nil
+    local joints, jointTargetsByInstance = {}, {}
+    local initial, initialC0, values, roots, rootPart, rootInitial = {}, {}, {}, {}, {}, nil, nil
     local effects, effectInitial, effectRequested = {}, {}, {}
     for target, spec in pairs(config.joints) do
         assert(type(target) == "string" and type(spec) == "table" and
@@ -118,7 +119,20 @@ function Runtime.bind(model, config, options)
             assert(found.Transform == CFrame.identity,
                 "replicated_c0 requires identity rest Transform: " .. spec.id)
         end
-        for _, joint in pairs(joints) do assert(joint ~= found, "duplicate joint binding") end
+        local aliases = jointTargetsByInstance[found]
+        if not aliases then
+            aliases = {}
+            jointTargetsByInstance[found] = aliases
+        else
+            local firstSpec = config.joints[aliases[1]]
+            assert(firstSpec.type == spec.type,
+                "joint aliases must use the same channel type: " .. spec.id)
+            for _, alias in ipairs(aliases) do
+                assert(config.joints[alias].axis ~= spec.axis,
+                    "joint aliases cannot bind the same axis twice: " .. spec.id)
+            end
+        end
+        table.insert(aliases, target)
         joints[target], initial[target], initialC0[target], values[target] =
             found, found.Transform, found.C0, 0
     end
@@ -193,9 +207,14 @@ function Runtime.bind(model, config, options)
         assert(finite(value) and (not spec.limits or
             (value >= spec.limits.min and value <= spec.limits.max)),
             "joint value exceeds declared limits: " .. tostring(target))
-        local x = spec.axis == "x" and value or 0
-        local y = spec.axis == "y" and value or 0
-        local z = spec.axis == "z" and value or 0
+        values[target] = value
+        local x, y, z = 0, 0, 0
+        for _, alias in ipairs(jointTargetsByInstance[joint]) do
+            local aliasSpec, aliasValue = config.joints[alias], values[alias]
+            if aliasSpec.axis == "x" then x = aliasValue
+            elseif aliasSpec.axis == "y" then y = aliasValue
+            else z = aliasValue end
+        end
         local delta = spec.type == "joint_angle" and CFrame.Angles(x, y, z) or CFrame.new(x, y, z)
         if jointWriteMode == "replicated_c0" then
             -- Transform is not replicated. Move the same rest-relative delta
@@ -205,7 +224,6 @@ function Runtime.bind(model, config, options)
         else
             joint.Transform = initial[target] * delta
         end
-        values[target] = value
     end
     local rootOffset, rootYawOffset = Vector3.zero, 0
     local rootCarryTranslation, rootCarryYaw = Vector3.zero, 0
