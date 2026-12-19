@@ -297,6 +297,7 @@
       {
         "id": "rail-run",
         "duration_s": 3.0,
+        "backend": "auto",
         "export_fbx": false,
         "start": 1,
         "end": 73,

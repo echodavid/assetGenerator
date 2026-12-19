@@ -1,5 +1,6 @@
 """Focused contracts for the Blender-independent V4 MotionSpec compiler."""
 import importlib.util
+import math
 from pathlib import Path
 import tempfile
 import unittest
@@ -313,6 +314,24 @@ class MotionSpecTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'endpoints'):
             motion.compile_path_follow([[0, 0, 0], [1, 0, 0], [0, 1, 0]],
                                        1.0, loop=True)
+
+    def test_path_follow_adapts_to_tangent_error_as_well_as_position(self):
+        points = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]]
+        loose = motion.compile_path_follow(points, 2.0, spatial_tolerance=10,
+                                           angular_tolerance=math.pi)
+        tight = motion.compile_path_follow(points, 2.0, spatial_tolerance=10,
+                                           angular_tolerance=0.03)
+        self.assertGreater(tight['sample_count'], loose['sample_count'])
+        spec = {'version': 1, 'asset': 'cart', 'bindings': {'root': 'cart-root'},
+            'clips': [{'id': 'curve', 'duration_s': 2.0, 'root_motion': 'runtime',
+                'tracks': [{'target': 'root', 'type': 'path_follow', 'points': points,
+                            'spatial_tolerance': 10, 'angular_tolerance': 0.03}]}]}
+        tracks = motion.compile_motion(spec)['clips']['curve']['tracks']
+        translation = next(track for track in tracks if track['type'] == 'root_translation')
+        yaw = next(track for track in tracks if track['type'] == 'root_yaw')
+        self.assertEqual(len(translation['keys']), len(yaw['keys']))
+        with self.assertRaisesRegex(ValueError, 'angular_tolerance'):
+            motion.compile_path_follow(points, 2.0, angular_tolerance=0)
 
     def test_root_yaw_composes_with_root_translation_and_previews_on_blender_z(self):
         spec = {

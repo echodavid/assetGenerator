@@ -3,9 +3,9 @@
 Times are seconds; numeric joint angles use radians and displacements use the
 asset's declared units. Bindings map semantic targets to backend identities.
 """
+import copy
 import math
 import re
-import copy
 
 
 def _number(value):
@@ -460,13 +460,15 @@ def _expand_path_tracks(clips):
             if not isinstance(track, dict) or track.get('type') != 'path_follow':
                 output.append(track)
                 continue
-            if set(track) - {'target', 'type', 'points', 'forward_axis', 'spatial_tolerance', 'max_keys', 'priority', 'blend'}:
+            if set(track) - {'target', 'type', 'points', 'forward_axis', 'spatial_tolerance',
+                             'angular_tolerance', 'max_keys', 'priority', 'blend'}:
                 raise ValueError('path_follow has unsupported fields')
             if track.get('priority', 0) != 0 or track.get('blend', 'override') != 'override':
                 raise ValueError('path_follow currently requires priority 0 and override blend')
             path = compile_path_follow(
                 track.get('points'), clip.get('duration_s'),
                 spatial_tolerance=track.get('spatial_tolerance', 0.02),
+                angular_tolerance=track.get('angular_tolerance', 0.08),
                 loop=clip.get('loop', False), max_keys=track.get('max_keys', 256),
                 forward_axis=track.get('forward_axis', '+X'))
             if path['sample_count'] < 2:
@@ -538,7 +540,8 @@ def events_between(compiled, clip_id, start_s, end_s):
 
 
 def compile_path_follow(points, duration_s, spatial_tolerance=0.02,
-                        loop=False, max_keys=256, forward_axis='+X'):
+                        loop=False, max_keys=256, forward_axis='+X',
+                        angular_tolerance=0.08):
     """Sample a Catmull-Rom path into root translation and tangent yaw tracks.
 
     Points use Blender world coordinates and asset units. The generated MotionSpec
@@ -546,7 +549,8 @@ def compile_path_follow(points, duration_s, spatial_tolerance=0.02,
     bounds midpoint chord error by ``spatial_tolerance``; orientation is yaw about
     Blender Z relative to the declared root forward axis, the orientation channel
     currently supported by the Roblox root backend. Loop paths require coincident
-    endpoints and matching endpoint tangent.
+    endpoints and matching endpoint tangent. ``angular_tolerance`` bounds the
+    tangent-yaw interpolation error in radians, independently of chord error.
     """
     if (not isinstance(points, (list, tuple)) or not 2 <= len(points) <= 128 or
             any(not isinstance(point, (list, tuple)) or len(point) != 3 or
@@ -556,6 +560,8 @@ def compile_path_follow(points, duration_s, spatial_tolerance=0.02,
         raise ValueError('path duration must be finite and positive')
     if not _number(spatial_tolerance) or spatial_tolerance <= 0:
         raise ValueError('path spatial_tolerance must be finite and positive')
+    if not _number(angular_tolerance) or not 0 < angular_tolerance <= math.pi:
+        raise ValueError('path angular_tolerance must be finite and in (0, pi]')
     if isinstance(loop, bool) is False:
         raise ValueError('path loop must be boolean')
     if isinstance(max_keys, bool) or not isinstance(max_keys, int) or not 2 <= max_keys <= 256:
@@ -602,15 +608,22 @@ def compile_path_follow(points, duration_s, spatial_tolerance=0.02,
         accepted = []
         while stack:
             a, b = stack.pop()
-            errors = []
+            spatial_errors, angular_errors = [], []
             for fraction in (0.25, 0.5, 0.75):
                 u = a[1] + (b[1] - a[1]) * fraction
                 probe = sample(a[0], u)
                 chord = tuple(a[2][0][i] + (b[2][0][i] - a[2][0][i]) * fraction
                               for i in range(3))
-                errors.append(math.sqrt(sum((probe[0][i] - chord[i]) ** 2
-                                            for i in range(3))))
-            if max(errors) > spatial_tolerance:
+                spatial_errors.append(math.sqrt(sum((probe[0][i] - chord[i]) ** 2
+                                                    for i in range(3))))
+                yaw_start = a[2][1]
+                yaw_end = yaw_start + (b[2][1] - yaw_start + math.pi) % (2 * math.pi) - math.pi
+                yaw_probe = yaw_start + (probe[1] - yaw_start + math.pi) % (2 * math.pi) - math.pi
+                yaw_chord = yaw_start + (yaw_end - yaw_start) * fraction
+                angular_errors.append(abs(yaw_probe - yaw_chord))
+            spatial_error = max(spatial_errors)
+            angular_error = max(angular_errors)
+            if spatial_error > spatial_tolerance or angular_error > angular_tolerance:
                 middle_u = (a[1] + b[1]) * 0.5
                 middle = (a[0], middle_u, sample(a[0], middle_u))
                 if len(samples) + len(accepted) + len(stack) + 2 >= max_keys:
@@ -661,14 +674,14 @@ def compile_path_follow(points, duration_s, spatial_tolerance=0.02,
 
 def make_path_follow_clip(clip_id, target, points, duration_s,
                           spatial_tolerance=0.02, loop=False, max_keys=256,
-                          forward_axis='+X'):
+                          forward_axis='+X', angular_tolerance=0.08):
     """Return one root-motion clip ready to append to a MotionSpec document."""
     if not isinstance(clip_id, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', clip_id):
         raise ValueError('path clip_id must be lowercase kebab-case')
     if not isinstance(target, str) or not target:
         raise ValueError('path target must be a nonempty semantic binding')
     path = compile_path_follow(points, duration_s, spatial_tolerance, loop, max_keys,
-                               forward_axis)
+                               forward_axis, angular_tolerance)
     return {
         'id': clip_id, 'duration_s': path['duration_s'], 'loop': path['loop'],
         'root_motion': path['root_motion'],
