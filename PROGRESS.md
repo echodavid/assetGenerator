@@ -1,5 +1,12 @@
 # Avance
 
+## V4 Universal Animation — relación angular por grupos (19 de diciembre de 2026)
+
+- MotionSpec ahora permite `speed_scales` por target en grupos `constant_velocity`. El compilador expande cada miembro a un track con velocidad firmada y fase inicial declarativa, rechaza escalas cero y conserva los límites de muestreo/cierre. Schema, guía y prueba de relación engranada quedan en el núcleo reutilizable de AssetGenerator.
+- Añadí `gear-pair`, referencia vertical de 12/24 dientes con dos pivotes Motor6D y relación −1:2 declarada como una pista. `animate --quality` en Blender 5.2.2 terminó con build, validate, render, export y round-trip FBX `pass`; la revisión visual está `current`. El runtime contiene dos vueltas del piñón y una vuelta inversa del engrane en cuatro segundos. La dimensión validada es 0.34585 × 0.19970 × 0.18 m.
+- `tests/test_motion.py` pasa 19/19, la MotionSpec del engrane valida contra Draft 2020-12 y `py_compile` pasa. PNG/MP4/H.264 de 24 fps/97 frames y contacto de modelo están en `projects/motion-reference/evidence/` y enlazados desde README.
+- El render identifica el sentido y la relación; los cojinetes siguen siendo blockout. Studio playback/import del mecanismo queda pendiente de Luna; manifests mantienen `pending_studio_verification`. Esta entrega avanza el generador, no certifica una mecánica física con contacto real.
+
 ## Fase 1 V3 — tres rigs locales con export y evidencia — 18 de diciembre de 2026
 
 - Serpent, giant-spider y dragon pasan `python3 tools/studio.py quality <asset> --project geometry-v2-demo --target roblox --force-target` en Blender 5.2.2; `status` confirma build, validate, render y export `current` para los tres. Los manifests marcan rig, inspección y round-trip de clips aprobados localmente. Esto no comprueba playback dentro de Roblox Studio.

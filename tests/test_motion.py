@@ -80,6 +80,37 @@ class MotionSpecTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'one finite number per target'):
             motion.compile_motion(dict(spec, clips=[mismatched]))
 
+    def test_constant_velocity_group_bakes_explicit_gear_ratio(self):
+        spec = {
+            'version': 1, 'asset': 'gear-pair',
+            'bindings': {'pinion': 'pinion-motor', 'gear': 'gear-motor'},
+            'axes': {'pinion': 'z', 'gear': 'z'},
+            'preview_bindings': {'pinion': 'pinion-pivot', 'gear': 'gear-pivot'},
+            'clips': [{'id': 'engage', 'duration_s': 4.0, 'loop': True,
+                'tracks': [{'targets': ['pinion', 'gear'], 'type': 'joint_angle',
+                    'phase_offsets_rad': [0.0, 3.141592653589793],
+                    'speed_scales': [1.0, -0.5],
+                    'generator': {'type': 'constant_velocity', 'speed_rad_s': 3.141592653589793}}]}],
+        }
+        compiled = motion.compile_motion(spec)['clips']['engage']['tracks']
+        tracks = {track['target']: track for track in compiled}
+        self.assertAlmostEqual(tracks['pinion']['keys'][-1][1] - tracks['pinion']['keys'][0][1],
+                               4.0 * 3.141592653589793)
+        self.assertAlmostEqual(tracks['gear']['keys'][-1][1] - tracks['gear']['keys'][0][1],
+                               -2.0 * 3.141592653589793)
+        runtime = motion.compile_mechanism(spec, spec['axes'])['clips']['engage']['targets']
+        self.assertEqual(set(runtime), {'pinion', 'gear'})
+        preview = motion.compile_blender_preview(spec)['clips'][0]
+        self.assertEqual(len(preview['tracks']), 2)
+        invalid = dict(spec['clips'][0], tracks=[dict(spec['clips'][0]['tracks'][0],
+            speed_scales=[1.0, -0.25])])
+        with self.assertRaisesRegex(ValueError, 'integer number of full turns'):
+            motion.compile_motion(dict(spec, clips=[invalid]))
+        stopped = dict(spec['clips'][0], tracks=[dict(spec['clips'][0]['tracks'][0],
+            speed_scales=[1.0, 0.0])])
+        with self.assertRaisesRegex(ValueError, 'speed_scales values must be nonzero'):
+            motion.compile_motion(dict(spec, clips=[stopped]))
+
     def test_sine_generator_rejects_discontinuous_or_invalid_sampling(self):
         def make(loop=True, cycles=1, samples=5, amplitude=0.2):
             return {'version': 1, 'asset': 'test', 'bindings': {'root': 'root'},

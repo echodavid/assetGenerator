@@ -287,7 +287,7 @@ def _expand_target_groups(clips):
                 output.append(track)
                 continue
             allowed = {'targets', 'type', 'generator', 'phase_offsets_rad',
-                       'amplitude_scales', 'interpolation', 'priority', 'blend'}
+                       'amplitude_scales', 'speed_scales', 'interpolation', 'priority', 'blend'}
             if set(track) - allowed or 'target' in track or 'keys' in track:
                 raise ValueError('procedural target group has unsupported fields')
             targets = track['targets']
@@ -299,6 +299,39 @@ def _expand_target_groups(clips):
             if kind not in ('joint_angle', 'joint_displacement', 'root_yaw'):
                 raise ValueError('procedural target groups require scalar motion channels')
             generator = track.get('generator')
+            if isinstance(generator, dict) and generator.get('type') == 'constant_velocity':
+                if kind not in ('joint_angle', 'root_yaw'):
+                    raise ValueError('constant_velocity groups require joint_angle or root_yaw')
+                if 'amplitude_scales' in track:
+                    raise ValueError('constant_velocity groups use speed_scales, not amplitude_scales')
+                base_speed = generator.get('speed_rad_s')
+                if not _number(base_speed) or base_speed == 0:
+                    raise ValueError('constant_velocity group requires finite nonzero speed_rad_s')
+                phases = track.get('phase_offsets_rad', [0.0] * len(targets))
+                speed_scales = track.get('speed_scales', [1.0] * len(targets))
+                for name, values in (('phase_offsets_rad', phases), ('speed_scales', speed_scales)):
+                    if (not isinstance(values, list) or len(values) != len(targets) or
+                            any(not _number(value) for value in values)):
+                        raise ValueError(name + ' must contain one finite number per target')
+                if any(value == 0 for value in speed_scales):
+                    raise ValueError('speed_scales values must be nonzero')
+                if len(output) + len(targets) > 512:
+                    raise ValueError('expanded target groups exceed the 512-track clip limit')
+                base_offset = generator.get('offset', 0.0)
+                if not _number(base_offset):
+                    raise ValueError('constant_velocity group offset must be a finite angle')
+                for target, phase_offset, speed_scale in zip(targets, phases, speed_scales):
+                    member_generator = dict(generator)
+                    member_generator['speed_rad_s'] = float(base_speed) * float(speed_scale)
+                    member_generator['offset'] = float(base_offset) + float(phase_offset)
+                    output.append({
+                        'target': target, 'type': kind, 'generator': member_generator,
+                        **{field: track[field] for field in ('interpolation', 'priority', 'blend')
+                           if field in track},
+                    })
+                continue
+            if 'speed_scales' in track:
+                raise ValueError('speed_scales requires a constant_velocity generator')
             if not isinstance(generator, dict) or not _number(generator.get('amplitude')):
                 raise ValueError('procedural target groups require a finite scalar amplitude')
             phases = track.get('phase_offsets_rad', [0.0] * len(targets))

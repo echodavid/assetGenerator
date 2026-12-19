@@ -8,7 +8,7 @@ Vista comparativa: [`evidence/motion-cases-contact-sheet.png`](evidence/motion-c
 
 MotionSpec permite varios targets semánticos para el mismo `Motor6D` en ejes distintos; el runtime los compone en una transformación por junta y rechaza ejes repetidos o mezcla de rotación/desplazamiento. Esta ruta ya genera paquetes en Blender, pero necesita el smoke de Studio del checklist.
 
-Un track `constant_velocity` describe un giro por `speed_rad_s`; el compilador genera el muestreo lineal y exige vueltas enteras en loops para `joint_angle`/`root_yaw`. Se hornea a preview Blender y se empaqueta para Motor6D, sin escribir cada pose a mano. Studio aún debe confirmar la rotación real tras importar.
+Un track `constant_velocity` describe un giro por `speed_rad_s`; el compilador genera el muestreo lineal y exige vueltas enteras en loops para `joint_angle`/`root_yaw`. Los grupos aceptan `speed_scales` para relaciones angulares como engranes y `phase_offsets_rad` para las poses iniciales. [`gear-pair`](assets/gear-pair/) demuestra una relación −1:2 completa desde MotionSpec a preview, runtime Luau y FBX. Studio aún debe confirmar la rotación real tras importar.
 
 ## Puerta
 

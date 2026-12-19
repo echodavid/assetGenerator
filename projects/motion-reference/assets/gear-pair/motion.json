@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "asset": "gear-pair",
+  "bindings": {"pinion": "pinion-motor", "gear": "gear-motor"},
+  "axes": {"pinion": "z", "gear": "z"},
+  "preview_bindings": {"pinion": "pinion_pivot", "gear": "gear_pivot"},
+  "fps": 24,
+  "clips": [{
+    "id": "engage",
+    "duration_s": 4.0,
+    "loop": true,
+    "tracks": [{
+      "targets": ["pinion", "gear"],
+      "type": "joint_angle",
+      "speed_scales": [1.0, -0.5],
+      "generator": {"type": "constant_velocity", "speed_rad_s": 3.141592653589793}
+    }]
+  }]
+}
