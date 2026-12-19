@@ -24,6 +24,7 @@ Los gates de Blender y los round-trips FBX no certifican importación ni ejecuci
 
 - Confirma que el binding resuelve el Motor6D `door-hinge` y la luz `ag-3ad5cbcec127af811baa0282::door_warning`.
 - Verifica que Blender anima alrededor de Z vertical y que Roblox recibe Y vertical; el giro debe abrir la hoja hacia el lado libre del marco. Comprueba que el límite de −0.02…π/2 rad permite el pulso de aviso y la apertura completa sin cruzar topes.
+- En `roblox-import-manifest.json`, confirma que cada clip de hoja enumera su eje runtime y el rango `[-0.02, π/2]` en `roblox_joint_local_offset`; la misma restricción debe aparecer en `motion-runtime.json`.
 - Reproduce `open` → `close` al menos dos veces; consulta `GetState()` y confirma `opening`/`closing` inmediatamente al iniciar, y `open`/`closed` al finalizar. Invierte `open` a mitad de recorrido con `close` y confirma que el estado pasa a `closing` sin salto del ángulo actual.
 - Pausa `open` a mitad de recorrido con `motion:Pause()`, verifica que hoja, luz y tiempo quedan congelados; reanuda con `motion:Resume()` y confirma que termina sin saltos. Comprueba que `GetState()` devuelve el indicador `paused`; detén otra reproducción a mitad, confirma que conserva el ángulo parcial y cambia a `stopped`, e inicia luego otro clip desde esa pose.
 - Con la hoja cerrada, reproduce `warning-cycle` durante cinco ciclos y confirma la oscilación simétrica de ±0.02 rad y los cuatro pulsos de luz por ciclo; detén y reinicia para comprobar una ejecución por ocurrencia.

@@ -1392,7 +1392,13 @@
                     "id": {"type": "string", "minLength": 1},
                     "type": {"enum": ["joint_angle", "joint_displacement", "root_translation", "effect_state"]},
                     "axis": {"enum": ["x", "y", "z"]},
-                    "effect_kind": {"enum": ["light", "neon", "particles", "beam", "trail"]}
+                    "effect_kind": {"enum": ["light", "neon", "particles", "beam", "trail"]},
+                    "limits": {
+                      "type": "object", "required": ["min", "max"],
+                      "properties": {"min": {"type": "number"}, "max": {"type": "number"}},
+                      "additionalProperties": false
+                    },
+                    "constraint_space": {"const": "roblox_joint_local_offset"}
                   },
                   "additionalProperties": false
                 }

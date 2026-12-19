@@ -16,8 +16,12 @@ def mechanism_clip_bindings(config, clip):
     for target in sorted(targets):
         if target in joints:
             binding = joints[target]
-            result.append({'target': target, 'channel': 'joint', 'id': binding['id'],
-                           'type': binding['type'], 'axis': binding['axis']})
+            record = {'target': target, 'channel': 'joint', 'id': binding['id'],
+                      'type': binding['type'], 'axis': binding['axis']}
+            if 'limits' in binding:
+                record['limits'] = dict(binding['limits'])
+                record['constraint_space'] = 'roblox_joint_local_offset'
+            result.append(record)
         elif target in roots:
             result.append({'target': target, 'channel': 'root', 'id': roots[target]['id'],
                            'type': 'root_translation'})
