@@ -33,7 +33,7 @@ python3 tools/studio.py animate gait-biped --project motion-reference --spec pro
 python3 tools/studio.py quality gait-biped --project motion-reference --target roblox --force-target
 ```
 
-Gait IK con brazos, cuello `Motor6D`, retarget de 6 a 8 studs y seis clips (`walk`, `run`, `idle`, `look`, `look-at`, `turn`). Blender 5.2.2 pasó validación y round-trip de los clips; el `turn` usa `root_yaw` runtime. Es un blockout rígido, no un rig R15 de producción. Studio playback y retarget importado pendientes. Consulta el [README del asset](assets/gait-biped/README.md).
+Gait IK con brazos, cuello `Motor6D`, retarget de 6 a 8 studs y seis clips (`walk`, `run`, `idle`, `look`, `look-at`, `turn`). Blender 5.2.2 pasó validación y round-trip de los clips; el `turn` usa `root_yaw` runtime. Es un blockout rígido, no un rig R15 de producción. El harness `studio/biped-layer-smoke.server.luau` prueba en Studio la composición concurrente `walk` + `look` cuando se completan los IDs publicados; Studio playback y retarget importado siguen pendientes. Consulta el [README del asset](assets/gait-biped/README.md) y el [procedimiento Studio](STUDIO_VALIDATION.md#bípedo).
 
 La variante de 8 studs tiene [reporte de calidad y contactos](assets/gait-biped/evidence/gait-8-stud-validation.json) y [hoja de movimiento](assets/gait-biped/evidence/gait-8-stud-motion-sheet.png): dimensions dentro del 5%, drift de apoyo menor que 0.00008 y error de superficie menor que 0.00067 (tolerancias 0.01). Es evidencia Blender; no valida el FBX en Roblox.
 
