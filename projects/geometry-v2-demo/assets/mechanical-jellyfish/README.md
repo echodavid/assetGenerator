@@ -9,7 +9,7 @@ Evidencia Blender actual: [hoja PNG](evidence/jellyfish-v4-motion-sheet.png), [w
 ## Regenerar
 
 ```bash
-python3 tools/studio.py animate mechanical-jellyfish --project geometry-v2-demo --spec projects/geometry-v2-demo/assets/mechanical-jellyfish/motion.json --quality
+python3 tools/studio.py animate mechanical-jellyfish --project geometry-v2-demo --quality
 ```
 
 `animate --quality` compila el origen común; construye, valida, renderiza, exporta el rig y actualiza la evidencia Blender. Los MP4 son previews de Blender. En Studio ejecuta `roblox-assembly.luau` y `roblox-effects.luau`, requiere `motion-runtime-config.luau` y enlázalo con `motion-runtime.luau`. `studio/jellyfish-noise-smoke.server.luau` reproduce `ambient-wobble`, comprueba que las 12 Motor6D cambian y que `Reset` recupera la pose; ejecútalo en un servidor local y guarda Output. Luego prueba `float-runtime` y los clips FBX `wave` y `settle`. El smoke está preparado, no ejecutado; ningún playback está verificado todavía.
