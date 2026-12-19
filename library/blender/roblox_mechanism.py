@@ -229,7 +229,9 @@ function Runtime.bind(model, config, options)
     end
     function controller:Stop()
         assert(not destroyed, "controller destroyed")
+        local wasActive = active ~= nil
         stop()
+        if wasActive then state = "stopped" end
     end
     function controller:Pause()
         assert(not destroyed, "controller destroyed")
