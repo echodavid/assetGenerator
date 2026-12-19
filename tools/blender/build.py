@@ -85,7 +85,7 @@ if motion_source is not None:
                 if track['type'] == 'root_translation':
                     channels = {('location', axis) for axis in range(3)}
                 else:
-                    blender_axis = {'x': (0, 1.0), 'y': (2, 1.0), 'z': (1, -1.0)}[track['axis']]
+                    blender_axis = {'x': (0, 1.0), 'y': (1, 1.0), 'z': (2, 1.0)}[track['axis']]
                     channel = ('rotation_euler' if track['type'] == 'joint_angle' else 'location',
                                blender_axis[0])
                     channels = {channel}
@@ -108,7 +108,7 @@ if motion_source is not None:
                         obj.location = base_location + Vector(value)
                         obj.keyframe_insert(data_path='location', frame=frame)
                         continue
-                    component, sign = {'x': (0, 1.0), 'y': (2, 1.0), 'z': (1, -1.0)}[track['axis']]
+                    component, sign = {'x': (0, 1.0), 'y': (1, 1.0), 'z': (2, 1.0)}[track['axis']]
                     if track['type'] == 'joint_angle':
                         obj.rotation_euler[component] = base_rotation[component] + value * sign
                         obj.keyframe_insert(data_path='rotation_euler', index=component, frame=frame)
