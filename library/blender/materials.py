@@ -517,6 +517,114 @@ def procedural_noise_material(name, seed=0, color_low='#243447',
     return mat, image
 
 
+def twill_fabric_material(name, seed=0, color_low='#263746',
+                          color_high='#536F7D', resolution=256,
+                          scale=32, relief=0.16, roughness=0.62):
+    """Create a periodic, UV-aligned diagonal twill finish with PBR maps.
+
+    A diagonal woven ridge pattern is baked into base color, roughness and
+    tangent normal images. It is a stylized surface finish, not modeled yarn.
+    """
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError('name debe ser texto no vacío')
+    if isinstance(seed, bool) or not isinstance(seed, int) or not -(1 << 63) <= seed < (1 << 63):
+        raise ValueError('seed debe ser un entero firmado de 64 bits')
+    for value, minimum, maximum, label in ((resolution, 32, 512, 'resolution'),
+                                           (scale, 2, 32, 'scale')):
+        if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
+            raise ValueError('{} debe estar entre {} y {}'.format(label, minimum, maximum))
+    for value, label, minimum, maximum in ((relief, 'relief', 0, 4),
+                                           (roughness, 'roughness', .25, .95)):
+        if (isinstance(value, bool) or not isinstance(value, (int, float)) or
+                not math.isfinite(value) or not minimum <= value <= maximum):
+            raise ValueError('{} fuera de rango'.format(label))
+    if (bpy.data.materials.get(name) is not None or
+            any(bpy.data.images.get(name + suffix) is not None
+                for suffix in ('_base_color', '_roughness', '_normal'))):
+        raise ValueError('Ya existe el material o textura: ' + name)
+    low, high = hex_to_linear_rgba(color_low), hex_to_linear_rgba(color_high)
+    heights, colors, roughness_pixels = [], [], []
+    phase_offset = (seed % scale) / float(scale)
+    for y in range(resolution):
+        v = y / resolution
+        for x in range(resolution):
+            u = x / resolution
+            phase = (u + v) * scale + phase_offset
+            ridge = .5 + .5 * math.cos(2 * math.pi * phase)
+            cross = .5 + .5 * math.cos(2 * math.pi * scale * (u - v))
+            amount = max(0.0, min(1.0, .43 + .22 * ridge + .06 * cross))
+            heights.append(amount)
+            colors.extend((low[c] * (1 - amount) + high[c] * amount for c in range(3)))
+            colors.append(1.0)
+            micro_roughness = max(.25, min(.95, roughness + (1 - ridge) * .10 - cross * .035))
+            roughness_pixels.extend((micro_roughness, micro_roughness, micro_roughness, 1.0))
+
+    normal_pixels = []
+    for y in range(resolution):
+        for x in range(resolution):
+            left = heights[y * resolution + (x - 1) % resolution]
+            right = heights[y * resolution + (x + 1) % resolution]
+            down = heights[((y - 1) % resolution) * resolution + x]
+            up = heights[((y + 1) % resolution) * resolution + x]
+            nx, ny = -(right - left) * relief, -(up - down) * relief
+            length = math.sqrt(nx * nx + ny * ny + 1)
+            normal_pixels.extend((nx / length * .5 + .5, ny / length * .5 + .5,
+                                  1 / length * .5 + .5, 1.0))
+
+    def packed_image(suffix, pixels, color_space, map_type):
+        image = bpy.data.images.new(name + suffix + '_generated', width=resolution,
+                                    height=resolution, alpha=False, float_buffer=False)
+        image.colorspace_settings.name = color_space
+        image.pixels.foreach_set(pixels)
+        image.update()
+        with tempfile.TemporaryDirectory(prefix='twill-texture-') as directory:
+            path = Path(directory) / (name + suffix + '.png')
+            image.filepath_raw = str(path)
+            image.file_format = 'PNG'
+            image.save()
+            packed = bpy.data.images.load(str(path), check_existing=False)
+            packed.pack()
+        bpy.data.images.remove(image)
+        packed.name = name + suffix
+        packed.colorspace_settings.name = color_space
+        packed['procedural_seed'] = seed
+        packed['procedural_scale'] = scale
+        packed['procedural_map_type'] = map_type
+        return packed
+
+    albedo = packed_image('_base_color', colors, 'sRGB', 'base_color_twill')
+    roughness_image = packed_image('_roughness', roughness_pixels, 'Non-Color', 'roughness')
+    normal_image = packed_image('_normal', normal_pixels, 'Non-Color', 'normal_tangent_opengl_y_plus')
+    mat = material(name, low, roughness=roughness, metallic=0.0)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    shader = nodes.get('Principled BSDF')
+    uv = nodes.new('ShaderNodeTexCoord')
+    for suffix, image, socket in (('_base_color', albedo, 'Base Color'),
+                                  ('_roughness', roughness_image, 'Roughness'),
+                                  ('_normal', normal_image, 'Normal')):
+        texture = nodes.new('ShaderNodeTexImage')
+        texture.name = name + suffix
+        texture.image = image
+        links.new(uv.outputs['UV'], texture.inputs['Vector'])
+        if socket == 'Normal':
+            normal = nodes.new('ShaderNodeNormalMap')
+            normal.name = name + '_normal_map'
+            links.new(texture.outputs['Color'], normal.inputs['Color'])
+            links.new(normal.outputs['Normal'], shader.inputs[socket])
+        else:
+            links.new(texture.outputs['Color'], shader.inputs[socket])
+    shader.inputs['Metallic'].default_value = 0.0
+    shader.inputs['Anisotropic'].default_value = .18
+    shader.inputs['Sheen Weight'].default_value = .08
+    mat['surface_finish'] = 'diagonal_twill_uv'
+    mat['weave_seed'] = seed
+    mat['weave_scale'] = scale
+    mat['normal_strength'] = relief
+    mat['roughness_range'] = [round(roughness - .035, 4), round(roughness + .065, 4)]
+    mat['procedural_maps'] = ['base_color', 'roughness', 'normal']
+    return mat, albedo
+
+
 def bake_material_atlases(objects, output_dir, resolution, maps,
                           margin=8, uv_name='UVMap',
                           uv_angle_limit_degrees=66.0):

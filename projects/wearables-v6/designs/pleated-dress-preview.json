@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "id": "pleated-dress-preview",
+  "project": "wearables-v6",
+  "request": "Vestido plisado azul noche con cintura definida, hombro limpio y pliegues profundos que abren hacia el bajo; blockout de patronaje editable.",
+  "category": "layered-clothing-art-preview",
+  "purpose": "Preview nuevo de patronaje para probar pliegues dirigidos por brief y medidas de ease.",
+  "dimensions_m": [
+    1.02,
+    0.54,
+    1.12
+  ],
+  "silhouette": "Vestido sin mangas de cintura marcada y falda plisada amplia.",
+  "components": [
+    {
+      "id": "shell",
+      "role": "Carcasa continua de torso y falda con pliegues radiales",
+      "construction": "anillos con espesor, UV y pliegues paramétricos desde la cintura"
+    }
+  ],
+  "relations": [],
+  "materials": [
+    {
+      "id": "petrol-cotton",
+      "role": "Sarga azul noche mate con relieve diagonal",
+      "description": "Trama de sarga periódica en UV, con albedo, rugosidad y normal tangente estilizados"
+    }
+  ],
+  "detail_level": "low",
+  "target": null,
+  "strategy": "procedural",
+  "functional_requirements": [
+    "brief controls garment dimensions",
+    "retain UV pattern coordinates",
+    "single closed textile shell"
+  ],
+  "acceptance_criteria": [
+    "un mesh de preview con UV",
+    "carcasa cerrada sin bordes no manifold",
+    "conteo y profundidad de pliegues leídos del garment_brief"
+  ],
+  "garment_brief": {
+    "destination": "layered-preview",
+    "body_reference": "Anchos estilizados de blockout; no calibrados a un avatar R15 ni fit de Studio.",
+    "silhouette": "Vestido sin mangas de cintura marcada y falda plisada amplia.",
+    "pieces": [
+      {
+        "id": "dressshell",
+        "role": "Vestido de una pieza con falda plisada",
+        "construction": "patrón paramétrico con cintura y pliegues radiales"
+      }
+    ],
+    "ease_by_region": {
+      "waist": 0.035,
+      "chest": 0.04,
+      "shoulder": 0.025
+    },
+    "measurements_m": {
+      "garment_hem_width": 1.02,
+      "garment_depth": 0.5,
+      "garment_length": 1.12,
+      "reference_waist_half_width": 0.31,
+      "reference_chest_half_width": 0.34,
+      "reference_shoulder_half_width": 0.35
+    },
+    "fabric": {
+      "name": "matte midnight twill",
+      "thickness_m": 0.006,
+      "roughness": 0.62,
+      "transparency": "opaque"
+    },
+    "graphics": [],
+    "movement": [
+      "rest preview"
+    ],
+    "seed": 37,
+    "pleats": {
+      "count": 16,
+      "depth_m": 0.018
+    }
+  },
+  "style": {
+    "id": "generic-stylized",
+    "palette": {
+      "primary": "#4F6D7A",
+      "secondary": "#C0D6DF",
+      "accent": "#D4A373",
+      "dark": "#293241",
+      "light": "#F4F1DE"
+    }
+  },
+  "target_profile": null,
+  "generator_candidates": [
+    {
+      "id": "pleated-dress-preview",
+      "name": "Brief-driven pleated dress blockout",
+      "category": "layered-clothing-art-preview",
+      "symbol": "pleated_dress_preview",
+      "score": 26,
+      "category_match": true,
+      "matched_terms": [
+        "blockout",
+        "brief",
+        "carcasa",
+        "cerrada",
+        "garment",
+        "medidas",
+        "patronaje",
+        "pattern",
+        "pliegues",
+        "preview",
+        "radiales",
+        "vestido"
+      ],
+      "dimension_fit_percent": null
+    },
+    {
+      "id": "layered-tunic-preview",
+      "name": "Brief-driven layered tunic blockout",
+      "category": "layered-clothing-art-preview",
+      "symbol": "layered_tunic_preview",
+      "score": 18,
+      "category_match": true,
+      "matched_terms": [
+        "blockout",
+        "brief",
+        "carcasa",
+        "ease",
+        "garment",
+        "mangas",
+        "pattern",
+        "preview"
+      ],
+      "dimension_fit_percent": null
+    },
+    {
+      "id": "layered-seated-outfit-preview",
+      "name": "Brief-driven inner layer and seated dress preview",
+      "category": "layered-clothing-art-preview",
+      "symbol": "layered_seated_outfit_preview",
+      "score": 14,
+      "category_match": true,
+      "matched_terms": [
+        "brief",
+        "garment",
+        "pattern",
+        "plisado",
+        "preview",
+        "vestido"
+      ],
+      "dimension_fit_percent": null
+    },
+    {
+      "id": "sewn-panel-vest-preview",
+      "name": "Brief-driven sewn panel vest blockout",
+      "category": "layered-clothing-art-preview",
+      "symbol": "sewn_panel_vest_preview",
+      "score": 14,
+      "category_match": true,
+      "matched_terms": [
+        "blockout",
+        "brief",
+        "carcasa",
+        "garment",
+        "pattern",
+        "preview"
+      ],
+      "dimension_fit_percent": null
+    },
+    {
+      "id": "leather-boot-finish-preview",
+      "name": "Leather and rubber ankle boot finish preview",
+      "category": "footwear-art-preview",
+      "symbol": "leather_boot_finish_preview",
+      "score": 8,
+      "category_match": false,
+      "matched_terms": [
+        "blockout",
+        "mesh",
+        "nuevo",
+        "preview"
+      ],
+      "dimension_fit_percent": null
+    }
+  ],
+  "status": "design-ready"
+}

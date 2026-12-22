@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "status": "success",
+  "blender_version": "5.2.2 LTS",
+  "blender_version_tuple": [
+    5,
+    2,
+    2
+  ],
+  "compatibility_status": "verified_current_tree",
+  "supported": true,
+  "compatibility_matrix_sha256": "732ca1320edc85e2687ef9f9fe7a98b383bfbed79d3858508cecdf7972d539ad",
+  "python_version": "3.13.13",
+  "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+  "engine": "BLENDER_EEVEE",
+  "device": "UNVERIFIED_EEVEE_BACKEND",
+  "samples": null,
+  "resolution_percentage": 100,
+  "render_profile": "inspection",
+  "render_fallback_requested": "none",
+  "motion_sheet": {
+    "status": "not_applicable",
+    "frames": []
+  },
+  "motion_videos": [],
+  "material_lighting_validated": true,
+  "emission_lighting_validated": true,
+  "device_backend": "METAL",
+  "device_status": "render_succeeded_backend_unverified",
+  "cycles_device": "CPU",
+  "render_settings": {
+    "resolution": [
+      384,
+      384
+    ],
+    "resolution_percentage": 100,
+    "pixel_aspect": [
+      1.0,
+      1.0
+    ],
+    "image_format": "PNG",
+    "color_mode": "RGBA",
+    "film_transparent": true,
+    "view_transform": "AgX",
+    "look": "None",
+    "exposure": 0.0,
+    "gamma": 1.0
+  },
+  "seed": 21,
+  "resolution": [
+    384,
+    384,
+    100
+  ],
+  "color_mode": "RGBA",
+  "film_transparent": true,
+  "outputs": [
+    "back.png",
+    "contact-sheet.png",
+    "front.png",
+    "opposite-side.png",
+    "preview.png",
+    "side.png",
+    "thumbnail.png",
+    "top.png"
+  ],
+  "duration_seconds": 6.209
+}

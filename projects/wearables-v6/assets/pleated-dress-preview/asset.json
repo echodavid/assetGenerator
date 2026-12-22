@@ -1,0 +1,145 @@
+{
+  "id": "pleated-dress-preview",
+  "project": "wearables-v6",
+  "category": "layered-clothing-art-preview",
+  "description": "Genera un vestido de patronaje con carcasa cerrada, UV y pliegues radiales controlados por medidas y pleats del garment_brief; no declara fitting, rig ni cages.",
+  "strategy": "reusable_generator",
+  "dimensions_m": [
+    1.02,
+    0.54,
+    1.12
+  ],
+  "seed": 21,
+  "parameters": {},
+  "parts": [],
+  "tags": [
+    "garment",
+    "dress",
+    "pleats",
+    "layered-preview",
+    "pattern",
+    "uv",
+    "wearable",
+    "v6"
+  ],
+  "style": "generic-stylized",
+  "approval": "draft",
+  "provenance": {
+    "origin": "project",
+    "license": null,
+    "sources": [
+      {
+        "name": "pleated-dress-preview",
+        "role": "local generator",
+        "license": null
+      }
+    ],
+    "attribution": null,
+    "notes": [
+      "source.py conserva la llamada editable al generador registrado."
+    ]
+  },
+  "design_reference": "designs/pleated-dress-preview.json",
+  "design_id": "pleated-dress-preview",
+  "design_dimensions_m": [
+    1.02,
+    0.54,
+    1.12
+  ],
+  "dimension_tolerance": 0.05,
+  "require_dimensions_match": true,
+  "design_plan": {
+    "schema_version": 1,
+    "id": "pleated-dress-preview",
+    "category": "layered-clothing-art-preview",
+    "purpose": "Preview nuevo de patronaje para probar pliegues dirigidos por brief y medidas de ease.",
+    "dimensions_m": [
+      1.02,
+      0.54,
+      1.12
+    ],
+    "dimension_tolerance": 0.05,
+    "silhouette": "Vestido sin mangas de cintura marcada y falda plisada amplia.",
+    "strategy": "procedural",
+    "detail_level": "low",
+    "components": [
+      {
+        "id": "shell",
+        "role": "Carcasa continua de torso y falda con pliegues radiales",
+        "construction": "anillos con espesor, UV y pliegues paramétricos desde la cintura"
+      }
+    ],
+    "relations": [],
+    "materials": [
+      {
+        "id": "petrol-cotton",
+        "role": "Sarga azul noche mate con relieve diagonal",
+        "description": "Trama de sarga periódica en UV, con albedo, rugosidad y normal tangente estilizados"
+      }
+    ],
+    "style": {
+      "id": "generic-stylized",
+      "palette": {
+        "primary": "#4F6D7A",
+        "secondary": "#C0D6DF",
+        "accent": "#D4A373",
+        "dark": "#293241",
+        "light": "#F4F1DE"
+      }
+    },
+    "target": null,
+    "functional_requirements": [
+      "brief controls garment dimensions",
+      "retain UV pattern coordinates",
+      "single closed textile shell"
+    ],
+    "acceptance_criteria": [
+      "un mesh de preview con UV",
+      "carcasa cerrada sin bordes no manifold",
+      "conteo y profundidad de pliegues leídos del garment_brief"
+    ],
+    "garment_brief": {
+      "destination": "layered-preview",
+      "body_reference": "Anchos estilizados de blockout; no calibrados a un avatar R15 ni fit de Studio.",
+      "silhouette": "Vestido sin mangas de cintura marcada y falda plisada amplia.",
+      "pieces": [
+        {
+          "id": "dressshell",
+          "role": "Vestido de una pieza con falda plisada",
+          "construction": "patrón paramétrico con cintura y pliegues radiales"
+        }
+      ],
+      "ease_by_region": {
+        "waist": 0.035,
+        "chest": 0.04,
+        "shoulder": 0.025
+      },
+      "measurements_m": {
+        "garment_hem_width": 1.02,
+        "garment_depth": 0.5,
+        "garment_length": 1.12,
+        "reference_waist_half_width": 0.31,
+        "reference_chest_half_width": 0.34,
+        "reference_shoulder_half_width": 0.35
+      },
+      "fabric": {
+        "name": "matte midnight twill",
+        "thickness_m": 0.006,
+        "roughness": 0.62,
+        "transparency": "opaque"
+      },
+      "graphics": [],
+      "movement": [
+        "rest preview"
+      ],
+      "seed": 37,
+      "pleats": {
+        "count": 16,
+        "depth_m": 0.018
+      }
+    }
+  },
+  "dependencies": [
+    "designs/pleated-dress-preview.json"
+  ]
+}

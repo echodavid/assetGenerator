@@ -1707,5 +1707,28 @@
       "origin": "project",
       "license": null
     }
+  },
+  {
+    "id": "garment-twill-weave",
+    "name": "Periodic diagonal twill fabric finish",
+    "category": "garment-material",
+    "kind": "utility",
+    "description": "Genera una trama diagonal periódica, UV-alineada, con albedo, roughness y normal tangente; el relieve es un acabado estilizado y no hilo modelado.",
+    "tags": [
+      "garment",
+      "twill",
+      "weave",
+      "uv",
+      "normal",
+      "roughness",
+      "v6"
+    ],
+    "path": "library/blender/materials.py",
+    "symbol": "twill_fabric_material",
+    "approval": "draft",
+    "provenance": {
+      "origin": "project",
+      "license": null
+    }
   }
 ]
